@@ -391,15 +391,15 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
                 </thead>
                 <tbody className="divide-y divide-slate-200/70">
                   {exp.apparatus.map((item: any, i: number) => (
-    <tr key={i} className="border-t border-slate-200/80 dark:border-slate-800 hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+    <tr key={i} className="border-t border-slate-200/80 hover:bg-slate-50/70">
       <td className="px-3 py-2.5 text-xs font-semibold text-slate-500">{i + 1}</td>
-      <td className="px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100">
+      <td className="px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-800">
         <MathText text={typeof item === 'string' ? item : (item.name || item.title || '')} />
       </td>
-      <td className="px-3 py-2.5 text-xs text-slate-600 dark:text-slate-300">
+      <td className="px-3 py-2.5 text-xs text-slate-600">
         <MathText text={typeof item === 'string' ? 'Standard Lab Grade' : (item.specification || item.spec || item.range || 'Standard')} />
       </td>
-      <td className="px-3 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 text-right">
+      <td className="px-3 py-2.5 text-xs font-semibold text-slate-700 text-right">
         {typeof item === 'string' ? '1' : (item.quantity ?? item.qty ?? '1')}
       </td>
     </tr>
@@ -427,19 +427,19 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
               </h2>
               <div className="space-y-3">
                 {exp.equations.map((eq: any, i: number) => (
-    <div key={i} className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+    <div key={i} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
       <div className="flex items-center justify-between gap-2 mb-1">
-        <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+        <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
           {typeof eq === 'string' ? `Equation ${i + 1}` : (eq.label || eq.name || `Equation ${i + 1}`)}
         </span>
       </div>
       <MathText
         block
         text={typeof eq === 'string' ? eq : (eq.formula || eq.latex || eq.equation || '')}
-        className="text-sm sm:text-base text-slate-900 dark:text-slate-100"
+        className="text-sm sm:text-base text-slate-900"
       />
       {typeof eq === 'object' && eq?.description && (
-        <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
+        <p className="mt-1.5 text-xs text-slate-600">
           <MathText text={eq.description} />
         </p>
       )}
