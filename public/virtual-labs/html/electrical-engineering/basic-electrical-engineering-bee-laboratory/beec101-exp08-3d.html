@@ -1,0 +1,3368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>3D Virtual Electrical Engineering Lab — Measurement of Power & Power Factor</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', sans-serif;
+    background-color: #0b111e;
+    color: #e2e8f0;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    user-select: none;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
+  ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.8); }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    background: #1e293b;
+    height: 6px;
+    border-radius: 999px;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #38bdf8;
+    cursor: pointer;
+    border: 2px solid #0f172a;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+  }
+  .glass-panel {
+    background: rgba(15, 23, 42, 0.88);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(51, 65, 85, 0.7);
+  }
+  .nav-btn.active {
+    background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+    color: #ffffff;
+    border-color: #38bdf8;
+    box-shadow: 0 0 12px rgba(2, 132, 199, 0.4);
+  }
+  .canvas-label {
+    position: absolute;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(56, 189, 248, 0.5);
+    color: #f8fafc;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    transition: opacity 0.15s;
+  }
+  .terminal-tag {
+    position: absolute;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    background: rgba(234, 179, 8, 0.92);
+    color: #0f172a;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.6);
+  }
+  @keyframes pulse-danger {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+    50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+  }
+  .estop-btn { animation: pulse-danger 2s infinite; }
+
+  /* =====================================================================
+     SYSTEM-WIDE LIGHT THEME OVERRIDES (FULL UI + PANELS + TABLES + LABELS)
+     ===================================================================== */
+  body.light-theme {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+  }
+  body.light-theme .glass-panel {
+    background: rgba(255, 255, 255, 0.92) !important;
+    border-color: rgba(203, 213, 225, 0.95) !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  }
+  body.light-theme #tab-overlay-container {
+    background: rgba(241, 245, 249, 0.96) !important;
+  }
+  body.light-theme #three-container {
+    background-color: #dbeafe !important;
+  }
+  body.light-theme .bg-slate-950,
+  body.light-theme .bg-slate-950\/70,
+  body.light-theme .bg-slate-950\/80,
+  body.light-theme .bg-slate-950\/95 {
+    background-color: #f8fafc !important;
+  }
+  body.light-theme .bg-slate-900,
+  body.light-theme .bg-slate-900\/90,
+  body.light-theme .bg-slate-900\/95,
+  body.light-theme .bg-slate-900\/60 {
+    background-color: #ffffff !important;
+  }
+  body.light-theme .bg-slate-800,
+  body.light-theme .bg-slate-800\/70 {
+    background-color: #e2e8f0 !important;
+    color: #1e293b !important;
+  }
+  body.light-theme .hover\:bg-slate-700:hover,
+  body.light-theme .hover\:bg-slate-800:hover {
+    background-color: #cbd5e1 !important;
+  }
+  body.light-theme .border-slate-800,
+  body.light-theme .border-slate-700,
+  body.light-theme .border-slate-700\/80,
+  body.light-theme .border-slate-600 {
+    border-color: #cbd5e1 !important;
+  }
+  body.light-theme .divide-slate-800 > :not([hidden]) ~ :not([hidden]) {
+    border-color: #e2e8f0 !important;
+  }
+  body.light-theme .text-white {
+    color: #0f172a !important;
+  }
+  body.light-theme .nav-btn.active,
+  body.light-theme .bg-sky-600,
+  body.light-theme .bg-emerald-600,
+  body.light-theme .bg-indigo-600,
+  body.light-theme .bg-red-600,
+  body.light-theme .bg-cyan-600,
+  body.light-theme .from-emerald-600 {
+    color: #ffffff !important;
+  }
+  body.light-theme .text-slate-200,
+  body.light-theme .text-slate-300 {
+    color: #334155 !important;
+  }
+  body.light-theme .text-slate-400 {
+    color: #475569 !important;
+  }
+  body.light-theme .text-amber-300,
+  body.light-theme .text-amber-400,
+  body.light-theme .text-amber-200 {
+    color: #b45309 !important;
+  }
+  body.light-theme .text-sky-300,
+  body.light-theme .text-sky-400 {
+    color: #0369a1 !important;
+  }
+  body.light-theme .text-cyan-300,
+  body.light-theme .text-cyan-400 {
+    color: #0e7490 !important;
+  }
+  body.light-theme .text-emerald-300,
+  body.light-theme .text-emerald-400 {
+    color: #047857 !important;
+  }
+  body.light-theme .text-purple-300 {
+    color: #7e22ce !important;
+  }
+  body.light-theme .text-indigo-300 {
+    color: #4338ca !important;
+  }
+  body.light-theme .bg-sky-950\/80,
+  body.light-theme .bg-sky-900\/40,
+  body.light-theme .bg-sky-900\/50 {
+    background-color: #e0f2fe !important;
+  }
+  body.light-theme .bg-emerald-950\/60 {
+    background-color: #d1fae5 !important;
+  }
+  body.light-theme .bg-amber-950\/95 {
+    background-color: #fef3c7 !important;
+    color: #92400e !important;
+    border-color: #f59e0b !important;
+  }
+  body.light-theme .bg-red-950 {
+    background-color: #fee2e2 !important;
+    color: #991b1b !important;
+  }
+  body.light-theme input[type="range"] {
+    background: #cbd5e1 !important;
+  }
+  body.light-theme input[type="range"]::-webkit-slider-thumb {
+    background: #0284c7 !important;
+    border-color: #ffffff !important;
+  }
+  body.light-theme .canvas-label {
+    background: rgba(255, 255, 255, 0.92) !important;
+    color: #0f172a !important;
+    border-color: rgba(2, 132, 199, 0.55) !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14) !important;
+  }
+  body.light-theme ::-webkit-scrollbar-track {
+    background: #e2e8f0 !important;
+  }
+  body.light-theme ::-webkit-scrollbar-thumb {
+    background: #94a3b8 !important;
+  }
+</style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden">
+
+<!-- TOP NAVIGATION BAR -->
+<header class="glass-panel border-b border-slate-700/80 px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-30 shrink-0">
+  <div class="flex items-center gap-2.5">
+    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center shadow-md border border-sky-400/40">
+      <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+      </svg>
+    </div>
+    <div>
+      <div class="flex items-center gap-2">
+        <h1 class="text-xs sm:text-sm font-bold tracking-tight text-white leading-tight">EE-LAB 3D: Measurement of Power & Power Factor (1-Phase)</h1>
+        <span id="header-supply-badge" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-800 text-slate-400 border border-slate-600 uppercase">MAINS OFF</span>
+      </div>
+      <p class="text-[10px] text-slate-400 hidden sm:block">Series R-L-C Circuit • Electrodynamometer Wattmeter (300V, 5A, UPF) • Variac (0–270V, 50Hz)</p>
+    </div>
+  </div>
+
+  <!-- MAIN NAVIGATION TABS -->
+  <nav class="flex items-center gap-1 overflow-x-auto max-w-full py-0.5" id="main-nav">
+    <button onclick="switchTab('lab')" data-tab="lab" class="nav-btn active px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-800/70 hover:bg-slate-700 transition whitespace-nowrap">Virtual Lab</button>
+    <button onclick="switchTab('circuit')" data-tab="circuit" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-800/70 hover:bg-slate-700 transition whitespace-nowrap">Circuit Diagram</button>
+    <button onclick="switchTab('equipment')" data-tab="equipment" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-800/70 hover:bg-slate-700 transition whitespace-nowrap">Equipment Library</button>
+    <button onclick="switchTab('procedure')" data-tab="procedure" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-800/70 hover:bg-slate-700 transition whitespace-nowrap">Procedure</button>
+    <button onclick="switchTab('measurements')" data-tab="measurements" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-800/70 hover:bg-slate-700 transition whitespace-nowrap">Live Meters</button>
+    <button onclick="switchTab('observations')" data-tab="observations" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-800/70 hover:bg-slate-700 transition whitespace-nowrap">Observations (<span id="obs-count-badge">0</span>)</button>
+    <button onclick="switchTab('calculations')" data-tab="calculations" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-800/70 hover:bg-slate-700 transition whitespace-nowrap">Calculations</button>
+    <button onclick="switchTab('waveforms')" data-tab="waveforms" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-800/70 hover:bg-slate-700 transition whitespace-nowrap">Waveforms & Phasors</button>
+    <button onclick="switchTab('viva')" data-tab="viva" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-800/70 hover:bg-slate-700 transition whitespace-nowrap">Manual & Viva</button>
+  </nav>
+
+  <!-- RIGHT UTILITY ACTIONS -->
+  <div class="flex items-center gap-1.5">
+    <button onclick="toggleLabTheme()" id="theme-toggle-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 transition flex items-center gap-1" title="Toggle Light / Dark Laboratory Theme">
+      <span id="theme-icon">☀️</span>
+      <span id="theme-label" class="hidden md:inline">Light Lab</span>
+    </button>
+    <button onclick="toggleFullScreen3D()" id="fullscreen-btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 transition flex items-center gap-1" title="Toggle Fullscreen 3D View">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+      <span class="hidden md:inline">3D Focus</span>
+    </button>
+    <button onclick="emergencyStop()" class="estop-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-500 text-white border border-red-400 shadow-lg transition">
+      E-STOP
+    </button>
+  </div>
+</header>
+
+<!-- SAFETY / SYSTEM ALERT BANNER -->
+<div id="safety-banner" class="hidden bg-amber-950/95 border-b border-amber-500/70 px-4 py-1.5 text-xs text-amber-200 flex items-center justify-between z-20 shrink-0">
+  <div class="flex items-center gap-2">
+    <span class="px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 font-bold text-[10px]">SAFETY INTERLOCK</span>
+    <span id="safety-banner-text">Message</span>
+  </div>
+  <button onclick="hideSafetyBanner()" class="text-amber-300 hover:text-white font-bold px-2">✕</button>
+</div>
+
+<!-- MAIN WORKSPACE CONTAINER -->
+<div class="flex-1 flex overflow-hidden relative">
+
+  <!-- LEFT PANEL: EQUIPMENT & CIRCUIT CONTROLS -->
+  <aside id="left-panel" class="w-72 lg:w-80 glass-panel border-r border-slate-700/80 flex flex-col overflow-y-auto z-20 shrink-0 transition-all duration-200">
+    <div class="p-3 space-y-3">
+
+      <!-- POWER & INTERLOCK STATUS -->
+      <div class="rounded-xl bg-slate-900/90 border border-slate-700/80 p-2.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">1. Power & Interlocks</span>
+          <span id="wiring-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">0/8 Wires</span>
+        </div>
+
+        <!-- Circuit Wiring Mode Controls -->
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="toggleWiringMode()" id="wire-mode-btn" class="px-2 py-2 rounded-lg text-xs font-semibold bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/50 transition">
+            🔌 Wire Manually
+          </button>
+          <button onclick="autoConnectCircuit()" class="px-2 py-2 rounded-lg text-xs font-semibold bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/50 transition">
+            ⚡ Auto-Wire Lab
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="requestInstructorApproval()" id="instructor-btn" class="px-2 py-2 rounded-lg text-xs font-semibold bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/50 transition">
+            👨‍🏫 Inspector Check
+          </button>
+          <button onclick="clearAllWires()" class="px-2 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 transition">
+            ✂ Disconnect All
+          </button>
+        </div>
+
+        <!-- Main AC Supply Switch -->
+        <div class="pt-1 border-t border-slate-800 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-semibold text-white">1-Phase AC Mains (50 Hz)</div>
+            <div id="interlock-hint" class="text-[10px] text-slate-400">Complete wiring & inspection first</div>
+          </div>
+          <button onclick="toggleMainSupply()" id="mains-switch-btn" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-400 border border-slate-600 transition min-w-[74px]">
+            OFF
+          </button>
+        </div>
+      </div>
+
+      <!-- VARIAC CONTROL -->
+      <div class="rounded-xl bg-slate-900/90 border border-slate-700/80 p-2.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">2. Single-Phase Variac</span>
+          <span class="mono text-xs font-bold text-sky-300 bg-sky-950/80 px-2 py-0.5 rounded border border-sky-700/60" id="variac-val-display">0 V</span>
+        </div>
+        <input type="range" id="variac-slider" min="0" max="270" step="1" value="0" oninput="setVariacVoltage(this.value)" class="w-full">
+        <div class="flex justify-between text-[10px] text-slate-400 mono">
+          <button onclick="setVariacVoltage(0)" class="hover:text-white underline">0V (Zero)</button>
+          <button onclick="setVariacVoltage(110)" class="hover:text-white underline">110V</button>
+          <button onclick="setVariacVoltage(200)" class="hover:text-white underline">200V</button>
+          <button onclick="setVariacVoltage(230)" class="hover:text-white underline">230V</button>
+        </div>
+      </div>
+
+      <!-- OPERATING CONDITION PRESETS -->
+      <div class="rounded-xl bg-slate-900/90 border border-slate-700/80 p-2.5 space-y-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">3. Load Operating Modes</span>
+        <div class="grid grid-cols-3 gap-1">
+          <button onclick="applyLoadPreset('resistive')" id="mode-btn-resistive" class="px-1.5 py-2 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition text-center">
+            Mode 1<br><span class="text-[9px] text-emerald-400">Resistive (UPF)</span>
+          </button>
+          <button onclick="applyLoadPreset('inductive')" id="mode-btn-inductive" class="px-1.5 py-2 rounded-lg text-[11px] font-semibold bg-sky-900/40 border border-sky-500/60 text-sky-200 transition text-center">
+            Mode 2<br><span class="text-[9px] text-amber-400">Inductive (Lag)</span>
+          </button>
+          <button onclick="applyLoadPreset('capacitive')" id="mode-btn-capacitive" class="px-1.5 py-2 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition text-center">
+            Mode 3<br><span class="text-[9px] text-cyan-400">Capacitive (Lead)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- R - L - C LOAD PARAMETERS -->
+      <div class="rounded-xl bg-slate-900/90 border border-slate-700/80 p-2.5 space-y-3">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">4. Series R-L-C Load Parameters</span>
+
+        <!-- Rheostat R -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs">
+            <span class="text-slate-300 font-medium">Rheostat Resistance (R)</span>
+            <span class="mono font-bold text-amber-300" id="r-val-display">50 Ω</span>
+          </div>
+          <input type="range" id="r-slider" min="15" max="100" step="1" value="50" oninput="setResistance(this.value)" class="w-full">
+        </div>
+
+        <!-- Inductive Choke Coil L -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs">
+            <span class="text-slate-300 font-medium">Choke Inductance (L)</span>
+            <span class="mono font-bold text-purple-300" id="l-val-display">0.50 H</span>
+          </div>
+          <input type="range" id="l-slider" min="0.05" max="1.20" step="0.01" value="0.50" oninput="setInductance(this.value)" class="w-full">
+        </div>
+
+        <!-- AC Capacitor Bank C (Step Switches + Fine) -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-slate-300 font-medium">AC Capacitor Bank (C)</span>
+            <span class="mono font-bold text-cyan-300" id="c-val-display">20 μF</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1" id="cap-steps-container">
+            <button onclick="toggleCapStep(0)" id="cap-step-0" class="py-1.5 rounded text-[11px] font-bold mono bg-cyan-600 text-white border border-cyan-400">10μF</button>
+            <button onclick="toggleCapStep(1)" id="cap-step-1" class="py-1.5 rounded text-[11px] font-bold mono bg-cyan-600 text-white border border-cyan-400">10μF</button>
+            <button onclick="toggleCapStep(2)" id="cap-step-2" class="py-1.5 rounded text-[11px] font-bold mono bg-slate-800 text-slate-400 border border-slate-600">15μF</button>
+            <button onclick="toggleCapStep(3)" id="cap-step-3" class="py-1.5 rounded text-[11px] font-bold mono bg-slate-800 text-slate-400 border border-slate-600">15μF</button>
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <span id="cap-charge-indicator" class="text-[10px] text-slate-400">Charge: 0 V (Safe)</span>
+            <button onclick="dischargeCapacitorBank()" class="px-2 py-1 rounded text-[10px] font-bold bg-amber-600/30 hover:bg-amber-600/50 text-amber-200 border border-amber-500/50 transition">
+              ⚡ Discharge Bank
+            </button>
+          </div>
+        </div>
+
+        <!-- Supply Frequency -->
+        <div class="space-y-1 pt-1 border-t border-slate-800">
+          <div class="flex justify-between text-xs">
+            <span class="text-slate-300 font-medium">Supply Frequency (f)</span>
+            <span class="mono font-bold text-slate-200" id="f-val-display">50 Hz</span>
+          </div>
+          <input type="range" id="f-slider" min="45" max="65" step="1" value="50" oninput="setFrequency(this.value)" class="w-full">
+        </div>
+      </div>
+
+      <!-- 3D VIEW & CUTAWAY CONTROLS -->
+      <div class="rounded-xl bg-slate-900/90 border border-slate-700/80 p-2.5 space-y-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">5. 3D Camera & Cutaway Views</span>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="setCameraPreset('overview')" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 border border-slate-600">Bench Overview</button>
+          <button onclick="setCameraPreset('meters')" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 border border-slate-600">Meters Close-Up</button>
+          <button onclick="setCameraPreset('variac')" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 border border-slate-600">Variac & Supply</button>
+          <button onclick="setCameraPreset('loads')" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 border border-slate-600">R-L-C Load Bank</button>
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input type="checkbox" id="cutaway-toggle" onchange="toggleCutawayMode(this.checked)" class="rounded accent-sky-500">
+            <span>Internal Cutaway X-Ray</span>
+          </label>
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input type="checkbox" id="labels-toggle" checked onchange="toggle3DLabels(this.checked)" class="rounded accent-sky-500">
+            <span>Labels</span>
+          </label>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- CENTER: 3D LABORATORY CANVAS + OVERLAY PANELS -->
+  <main class="flex-1 relative bg-slate-950 overflow-hidden flex flex-col">
+
+    <!-- 3D VIEWPORT CONTAINER -->
+    <div id="three-container" class="flex-1 w-full h-full relative cursor-grab active:cursor-grabbing">
+      <div id="labels-overlay" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+      <!-- FLOATING WIRING HELPER HUD -->
+      <div id="wiring-hud" class="hidden absolute top-3 left-1/2 -translate-x-1/2 glass-panel px-4 py-2 rounded-xl border border-sky-500/70 shadow-xl z-20 text-center max-w-md">
+        <div class="text-xs font-bold text-sky-300" id="wiring-hud-title">Interactive Wiring Mode Active</div>
+        <div class="text-[11px] text-slate-300 mt-0.5" id="wiring-hud-instruction">Click a glowing yellow terminal post to start a wire connection.</div>
+        <div class="mt-1.5 flex justify-center gap-2">
+          <button onclick="cancelSelectedTerminal()" class="px-2 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300 border border-slate-600">Cancel Selection</button>
+          <button onclick="toggleWiringMode()" class="px-2 py-0.5 rounded bg-sky-600 text-[10px] text-white font-semibold">Exit Wiring</button>
+        </div>
+      </div>
+
+      <!-- FLOATING COMPONENT INSPECTOR CARD -->
+      <div id="inspector-card" class="hidden absolute bottom-3 left-3 w-80 max-w-[90vw] glass-panel rounded-xl border border-sky-500/60 p-3 shadow-2xl z-20">
+        <div class="flex items-start justify-between gap-2 border-b border-slate-700 pb-2">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Component Inspector</span>
+            <h3 id="insp-name" class="text-sm font-bold text-white leading-tight">Apparatus Name</h3>
+            <span id="insp-rating" class="mono text-[11px] text-amber-300">Rating</span>
+          </div>
+          <button onclick="closeInspector()" class="text-slate-400 hover:text-white text-sm font-bold px-1.5">✕</button>
+        </div>
+        <div class="mt-2 space-y-1.5 text-xs text-slate-300">
+          <div><strong class="text-slate-200">Function:</strong> <span id="insp-function"></span></div>
+          <div><strong class="text-slate-200">Principle:</strong> <span id="insp-principle"></span></div>
+          <div><strong class="text-slate-200">Terminals:</strong> <span id="insp-terminals" class="mono text-amber-300"></span></div>
+          <div><strong class="text-slate-200">Connection:</strong> <span id="insp-connection"></span></div>
+        </div>
+        <div class="mt-2.5 flex gap-2">
+          <button onclick="zoomToInspected()" class="flex-1 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">Zoom to Equipment</button>
+          <button onclick="closeInspector()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">Close</button>
+        </div>
+      </div>
+
+      <!-- FLOATING LIVE MINI WAVEFORM & PHASOR SCOPE (BOTTOM RIGHT OF 3D CANVAS) -->
+      <div id="mini-scope-card" class="hidden sm:flex flex-col absolute bottom-3 right-3 w-72 glass-panel rounded-xl border border-slate-700/80 p-2.5 shadow-xl z-10">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Live AC Scope & Phasor</span>
+          <button onclick="switchTab('waveforms')" class="text-[10px] text-sky-300 hover:underline">Expand ↗</button>
+        </div>
+        <div class="grid grid-cols-5 gap-1.5 h-24">
+          <canvas id="mini-wave-canvas" class="col-span-3 w-full h-full rounded bg-slate-950 border border-slate-800"></canvas>
+          <canvas id="mini-phasor-canvas" class="col-span-2 w-full h-full rounded bg-slate-950 border border-slate-800"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECONDARY FULL-VIEW TABS OVERLAY (Circuit Diagram, Equipment, Observations, Calculations, Waveforms, Viva) -->
+    <div id="tab-overlay-container" class="hidden absolute inset-0 bg-slate-950/95 backdrop-blur-md z-20 overflow-y-auto p-4 sm:p-6">
+      <div class="max-w-6xl mx-auto space-y-5">
+
+        <!-- TAB: INTERACTIVE CIRCUIT DIAGRAM (MATCHING LAB MANUAL PAGE 2) -->
+        <div id="view-circuit" class="tab-view hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-lg font-bold text-white">Experimental Circuit Diagram (Manual Schematic)</h2>
+              <p class="text-xs text-slate-400">Live status of all 12 connections from the laboratory manual. Connected wires glow bright; click any wire segment to toggle or use Auto-Wire.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="autoConnectCircuit(); renderInteractiveSchematic();" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">⚡ Connect All Wires</button>
+              <button onclick="clearAllWires(); renderInteractiveSchematic();" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-semibold">Clear Wires</button>
+              <button onclick="switchTab('lab')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold">Return to 3D Bench</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 glass-panel rounded-xl p-4 border border-slate-700/80 flex flex-col items-center justify-center bg-slate-900/90">
+              <div id="schematic-svg-container" class="w-full overflow-x-auto"></div>
+              <div class="flex flex-wrap items-center justify-center gap-4 mt-3 text-[11px] text-slate-300">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-emerald-400 inline-block rounded"></span> Connected & Verified</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-slate-600 border border-dashed border-slate-400 inline-block"></span> Disconnected (Click to wire)</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Instrument Terminal</span>
+              </div>
+            </div>
+
+            <div class="glass-panel rounded-xl p-4 border border-slate-700/80 space-y-3">
+              <h3 class="text-sm font-bold text-sky-300 uppercase tracking-wider">Wiring Topology Verification</h3>
+              <p class="text-xs text-slate-400">Click any connection row below to connect or disconnect that specific lead on the 3D workbench:</p>
+              <div id="schematic-wire-list" class="space-y-1.5 max-h-[380px] overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: EQUIPMENT LIBRARY -->
+        <div id="view-equipment" class="tab-view hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-lg font-bold text-white">Apparatus & Instrument Library</h2>
+              <p class="text-xs text-slate-400">Exact specifications from the laboratory manual. Click "Inspect in 3D" to focus camera on the bench.</p>
+            </div>
+            <button onclick="switchTab('lab')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold">Return to 3D Bench</button>
+          </div>
+          <div id="equipment-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- TAB: EXPERIMENT PROCEDURE -->
+        <div id="view-procedure" class="tab-view hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-lg font-bold text-white">Guided Laboratory Procedure (13 Steps)</h2>
+              <p class="text-xs text-slate-400">Follow the sequential manual procedure to assemble, verify, energize, record, and safely shut down the setup.</p>
+            </div>
+            <button onclick="switchTab('lab')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold">Return to 3D Bench</button>
+          </div>
+          <div id="full-procedure-list" class="space-y-2"></div>
+        </div>
+
+        <!-- TAB: LIVE MEASUREMENTS & POWER TRIANGLE -->
+        <div id="view-measurements" class="tab-view hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-lg font-bold text-white">Live Electrical Telemetry & Power Triangle</h2>
+              <p class="text-xs text-slate-400">Real-time RMS quantities, reactances, impedance, and geometric Power Triangle ($S^2 = P^2 + Q^2$).</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="recordObservation()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">+ Log Reading to Table</button>
+              <button onclick="switchTab('lab')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold">Return to 3D Bench</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="glass-panel rounded-xl p-4 space-y-3">
+              <h3 class="text-sm font-bold text-sky-300 uppercase tracking-wider">Circuit Parameters & Meter Readings</h3>
+              <div id="detailed-telemetry-grid" class="grid grid-cols-2 gap-2.5"></div>
+            </div>
+            <div class="glass-panel rounded-xl p-4 flex flex-col">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-bold text-amber-300 uppercase tracking-wider">Interactive 2D Power Triangle</h3>
+                <span id="power-triangle-badge" class="text-xs mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">PF = 1.00</span>
+              </div>
+              <canvas id="power-triangle-canvas" class="w-full h-72 rounded-lg bg-slate-950 border border-slate-800"></canvas>
+              <p class="text-[11px] text-slate-400 mt-2">Sign Convention: Inductive reactive power (+Q, upward) indicates lagging PF; Capacitive reactive power (−Q, downward) indicates leading PF.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: OBSERVATION TABLE -->
+        <div id="view-observations" class="tab-view hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-lg font-bold text-white">Experimental Observation Table</h2>
+              <p class="text-xs text-slate-400">Record 4–5 sets of readings across resistive, inductive (lagging), and capacitive (leading) conditions.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="recordObservation()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">+ Add Current Reading</button>
+              <button onclick="exportCSV()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 text-xs font-semibold">Export CSV</button>
+              <button onclick="generateLabReport()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Generate Lab Report</button>
+              <button onclick="clearObservations()" class="px-3 py-1.5 rounded-lg bg-red-950 hover:bg-red-900 border border-red-700 text-red-200 text-xs font-semibold">Clear Table</button>
+              <button onclick="switchTab('lab')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold">3D Bench</button>
+            </div>
+          </div>
+
+          <div class="glass-panel rounded-xl overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-900 text-slate-300 border-b border-slate-700 mono">
+                  <th class="p-2.5">Sl.</th>
+                  <th class="p-2.5">Voltage V (V)</th>
+                  <th class="p-2.5">Current I (A)</th>
+                  <th class="p-2.5">Wattmeter Wo (Div)</th>
+                  <th class="p-2.5">M.F.</th>
+                  <th class="p-2.5">Active P = Wo×M.F. (W)</th>
+                  <th class="p-2.5">Apparent S = V×I (VA)</th>
+                  <th class="p-2.5">Power Factor (P/S)</th>
+                  <th class="p-2.5">Phase Angle φ (°)</th>
+                  <th class="p-2.5">Nature</th>
+                  <th class="p-2.5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="observation-tbody" class="divide-y divide-slate-800 mono"></tbody>
+            </table>
+          </div>
+
+          <!-- GENERATED LAB REPORT MODAL/BOX -->
+          <div id="generated-report-box" class="hidden glass-panel rounded-xl p-4 border border-indigo-500/60 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-indigo-300">Generated Experiment Summary Report</h3>
+              <button onclick="copyReportText()" class="px-2.5 py-1 rounded bg-indigo-600 text-white text-xs font-semibold">Copy Report</button>
+            </div>
+            <pre id="generated-report-content" class="text-xs mono bg-slate-950 p-3 rounded-lg border border-slate-800 overflow-x-auto whitespace-pre-wrap text-slate-200"></pre>
+          </div>
+        </div>
+
+        <!-- TAB: CALCULATIONS -->
+        <div id="view-calculations" class="tab-view hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-lg font-bold text-white">Step-by-Step Sample Engineering Calculations</h2>
+              <p class="text-xs text-slate-400">Select any logged observation (or live reading) to inspect full formula substitution.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="calc-obs-selector" onchange="renderCalculationsView()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white mono">
+                <option value="live">Live Circuit State</option>
+              </select>
+              <button onclick="switchTab('lab')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold">Return to 3D Bench</button>
+            </div>
+          </div>
+          <div id="calculations-breakdown" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+
+        <!-- TAB: WAVEFORMS & PHASORS -->
+        <div id="view-waveforms" class="tab-view hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-lg font-bold text-white">Synchronized Sinusoidal Waveforms & Phasor Diagram</h2>
+              <p class="text-xs text-slate-400">Real-time visualization of $v(t) = V_m \sin(\omega t)$ and $i(t) = I_m \sin(\omega t - \phi)$.</p>
+            </div>
+            <button onclick="switchTab('lab')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold">Return to 3D Bench</button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 glass-panel rounded-xl p-4 flex flex-col">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Time-Domain Waveforms v(t) & i(t)</span>
+                <span id="wave-phase-readout" class="mono text-xs text-amber-300">φ = 0.0°</span>
+              </div>
+              <canvas id="full-wave-canvas" class="w-full h-72 rounded-lg bg-slate-950 border border-slate-800"></canvas>
+              <div class="flex items-center gap-4 mt-2 text-xs">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-amber-400 inline-block rounded"></span> Voltage v(t) [V]</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-1 bg-cyan-400 inline-block rounded"></span> Current i(t) [A]</span>
+              </div>
+            </div>
+            <div class="glass-panel rounded-xl p-4 flex flex-col">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">Phasor Diagram</span>
+                <span id="phasor-pf-type" class="mono text-xs font-bold text-emerald-400">UNITY</span>
+              </div>
+              <canvas id="full-phasor-canvas" class="w-full h-72 rounded-lg bg-slate-950 border border-slate-800"></canvas>
+              <p class="text-[11px] text-slate-400 mt-2">Voltage V serves as the horizontal reference phasor (0°). Current phasor I rotates clockwise (lagging) or counter-clockwise (leading).</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: MANUAL & VIVA -->
+        <div id="view-viva" class="tab-view hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-lg font-bold text-white">Laboratory Manual Reference & Viva-Voce Preparation</h2>
+              <p class="text-xs text-slate-400">Complete theoretical background, safety rules, and interactive Viva-Voce Q&A.</p>
+            </div>
+            <button onclick="switchTab('lab')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold">Return to 3D Bench</button>
+          </div>
+          <div id="manual-viva-content" class="space-y-4"></div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- RIGHT PANEL: LIVE DIGITAL MEASUREMENTS & TELEMETRY -->
+  <aside id="right-panel" class="w-72 lg:w-80 glass-panel border-l border-slate-700/80 flex flex-col overflow-y-auto z-20 shrink-0 transition-all duration-200">
+    <div class="p-3 space-y-3">
+
+      <!-- DIGITAL METER READOUTS -->
+      <div class="rounded-xl bg-slate-900/95 border border-slate-700/80 p-2.5 space-y-2">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Live Digital Telemetry</span>
+          <span class="mono text-[10px] text-slate-400">MF = 5 W/div</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-slate-950 p-2 rounded-lg border border-slate-800">
+            <div class="text-[10px] text-slate-400">RMS Voltage (V)</div>
+            <div class="mono text-base font-bold text-amber-400" id="rt-voltage">0.0 V</div>
+          </div>
+          <div class="bg-slate-950 p-2 rounded-lg border border-slate-800">
+            <div class="text-[10px] text-slate-400">RMS Current (I)</div>
+            <div class="mono text-base font-bold text-cyan-400" id="rt-current">0.00 A</div>
+          </div>
+          <div class="bg-slate-950 p-2 rounded-lg border border-slate-800">
+            <div class="text-[10px] text-slate-400">Active Power (P)</div>
+            <div class="mono text-base font-bold text-emerald-400" id="rt-active-power">0.0 W</div>
+          </div>
+          <div class="bg-slate-950 p-2 rounded-lg border border-slate-800">
+            <div class="text-[10px] text-slate-400">Apparent Power (S)</div>
+            <div class="mono text-base font-bold text-sky-300" id="rt-apparent-power">0.0 VA</div>
+          </div>
+          <div class="bg-slate-950 p-2 rounded-lg border border-slate-800">
+            <div class="text-[10px] text-slate-400">Reactive Power (Q)</div>
+            <div class="mono text-sm font-bold text-purple-300" id="rt-reactive-power">0.0 VAR</div>
+          </div>
+          <div class="bg-slate-950 p-2 rounded-lg border border-slate-800">
+            <div class="text-[10px] text-slate-400">Wattmeter (Wo)</div>
+            <div class="mono text-sm font-bold text-slate-200" id="rt-watt-div">0.0 div</div>
+          </div>
+        </div>
+
+        <!-- Power Factor & Phase Angle Highlight Box -->
+        <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800 flex items-center justify-between">
+          <div>
+            <div class="text-[10px] text-slate-400">Power Factor (cos φ)</div>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span class="mono text-lg font-bold text-white" id="rt-pf">1.000</span>
+              <span id="rt-pf-badge" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">UNITY</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="text-[10px] text-slate-400">Phase Angle (φ)</div>
+            <div class="mono text-base font-bold text-amber-300 mt-0.5" id="rt-phase">0.0°</div>
+          </div>
+        </div>
+
+        <!-- Derived Reactances -->
+        <div class="grid grid-cols-3 gap-1 text-center bg-slate-950/70 p-1.5 rounded-lg border border-slate-800/80 mono text-[10px]">
+          <div><span class="text-slate-400 block">X_L</span><span id="rt-xl" class="text-purple-300 font-semibold">157.1 Ω</span></div>
+          <div><span class="text-slate-400 block">X_C</span><span id="rt-xc" class="text-cyan-300 font-semibold">159.2 Ω</span></div>
+          <div><span class="text-slate-400 block">|Z|</span><span id="rt-z" class="text-slate-200 font-semibold">50.0 Ω</span></div>
+        </div>
+
+        <button onclick="recordObservation()" class="w-full py-2 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-md transition">
+          + Record Observation (<span id="side-obs-count">0</span>/5)
+        </button>
+      </div>
+
+      <!-- CIRCUIT TOPOLOGY CHECKLIST (Per Manual Page 2) -->
+      <div class="rounded-xl bg-slate-900/95 border border-slate-700/80 p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Manual Circuit Connections</span>
+          <span class="text-[10px] text-sky-400 cursor-pointer hover:underline" onclick="toggleWiringMode()">Edit Wires</span>
+        </div>
+        <div id="connection-checklist" class="space-y-1 text-[11px]"></div>
+      </div>
+
+      <!-- MINI POWER TRIANGLE IN SIDEBAR -->
+      <div class="rounded-xl bg-slate-900/95 border border-slate-700/80 p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Power Triangle (P-Q-S)</span>
+          <button onclick="switchTab('measurements')" class="text-[10px] text-sky-400 hover:underline">Details ↗</button>
+        </div>
+        <canvas id="side-triangle-canvas" class="w-full h-36 rounded-lg bg-slate-950 border border-slate-800"></canvas>
+      </div>
+
+    </div>
+  </aside>
+
+</div>
+
+<!-- BOTTOM GUIDED PROCEDURE BAR -->
+<footer id="bottom-bar" class="glass-panel border-t border-slate-700/80 px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-30 shrink-0">
+  <div class="flex items-center gap-2.5 flex-1 min-w-[240px]">
+    <span class="px-2 py-1 rounded-md bg-sky-600/30 border border-sky-500/50 text-sky-300 mono text-xs font-bold shrink-0" id="step-badge">
+      STEP 1 / 13
+    </span>
+    <p class="text-xs text-slate-200 font-medium truncate sm:whitespace-normal" id="step-instruction-text">
+      Keep the single-phase AC main supply turned OFF and verify that the variac knob is set at zero output.
+    </p>
+  </div>
+  <div class="flex items-center gap-1.5 shrink-0">
+    <button onclick="prevProcedureStep()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-200 transition">
+      ◀ Prev
+    </button>
+    <button onclick="executeCurrentStepAction()" id="step-action-btn" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow transition">
+      Verify Step
+    </button>
+    <button onclick="nextProcedureStep()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-200 transition">
+      Next ▶
+    </button>
+  </div>
+</footer>
+
+<script>
+/**
+ * ============================================================================
+ * 3D VIRTUAL ELECTRICAL ENGINEERING LABORATORY
+ * Experiment: Measurement of Power and Power Factor of a 1-Phase Circuit
+ * ============================================================================
+ */
+
+// ----------------------------------------------------------------------------
+// 1. GLOBAL LABORATORY STATE & MANUAL SPECIFICATIONS
+// ----------------------------------------------------------------------------
+const LAB_STATE = {
+  mainsOn: false,
+  instructorApproved: false,
+  variacVoltage: 0,       // 0 to 270 V
+  resistance: 50,         // 15 to 100 Ohm (Rheostat)
+  inductance: 0.50,       // 0.05 to 1.20 H (Choke coil)
+  capSteps: [true, true, false, false], // 10uF, 10uF, 15uF, 15uF -> total 20uF initially
+  capacitance: 20e-6,     // Farads
+  capStoredVoltage: 0,    // Peak capacitor voltage retained after switch off
+  frequency: 50,          // Hz
+  wattmeterMF: 5,         // Multiplying Factor (300V * 5A * 1.0 / 300 div = 5 W/div)
+  wiringMode: false,
+  selectedTerminalId: null,
+  cutawayMode: false,
+  showLabels: true,
+  fullScreen3D: false,
+  lightTheme: false,
+  activeTab: 'lab',
+  currentStepIndex: 0,
+  inspectedEquipmentId: null,
+  observations: [],
+  telemetry: {
+    V: 0,
+    I: 0,
+    P: 0,
+    S: 0,
+    Q: 0,
+    pf: 1,
+    phaseRad: 0,
+    phaseDeg: 0,
+    XL: 0,
+    XC: 0,
+    Z: 50,
+    wattDiv: 0,
+    nature: 'UNITY'
+  }
+};
+
+// Required 12 circuit connections matching the uploaded laboratory manual
+const REQUIRED_CONNECTIONS = [
+  { id: 'w1', from: 'AC_L', to: 'VAR_IN_L', label: '1-Φ AC Live → Variac Input L', color: 0xef4444 },
+  { id: 'w2', from: 'AC_N', to: 'VAR_IN_N', label: '1-Φ AC Neutral → Variac Input N', color: 0x1e293b },
+  { id: 'w3', from: 'VAR_OUT', to: 'V_POS', label: 'Variac Output → Voltmeter (+)', color: 0xdc2626 },
+  { id: 'w4', from: 'VAR_OUT', to: 'A_IN', label: 'Variac Output → Ammeter In', color: 0xef4444 },
+  { id: 'w5', from: 'A_OUT', to: 'W_M', label: 'Ammeter Out → Wattmeter M', color: 0xf97316 },
+  { id: 'w6', from: 'W_M', to: 'W_COM', label: 'Wattmeter M ↔ Com Shorting Jumper', color: 0x10b981 },
+  { id: 'w7', from: 'W_L', to: 'R_1', label: 'Wattmeter L → Rheostat R1', color: 0xeab308 },
+  { id: 'w8', from: 'R_2', to: 'L_1', label: 'Rheostat R2 → Choke Coil L1', color: 0xa855f7 },
+  { id: 'w9', from: 'L_2', to: 'C_1', label: 'Choke Coil L2 → Capacitor C1', color: 0x06b6d4 },
+  { id: 'w10', from: 'C_2', to: 'VAR_COM', label: 'Capacitor C2 → Common Neutral Return', color: 0x0f172a },
+  { id: 'w11', from: 'V_NEG', to: 'VAR_COM', label: 'Voltmeter (−) → Common Neutral Return', color: 0x334155 },
+  { id: 'w12', from: 'W_V', to: 'VAR_COM', label: 'Wattmeter V (300V) → Common Neutral', color: 0x3b82f6 }
+];
+
+const activeWireIds = new Set();
+
+const EQUIPMENT_METADATA = {
+  variac: {
+    name: '1-Phase Variac (Auto-Transformer)',
+    rating: '0–270 V, 10 A, 50 Hz',
+    func: 'Provides continuously variable AC voltage from 0 to 270 V via a sliding carbon brush.',
+    principle: 'Single-winding toroidal autotransformer operating on electromagnetic self-induction.',
+    terminals: 'AC_L, AC_N, VAR_OUT, VAR_COM',
+    connection: 'Connected across 1-Φ AC mains; variable output feeds Ammeter and Voltmeter.',
+    cameraTarget: [-3.25, 0.65, 0.25]
+  },
+  voltmeter: {
+    name: 'AC Voltmeter',
+    rating: '0–300 V (Moving Iron / Dynamometer)',
+    func: 'Measures the RMS supply voltage applied across the single-phase load.',
+    principle: 'Deflecting torque is proportional to the square of RMS voltage across high series resistance.',
+    terminals: 'V_POS (+), V_NEG (−)',
+    connection: 'Connected in parallel across the Variac output terminals.',
+    cameraTarget: [-1.55, 0.45, -0.45]
+  },
+  ammeter: {
+    name: 'AC Ammeter',
+    rating: '0–5 A (Moving Iron)',
+    func: 'Measures the total RMS line current flowing through the series R-L-C circuit.',
+    principle: 'Low-impedance coil connected in series produces magnetic deflection proportional to I_rms.',
+    terminals: 'A_IN, A_OUT',
+    connection: 'Connected in series between Variac output and Wattmeter terminal M.',
+    cameraTarget: [-1.55, 0.45, 0.95]
+  },
+  wattmeter: {
+    name: 'Electrodynamometer Wattmeter',
+    rating: '300 V, 5 A, UPF (M.F. = 5 W/div)',
+    func: 'Directly measures true/active power P = V·I·cos(φ) dissipated in the circuit.',
+    principle: 'Interaction between fixed current coil flux and moving pressure coil flux.',
+    terminals: 'M (Mains), L (Load), Com (Common), V (300V Voltage)',
+    connection: 'M-L in series with load; M-Com shorted; V connected across neutral.',
+    cameraTarget: [0.25, 0.55, 0.25]
+  },
+  rheostat: {
+    name: 'Wire-Wound Rheostat',
+    rating: '100 Ω, 5 A',
+    func: 'Provides adjustable resistive load and active power dissipation (I²R).',
+    principle: 'Sliding contact varies active length of oxidized Eureka resistance wire.',
+    terminals: 'R_1, R_2',
+    connection: 'Connected in series between Wattmeter terminal L and the Inductive Choke Coil.',
+    cameraTarget: [2.25, 0.45, -0.75]
+  },
+  choke: {
+    name: 'Inductive Choke Coil',
+    rating: '0.5 H – 1.2 H, 230 V',
+    func: 'Introduces inductive reactance (X_L = 2πfL) causing current to lag voltage.',
+    principle: 'Multi-turn insulated copper coil wound on a laminated silicon-steel magnetic core.',
+    terminals: 'L_1, L_2',
+    connection: 'Connected in series between the Rheostat and AC Capacitor Bank.',
+    cameraTarget: [2.25, 0.45, 0.35]
+  },
+  capacitor: {
+    name: 'AC Capacitor Bank',
+    rating: '10 μF – 50 μF, 440 V AC',
+    func: 'Introduces capacitive reactance (X_C = 1/2πfC) for power factor correction and leading PF tests.',
+    principle: 'Parallel-switched metallized polypropylene AC capacitor steps.',
+    terminals: 'C_1, C_2',
+    connection: 'Connected in series with the choke coil and returned to Common Neutral.',
+    cameraTarget: [2.25, 0.45, 1.45]
+  }
+};
+
+const PROCEDURE_STEPS = [
+  { text: 'Keep the 1-phase AC main supply turned OFF and verify the Variac knob is at 0 V.', actionLabel: 'Verify Zero & OFF', check: () => !LAB_STATE.mainsOn && LAB_STATE.variacVoltage === 0, fix: () => { LAB_STATE.mainsOn = false; setVariacVoltage(0); } },
+  { text: 'Connect the AC supply, Variac, Ammeter, Wattmeter current coil (M-L), R, L, and C in series.', actionLabel: 'Connect Series Path', check: () => ['w1','w2','w4','w5','w7','w8','w9','w10'].every(id => activeWireIds.has(id)), fix: () => { ['w1','w2','w4','w5','w7','w8','w9','w10'].forEach(id => activeWireIds.add(id)); rebuildAll3DWires(); updateCircuitUI(); } },
+  { text: 'Bridge terminals M and Com on the Wattmeter using a firm shorting jumper (w6).', actionLabel: 'Short M & Com', check: () => activeWireIds.has('w6'), fix: () => { activeWireIds.add('w6'); rebuildAll3DWires(); updateCircuitUI(); } },
+  { text: 'Connect Wattmeter pressure coil terminal V (300V) and AC Voltmeter in parallel across output.', actionLabel: 'Connect Parallel V', check: () => ['w3','w11','w12'].every(id => activeWireIds.has(id)), fix: () => { ['w3','w11','w12'].forEach(id => activeWireIds.add(id)); rebuildAll3DWires(); updateCircuitUI(); } },
+  { text: 'Have the complete circuit inspection checked and approved by the lab instructor.', actionLabel: 'Instructor Check', check: () => LAB_STATE.instructorApproved, fix: () => requestInstructorApproval() },
+  { text: 'Switch ON the 1-phase AC mains supply.', actionLabel: 'Switch ON Mains', check: () => LAB_STATE.mainsOn, fix: () => { if (!LAB_STATE.mainsOn) toggleMainSupply(); } },
+  { text: 'Smoothly turn the Variac knob clockwise until the voltmeter reads ~200 V.', actionLabel: 'Set Variac to 200V', check: () => LAB_STATE.mainsOn && LAB_STATE.variacVoltage >= 180, fix: () => { if (!LAB_STATE.mainsOn) toggleMainSupply(); setVariacVoltage(200); } },
+  { text: 'Record the first set of Voltmeter (V), Ammeter (I), and Wattmeter (Wo) readings.', actionLabel: 'Log Reading #1', check: () => LAB_STATE.observations.length >= 1, fix: () => recordObservation() },
+  { text: 'Adjust load parameters for Inductive Dominance (Lagging PF) and log an observation.', actionLabel: 'Test Lagging PF', check: () => LAB_STATE.observations.some(o => o.nature === 'LAGGING'), fix: () => { applyLoadPreset('inductive'); recordObservation(); } },
+  { text: 'Adjust capacitor steps for Capacitive Dominance (Leading PF) and log an observation.', actionLabel: 'Test Leading PF', check: () => LAB_STATE.observations.some(o => o.nature === 'LEADING'), fix: () => { applyLoadPreset('capacitive'); recordObservation(); } },
+  { text: 'Log at least 4 to 5 observation sets across different R-L-C combinations.', actionLabel: 'Log Additional Set', check: () => LAB_STATE.observations.length >= 4, fix: () => { applyLoadPreset('resistive'); recordObservation(); } },
+  { text: 'Gradually rotate the Variac back to 0 V and switch OFF the AC mains supply.', actionLabel: 'Zero & Mains OFF', check: () => !LAB_STATE.mainsOn && LAB_STATE.variacVoltage === 0, fix: () => { setVariacVoltage(0); if (LAB_STATE.mainsOn) toggleMainSupply(); } },
+  { text: 'Safely discharge the AC capacitor bank before disconnecting any wires.', actionLabel: 'Discharge Bank', check: () => LAB_STATE.capStoredVoltage === 0, fix: () => dischargeCapacitorBank() }
+];
+
+function isCircuitProperlyWired() {
+  return REQUIRED_CONNECTIONS.every(c => activeWireIds.has(c.id));
+}
+
+function handleTerminalClick(termId) {
+  if (!LAB_STATE.wiringMode) {
+    LAB_STATE.wiringMode = true;
+    document.getElementById('wiring-hud').classList.remove('hidden');
+    document.getElementById('wire-mode-btn').classList.add('bg-sky-600', 'text-white');
+  }
+  if (!LAB_STATE.selectedTerminalId) {
+    LAB_STATE.selectedTerminalId = termId;
+    highlightTerminal(termId, true);
+    document.getElementById('wiring-hud-instruction').textContent = `Selected [${termId}]. Now click the destination terminal post.`;
+  } else if (LAB_STATE.selectedTerminalId === termId) {
+    cancelSelectedTerminal();
+  } else {
+    const t1 = LAB_STATE.selectedTerminalId;
+    const t2 = termId;
+    const match = REQUIRED_CONNECTIONS.find(c => (c.from === t1 && c.to === t2) || (c.from === t2 && c.to === t1));
+    if (match) {
+      activeWireIds.add(match.id);
+      LAB_STATE.instructorApproved = false;
+      rebuildAll3DWires();
+      updateCircuitUI();
+      document.getElementById('wiring-hud-instruction').textContent = `Connected: ${match.label}`;
+    } else {
+      showSafetyBanner(`INVALID CONNECTION: [${t1}] should not be connected directly to [${t2}] per the manual schematic.`);
+    }
+    highlightTerminal(t1, false);
+    LAB_STATE.selectedTerminalId = null;
+  }
+}
+
+// ----------------------------------------------------------------------------
+// 2. LIVE AC ELECTRICAL SIMULATION ENGINE (SERIES R-L-C)
+// ----------------------------------------------------------------------------
+function recalculateElectricalEngine() {
+  const f = LAB_STATE.frequency;
+  const omega = 2 * Math.PI * f;
+  const R = LAB_STATE.resistance;
+  const L = LAB_STATE.inductance;
+  const C = LAB_STATE.capacitance;
+
+  const XL = omega * L;
+  const XC = 1 / (omega * C);
+  const netX = XL - XC;
+  const Z = Math.sqrt(R * R + netX * netX);
+
+  const energized = LAB_STATE.mainsOn && isCircuitProperlyWired();
+  const V = energized ? LAB_STATE.variacVoltage : 0;
+  const I = energized ? (V / Z) : 0;
+
+  const phaseRad = Math.atan2(netX, R);
+  const phaseDeg = phaseRad * (180 / Math.PI);
+  const pf = Math.cos(phaseRad);
+
+  const S = V * I;
+  const P = V * I * pf;
+  const Q = V * I * Math.sin(phaseRad);
+  const wattDiv = P / LAB_STATE.wattmeterMF;
+
+  let nature = 'UNITY';
+  if (Math.abs(phaseDeg) > 1.5) {
+    nature = phaseDeg > 0 ? 'LAGGING' : 'LEADING';
+  }
+
+  if (energized && V > 0) {
+    const vcRms = I * XC;
+    LAB_STATE.capStoredVoltage = Math.max(LAB_STATE.capStoredVoltage, vcRms * Math.SQRT2);
+  }
+
+  if (I > 5.0) {
+    showSafetyBanner(`OVERCURRENT WARNING (${I.toFixed(2)} A > 5.0 A meter rating): Increase Resistance or lower Variac voltage!`);
+  } else if (V > 260) {
+    showSafetyBanner(`OVERVOLTAGE WARNING (${V} V): Approaching maximum 270 V Variac limit.`);
+  }
+
+  LAB_STATE.telemetry = { V, I, P, S, Q, pf, phaseRad, phaseDeg, XL, XC, Z, wattDiv, nature };
+  updateTelemetryDOM();
+}
+
+// ----------------------------------------------------------------------------
+// 3. THREE.JS 3D REALISTIC ELECTRICAL LABORATORY SCENE
+// ----------------------------------------------------------------------------
+let scene, camera, renderer, raycaster, mouse;
+let hemiLightObj, keyLightObj, fillLightObj, frontFillObj, labBackWallMesh, labFloorMesh, benchTopMesh;
+let terminalMeshes = {};     // id -> THREE.Mesh
+let terminalPositions = {};  // id -> THREE.Vector3 (world)
+let equipmentGroups = {};    // id -> THREE.Group
+let wireMeshes = [];
+let cutawayMaterials = [];
+let capSwitchMeshes = [];
+let capLedMeshes = [];
+let capChargeLedMesh, chokePlungerMesh;
+let variacKnobMesh, variacWiperMesh, rheostatSliderMesh;
+let voltmeterNeedle, ammeterNeedle, wattmeterNeedle;
+let mainsToggleMesh, mainsLedMesh;
+
+const camOrbit = {
+  target: new THREE.Vector3(-0.3, 0.75, 0.3),
+  spherical: new THREE.Spherical(8.2, Math.PI / 3.1, 0.15),
+  isDragging: false,
+  isPanning: false,
+  prevX: 0,
+  prevY: 0,
+  pinchDist: 0
+};
+
+function init3DScene() {
+  const container = document.getElementById('three-container');
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x131c2e);
+  scene.fog = new THREE.FogExp2(0x131c2e, 0.022);
+
+  camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 60);
+  updateCameraFromOrbit();
+
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  renderer.physicallyCorrectLights = true;
+  container.insertBefore(renderer.domElement, container.firstChild);
+
+  // Studio PBR Environment Map for realistic metal, copper, brass & glass reflections
+  scene.environment = createLabEnvMap(renderer);
+
+  raycaster = new THREE.Raycaster();
+  mouse = new THREE.Vector2();
+
+  setupLabLighting();
+  buildLabRoomAndWorkbench();
+  buildAllApparatusModels();
+  setupCanvasInteractions(renderer.domElement);
+  window.addEventListener('resize', onWindowResize);
+}
+
+// ----------------------------------------------------------------------------
+// 4. PROCEDURAL PBR TEXTURES & PHOTOREALISTIC 3D APPARATUS MODELS
+// ----------------------------------------------------------------------------
+function createLabEnvMap(rendererObj) {
+  const pmrem = new THREE.PMREMGenerator(rendererObj);
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x1e293b);
+
+  // Overhead studio softbox panels for crisp metallic specular highlights
+  const panelMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  [[-3, 5, -1], [0, 5, 1], [3, 5, -1]].forEach(([x, y, z]) => {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.2), panelMat);
+    p.position.set(x, y, z);
+    p.rotation.x = Math.PI / 2;
+    envScene.add(p);
+  });
+  const warmSide = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), new THREE.MeshBasicMaterial({ color: 0xfef3c7 }));
+  warmSide.position.set(6, 2, 0);
+  warmSide.rotation.y = -Math.PI / 2;
+  envScene.add(warmSide);
+
+  const coolSide = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), new THREE.MeshBasicMaterial({ color: 0xbae6fd }));
+  coolSide.position.set(-6, 2, 0);
+  coolSide.rotation.y = Math.PI / 2;
+  envScene.add(coolSide);
+
+  const rt = pmrem.fromScene(envScene, 0.04);
+  pmrem.dispose();
+  return rt.texture;
+}
+
+function createLabFloorTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = '#3e4e66';
+  ctx.fillRect(2, 2, 124, 124);
+  ctx.fillRect(130, 130, 124, 124);
+  ctx.strokeStyle = 'rgba(15,23,42,0.28)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, 126, 126);
+  ctx.strokeRect(129, 129, 126, 126);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(14, 14);
+  return tex;
+}
+
+function createBenchTopTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(0, 0, 512, 512);
+  // Subtle ESD matte speckle + grid
+  for (let i = 0; i < 1600; i++) {
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.04)';
+    ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+  }
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 512; i += 32) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(6, 3);
+  return tex;
+}
+
+function createPerforatedMetalTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#1e3a5f';
+  ctx.fillRect(0, 0, 512, 256);
+  // Metallic horizontal brushed lines
+  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  for (let y = 0; y < 256; y += 3) ctx.fillRect(0, y, 512, 1);
+  // Ventilation louver slots
+  ctx.fillStyle = '#09111f';
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 16; col++) {
+      ctx.beginPath();
+      ctx.roundRect(10 + col * 31, 46 + row * 42, 18, 26, 6);
+      ctx.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.repeat.set(2, 1);
+  return tex;
+}
+
+function createWoodTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#6b3410';
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 180; i++) {
+    ctx.strokeStyle = i % 3 === 0 ? 'rgba(42,18,5,0.35)' : 'rgba(161,82,28,0.25)';
+    ctx.lineWidth = 2 + Math.random() * 4;
+    ctx.beginPath();
+    const y = (i / 180) * 512;
+    ctx.moveTo(0, y);
+    ctx.bezierCurveTo(170, y + Math.sin(i) * 8, 340, y - Math.cos(i) * 8, 512, y);
+    ctx.stroke();
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+function createCopperCoilTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#b45309';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let x = 0; x < 256; x += 6) {
+    const grad = ctx.createLinearGradient(x, 0, x + 6, 0);
+    grad.addColorStop(0, '#78350f');
+    grad.addColorStop(0.5, '#f59e0b');
+    grad.addColorStop(1, '#78350f');
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, 0, 6, 256);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 2);
+  return tex;
+}
+
+function createRheostatWireTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(0, 0, 512, 128);
+  for (let x = 0; x < 512; x += 4) {
+    ctx.fillStyle = x % 8 === 0 ? '#94a3b8' : '#1e293b';
+    ctx.fillRect(x, 0, 2, 128);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 1);
+  return tex;
+}
+
+function createLaminationTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 5) {
+    ctx.fillStyle = y % 10 === 0 ? '#64748b' : '#1e293b';
+    ctx.fillRect(0, y, 256, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function createAnalogDialTexture(title, unit, maxVal, subLabel) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fbfdff';
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Subtle recessed inner bevel
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(10, 10, 492, 492);
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(20, 20, 472, 472);
+
+  const cx = 256, cy = 365, r = 232;
+
+  // Anti-parallax mirror band
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 16;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r - 24, -Math.PI / 2 - 0.72, -Math.PI / 2 + 0.72);
+  ctx.stroke();
+
+  // Main scale arc
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, -Math.PI / 2 - 0.72, -Math.PI / 2 + 0.72);
+  ctx.stroke();
+
+  // Minor & major ticks (50 subdivisions)
+  const totalTicks = 50;
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 21px JetBrains Mono';
+  ctx.textAlign = 'center';
+  for (let i = 0; i <= totalTicks; i++) {
+    const frac = i / totalTicks;
+    const ang = -Math.PI / 2 - 0.72 + frac * 1.44;
+    const isMajor = i % 10 === 0;
+    const isMid = i % 5 === 0;
+    const innerR = isMajor ? r - 22 : (isMid ? r - 15 : r - 9);
+    ctx.lineWidth = isMajor ? 4 : (isMid ? 2.5 : 1.5);
+    ctx.strokeStyle = (frac > 0.85) ? '#dc2626' : '#0f172a';
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(ang) * innerR, cy + Math.sin(ang) * innerR);
+    ctx.lineTo(cx + Math.cos(ang) * (r + 3), cy + Math.sin(ang) * (r + 3));
+    ctx.stroke();
+
+    if (isMajor) {
+      const tx = cx + Math.cos(ang) * (r - 52);
+      const ty = cy + Math.sin(ang) * (r - 52) + 8;
+      ctx.fillText(Math.round(frac * maxVal), tx, ty);
+    }
+  }
+
+  ctx.font = 'bold 48px Inter';
+  ctx.fillStyle = '#0369a1';
+  ctx.fillText(unit, cx, 245);
+  ctx.font = 'bold 20px Inter';
+  ctx.fillStyle = '#1e293b';
+  ctx.fillText(title, cx, 286);
+  ctx.font = '15px JetBrains Mono';
+  ctx.fillStyle = '#475569';
+  ctx.fillText(`${subLabel}  |  CLASS 1.5  ~`, cx, 435);
+
+  return new THREE.CanvasTexture(c);
+}
+
+function createVariacDialTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath(); ctx.arc(256, 256, 250, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.arc(256, 256, 240, 0, Math.PI * 2); ctx.stroke();
+
+  // Calibrated 0-270V ticks
+  for (let v = 0; v <= 270; v += 5) {
+    const ang = Math.PI * 0.75 + (v / 270) * (Math.PI * 1.5);
+    const major = v % 30 === 0;
+    const r1 = major ? 205 : 218;
+    ctx.strokeStyle = v >= 240 ? '#ef4444' : '#38bdf8';
+    ctx.lineWidth = major ? 4 : 2;
+    ctx.beginPath();
+    ctx.moveTo(256 + Math.cos(ang) * r1, 256 + Math.sin(ang) * r1);
+    ctx.lineTo(256 + Math.cos(ang) * 232, 256 + Math.sin(ang) * 232);
+    ctx.stroke();
+
+    if (major) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 21px JetBrains Mono';
+      ctx.textAlign = 'center';
+      ctx.fillText(v, 256 + Math.cos(ang) * 176, 256 + Math.sin(ang) * 176 + 8);
+    }
+  }
+  ctx.font = 'bold 22px Inter';
+  ctx.fillStyle = '#38bdf8';
+  ctx.textAlign = 'center';
+  ctx.fillText('AUTO-TRANSFORMER', 256, 405);
+  ctx.font = '18px JetBrains Mono';
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillText('0 - 270V | 10A | 50Hz', 256, 435);
+  return new THREE.CanvasTexture(c);
+}
+
+function setupLabLighting() {
+  hemiLightObj = new THREE.HemisphereLight(0xf8fafc, 0x334155, 1.05);
+  hemiLightObj.position.set(0, 8, 0);
+  scene.add(hemiLightObj);
+
+  // Main overhead laboratory luminaire
+  keyLightObj = new THREE.DirectionalLight(0xfffdf5, 2.1);
+  keyLightObj.position.set(3.2, 7.2, 4.2);
+  keyLightObj.castShadow = true;
+  keyLightObj.shadow.mapSize.width = 2048;
+  keyLightObj.shadow.mapSize.height = 2048;
+  keyLightObj.shadow.camera.near = 1;
+  keyLightObj.shadow.camera.far = 20;
+  const d = 6.2;
+  keyLightObj.shadow.camera.left = -d;
+  keyLightObj.shadow.camera.right = d;
+  keyLightObj.shadow.camera.top = d;
+  keyLightObj.shadow.camera.bottom = -d;
+  keyLightObj.shadow.bias = -0.0004;
+  scene.add(keyLightObj);
+
+  // Cool rim/fill light for depth separation
+  fillLightObj = new THREE.DirectionalLight(0x93c5fd, 0.75);
+  fillLightObj.position.set(-5, 4.5, -2.5);
+  scene.add(fillLightObj);
+
+  frontFillObj = new THREE.PointLight(0xe0f2fe, 1.4, 14);
+  frontFillObj.position.set(0, 2.6, 3.8);
+  scene.add(frontFillObj);
+}
+
+function buildLabRoomAndWorkbench() {
+  // Tiled University Laboratory Floor
+  const floorTex = createLabFloorTexture();
+  const floorGeo = new THREE.PlaneGeometry(24, 24);
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.6, metalness: 0.12 });
+  labFloorMesh = new THREE.Mesh(floorGeo, floorMat);
+  labFloorMesh.rotation.x = -Math.PI / 2;
+  labFloorMesh.position.y = -1.6;
+  labFloorMesh.receiveShadow = true;
+  scene.add(labFloorMesh);
+
+  // Light-coloured University Laboratory Back Wall
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85 });
+  labBackWallMesh = new THREE.Mesh(new THREE.PlaneGeometry(24, 10), wallMat);
+  labBackWallMesh.position.set(0, 3.4, -3.2);
+  labBackWallMesh.receiveShadow = true;
+  scene.add(labBackWallMesh);
+
+  // Wall Electrical Raceway / Trunking Channel
+  const raceway = new THREE.Mesh(
+    new THREE.BoxGeometry(12, 0.24, 0.14),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.5, roughness: 0.4 })
+  );
+  raceway.position.set(0, 1.35, -3.12);
+  scene.add(raceway);
+
+  // Overhead Suspended LED Lab Tube Light Fixtures
+  [-2.4, 2.4].forEach(lx => {
+    const housing = new THREE.Mesh(
+      new THREE.BoxGeometry(2.8, 0.08, 0.28),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.6, roughness: 0.3 })
+    );
+    housing.position.set(lx, 4.6, 0.2);
+    scene.add(housing);
+    const diffuser = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 0.03, 0.22),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    diffuser.position.set(lx, 4.55, 0.2);
+    scene.add(diffuser);
+  });
+
+  // Heavy-Duty Electrical Engineering Laboratory Workbench
+  const benchTopMat = new THREE.MeshStandardMaterial({ map: createBenchTopTexture(), roughness: 0.42, metalness: 0.14 });
+  benchTopMesh = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.16, 4.8), benchTopMat);
+  benchTopMesh.position.set(-0.2, -0.08, 0.25);
+  benchTopMesh.receiveShadow = true;
+  benchTopMesh.castShadow = true;
+  scene.add(benchTopMesh);
+
+  // Front Rubber Edge Trim & Recessed Cable Routing Channel
+  const edgeTrim = new THREE.Mesh(
+    new THREE.BoxGeometry(9.64, 0.18, 0.06),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 })
+  );
+  edgeTrim.position.set(-0.2, -0.08, 2.66);
+  scene.add(edgeTrim);
+
+  // Steel Workbench Legs & Cross-Braces
+  const legMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.78, roughness: 0.32 });
+  [[-4.6, -1.8], [4.2, -1.8], [-4.6, 2.3], [4.2, 2.3]].forEach(([lx, lz]) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.44, 0.14), legMat);
+    leg.position.set(lx, -0.88, lz);
+    leg.castShadow = true;
+    scene.add(leg);
+  });
+}
+
+function addBindingPost(parentGroup, termId, x, y, z, colorHex) {
+  const postGroup = new THREE.Group();
+  postGroup.position.set(x, y, z);
+
+  // Insulated Bakelite Base Washer
+  const base = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.038, 0.044, 0.022, 18),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55 })
+  );
+  base.position.y = 0.011;
+  postGroup.add(base);
+
+  // Knurled Color-Coded Thumb Nut
+  const collarMat = new THREE.MeshStandardMaterial({
+    color: colorHex,
+    roughness: 0.32,
+    metalness: 0.18
+  });
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.046, 18), collarMat);
+  collar.position.y = 0.044;
+  collar.castShadow = true;
+  collar.userData = { terminalId: termId };
+  postGroup.add(collar);
+
+  // Machined Brass Threaded Stud
+  const brassStud = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.015, 0.015, 0.024, 14),
+    new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.94, roughness: 0.16 })
+  );
+  brassStud.position.y = 0.076;
+  brassStud.userData = { terminalId: termId };
+  postGroup.add(brassStud);
+
+  parentGroup.add(postGroup);
+  terminalMeshes[termId] = collar;
+
+  parentGroup.updateMatrixWorld(true);
+  const worldPos = new THREE.Vector3(x, y + 0.078, z);
+  parentGroup.localToWorld(worldPos);
+  terminalPositions[termId] = worldPos;
+}
+
+function createAnalogMeterBox(eqId, title, unit, maxVal, subLabel, posX, posZ, termLeftId, termRightId) {
+  const group = new THREE.Group();
+  group.position.set(posX, 0, posZ);
+  group.userData = { equipmentId: eqId };
+
+  // Rubber Anti-Slip Feet
+  const footMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.9 });
+  [[-0.38, -0.34], [0.38, -0.34], [-0.38, 0.34], [0.38, 0.34]].forEach(([fx, fz]) => {
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.03, 12), footMat);
+    foot.position.set(fx, 0.015, fz);
+    group.add(foot);
+  });
+
+  // Molded Bakelite Benchtop Instrument Housing
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x182130, metalness: 0.32, roughness: 0.38 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.44, 0.86), bodyMat);
+  body.position.y = 0.24;
+  body.castShadow = true;
+  body.receiveShadow = true;
+  body.userData = { equipmentId: eqId };
+  group.add(body);
+
+  // Raised Bezel Rim around Glass Window
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.4, roughness: 0.3 });
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.04, 0.78), rimMat);
+  rim.position.set(0, 0.465, -0.03);
+  group.add(rim);
+
+  // High-Res Dial Face with Mirror Arc
+  const dialTex = createAnalogDialTexture(title, unit, maxVal, subLabel);
+  const dialPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.76, 0.70),
+    new THREE.MeshStandardMaterial({ map: dialTex, roughness: 0.28 })
+  );
+  dialPlane.rotation.x = -Math.PI / 2;
+  dialPlane.position.set(0, 0.487, -0.03);
+  dialPlane.userData = { equipmentId: eqId };
+  group.add(dialPlane);
+
+  // Moving Knife-Edge Pointer Needle + Pivot Cap
+  const needlePivot = new THREE.Group();
+  needlePivot.position.set(0, 0.495, 0.17);
+  needlePivot.rotation.y = 0.72;
+  const pivotCap = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.028, 0.032, 0.014, 16),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7, roughness: 0.25 })
+  );
+  needlePivot.add(pivotCap);
+
+  const needleMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.009, 0.005, 0.35),
+    new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.25 })
+  );
+  needleMesh.position.z = -0.155;
+  needlePivot.add(needleMesh);
+  group.add(needlePivot);
+
+  // Zero-Adjust Screw on Front of Bezel
+  const zeroScrew = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.022, 0.022, 0.012, 14),
+    new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9, roughness: 0.2 })
+  );
+  zeroScrew.position.set(0, 0.502, 0.28);
+  group.add(zeroScrew);
+
+  // Reflective Clear Glass Cover
+  const glass = new THREE.Mesh(
+    new THREE.BoxGeometry(0.78, 0.014, 0.72),
+    new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.1, clearcoat: 1.0 })
+  );
+  glass.position.set(0, 0.505, -0.03);
+  group.add(glass);
+
+  // Front Terminal Apron
+  const apron = new THREE.Mesh(
+    new THREE.BoxGeometry(0.92, 0.12, 0.24),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55 })
+  );
+  apron.position.set(0, 0.06, 0.52);
+  group.add(apron);
+
+  addBindingPost(group, termLeftId, -0.24, 0.12, 0.54, 0xdc2626);
+  addBindingPost(group, termRightId, 0.24, 0.12, 0.54, 0x1e293b);
+
+  scene.add(group);
+  equipmentGroups[eqId] = group;
+  return needlePivot;
+}
+
+function buildAllApparatusModels() {
+  // 1. 1-Phase AC Mains MCB Distribution Panel (Rear Left)
+  const mainsGroup = new THREE.Group();
+  mainsGroup.position.set(-3.72, 0, -1.25);
+
+  const mainsBox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.72, 0.58, 0.52),
+    new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.68, roughness: 0.32 })
+  );
+  mainsBox.position.y = 0.29;
+  mainsBox.castShadow = true;
+  mainsGroup.add(mainsBox);
+
+  // MCB DIN-Rail Breaker Module on Top
+  const mcbBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.32, 0.12, 0.28),
+    new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4 })
+  );
+  mcbBody.position.set(-0.08, 0.62, 0);
+  mainsGroup.add(mcbBody);
+
+  // Interactive MCB Toggle Lever
+  mainsToggleMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.16, 0.15, 0.06),
+    new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3 })
+  );
+  mainsToggleMesh.position.set(-0.08, 0.72, 0);
+  mainsToggleMesh.rotation.x = 0.38;
+  mainsToggleMesh.userData = { action: 'toggleMains' };
+  mainsGroup.add(mainsToggleMesh);
+
+  // Pilot Neon Indicator Lamp with Chrome Bezel
+  const ledBezel = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.048, 0.052, 0.03, 16),
+    new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9, roughness: 0.18 })
+  );
+  ledBezel.position.set(0.20, 0.59, 0.10);
+  mainsGroup.add(ledBezel);
+
+  mainsLedMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.036, 16, 16),
+    new THREE.MeshStandardMaterial({ color: 0x475569, emissive: 0x000000 })
+  );
+  mainsLedMesh.position.set(0.20, 0.61, 0.10);
+  mainsGroup.add(mainsLedMesh);
+
+  const mainsApron = new THREE.Mesh(
+    new THREE.BoxGeometry(0.72, 0.10, 0.24),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55 })
+  );
+  mainsApron.position.set(0, 0.05, 0.38);
+  mainsGroup.add(mainsApron);
+
+  addBindingPost(mainsGroup, 'AC_L', -0.10, 0.10, 0.42, 0xef4444);
+  addBindingPost(mainsGroup, 'AC_N', 0.10, 0.10, 0.42, 0x0f172a);
+  scene.add(mainsGroup);
+
+  // 2. Single-Phase Variac (0-270V, 10A, 50Hz) — Perforated Drum + Toroidal Copper Coil
+  const variacGroup = new THREE.Group();
+  variacGroup.position.set(-3.25, 0, 0.35);
+  variacGroup.userData = { equipmentId: 'variac' };
+
+  // Heavy Cast Base Flange
+  const varBase = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.64, 0.66, 0.08, 32),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.75, roughness: 0.35 })
+  );
+  varBase.position.y = 0.04;
+  varBase.castShadow = true;
+  variacGroup.add(varBase);
+
+  const variacShellMat = new THREE.MeshStandardMaterial({
+    map: createPerforatedMetalTexture(),
+    metalness: 0.72,
+    roughness: 0.32,
+    transparent: true,
+    opacity: 1.0
+  });
+  cutawayMaterials.push(variacShellMat);
+
+  const variacDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.58, 0.74, 36), variacShellMat);
+  variacDrum.position.y = 0.44;
+  variacDrum.castShadow = true;
+  variacDrum.receiveShadow = true;
+  variacDrum.userData = { equipmentId: 'variac' };
+  variacGroup.add(variacDrum);
+
+  // Top Cast Aluminum Collar Ring
+  const topCollar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.57, 0.57, 0.05, 36),
+    new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.28 })
+  );
+  topCollar.position.y = 0.81;
+  variacGroup.add(topCollar);
+
+  // Internal Toroidal Copper Winding (visible in Cutaway Mode)
+  const copperTex = createCopperCoilTexture();
+  const toroid = new THREE.Mesh(
+    new THREE.TorusGeometry(0.36, 0.14, 20, 42),
+    new THREE.MeshStandardMaterial({ map: copperTex, metalness: 0.88, roughness: 0.22 })
+  );
+  toroid.rotation.x = Math.PI / 2;
+  toroid.position.y = 0.44;
+  variacGroup.add(toroid);
+
+  // Top Calibrated 0-270V Scale Plate
+  const scalePlate = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.49, 0.49, 0.02, 36),
+    new THREE.MeshStandardMaterial({ map: createVariacDialTexture(), roughness: 0.3, metalness: 0.2 })
+  );
+  scalePlate.position.y = 0.84;
+  variacGroup.add(scalePlate);
+
+  // Rotating Scalloped Bakelite Handwheel & Carbon Brush Wiper
+  variacKnobMesh = new THREE.Group();
+  variacKnobMesh.position.y = 0.91;
+  const knobBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.19, 0.23, 0.12, 24),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.2 })
+  );
+  const knobCap = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.07, 0.07, 0.13, 18),
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.18 })
+  );
+  const knobPointer = new THREE.Mesh(
+    new THREE.BoxGeometry(0.032, 0.04, 0.34),
+    new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45 })
+  );
+  knobPointer.position.set(-0.08, 0.045, 0.08);
+  knobPointer.rotation.y = Math.PI / 4;
+  variacKnobMesh.add(knobBody, knobCap, knobPointer);
+  variacGroup.add(variacKnobMesh);
+
+  variacWiperMesh = new THREE.Group();
+  variacWiperMesh.position.y = 0.60;
+  const wiperArm = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 0.035, 0.06),
+    new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.25 })
+  );
+  const carbonBrush = new THREE.Mesh(
+    new THREE.BoxGeometry(0.06, 0.06, 0.06),
+    new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.8 })
+  );
+  carbonBrush.position.set(0.18, -0.04, 0);
+  variacWiperMesh.add(wiperArm, carbonBrush);
+  variacGroup.add(variacWiperMesh);
+
+  // Variac Terminal Board
+  const varBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(1.06, 0.12, 0.28),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55 })
+  );
+  varBoard.position.set(0, 0.06, 0.76);
+  variacGroup.add(varBoard);
+
+  addBindingPost(variacGroup, 'VAR_IN_L', -0.36, 0.12, 0.76, 0xef4444);
+  addBindingPost(variacGroup, 'VAR_IN_N', -0.12, 0.12, 0.76, 0x1e293b);
+  addBindingPost(variacGroup, 'VAR_OUT', 0.14, 0.12, 0.76, 0xdc2626);
+  addBindingPost(variacGroup, 'VAR_COM', 0.38, 0.12, 0.76, 0x0f172a);
+  scene.add(variacGroup);
+  equipmentGroups['variac'] = variacGroup;
+
+  // 3. AC Voltmeter (0-300V) & AC Ammeter (0-5A)
+  voltmeterNeedle = createAnalogMeterBox('voltmeter', 'AC VOLTMETER', 'V', 300, '0-300V', -1.55, -0.50, 'V_POS', 'V_NEG');
+  ammeterNeedle = createAnalogMeterBox('ammeter', 'AC AMMETER', 'A', 5, '0-5A', -1.55, 0.98, 'A_IN', 'A_OUT');
+
+  // 4. Electrodynamometer Wattmeter (300V, 5A, UPF) — Teakwood Portable Lab Case
+  const wattGroup = new THREE.Group();
+  wattGroup.position.set(0.25, 0, 0.22);
+  wattGroup.userData = { equipmentId: 'wattmeter' };
+
+  const wattCaseMat = new THREE.MeshStandardMaterial({
+    map: createWoodTexture(),
+    roughness: 0.36,
+    metalness: 0.08,
+    transparent: true,
+    opacity: 1.0
+  });
+  cutawayMaterials.push(wattCaseMat);
+
+  const wattBox = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.56, 1.06), wattCaseMat);
+  wattBox.position.y = 0.28;
+  wattBox.castShadow = true;
+  wattBox.receiveShadow = true;
+  wattBox.userData = { equipmentId: 'wattmeter' };
+  wattGroup.add(wattBox);
+
+  // Brass Corner Guards on Teakwood Case
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.92, roughness: 0.2 });
+  [[-0.61, -0.52], [0.61, -0.52], [-0.61, 0.52], [0.61, 0.52]].forEach(([bx, bz]) => {
+    const corner = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.57, 0.05), brassMat);
+    corner.position.set(bx, 0.28, bz);
+    wattGroup.add(corner);
+  });
+
+  // Internal Twin Fixed Current Coils + Moving Pressure Coil (Cutaway X-Ray)
+  [-0.14, 0.14].forEach(cx => {
+    const ccCoil = new THREE.Mesh(
+      new THREE.TorusGeometry(0.16, 0.042, 14, 28),
+      new THREE.MeshStandardMaterial({ map: copperTex, metalness: 0.88, roughness: 0.2 })
+    );
+    ccCoil.rotation.y = Math.PI / 2;
+    ccCoil.position.set(cx, 0.27, 0);
+    wattGroup.add(ccCoil);
+  });
+  const pcCoil = new THREE.Mesh(
+    new THREE.TorusGeometry(0.10, 0.018, 10, 24),
+    new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.85, roughness: 0.22 })
+  );
+  pcCoil.position.set(0, 0.27, 0);
+  wattGroup.add(pcCoil);
+
+  // Recessed Bakelite Top Faceplate + Dial + Glass
+  const wattPlate = new THREE.Mesh(
+    new THREE.BoxGeometry(1.14, 0.03, 0.96),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+  );
+  wattPlate.position.set(0, 0.565, -0.02);
+  wattGroup.add(wattPlate);
+
+  const wattDial = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.04, 0.86),
+    new THREE.MeshStandardMaterial({ map: createAnalogDialTexture('WATTMETER', 'W', 300, '300V 5A UPF MF=5'), roughness: 0.28 })
+  );
+  wattDial.rotation.x = -Math.PI / 2;
+  wattDial.position.set(0, 0.582, -0.02);
+  wattDial.userData = { equipmentId: 'wattmeter' };
+  wattGroup.add(wattDial);
+
+  wattmeterNeedle = new THREE.Group();
+  wattmeterNeedle.position.set(0, 0.592, 0.22);
+  wattmeterNeedle.rotation.y = 0.72;
+  const wNeedle = new THREE.Mesh(
+    new THREE.BoxGeometry(0.012, 0.005, 0.44),
+    new THREE.MeshStandardMaterial({ color: 0xdc2626 })
+  );
+  wNeedle.position.z = -0.195;
+  wattmeterNeedle.add(wNeedle);
+  wattGroup.add(wattmeterNeedle);
+
+  const wattGlass = new THREE.Mesh(
+    new THREE.BoxGeometry(1.06, 0.014, 0.88),
+    new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, roughness: 0.05, clearcoat: 1.0 })
+  );
+  wattGlass.position.set(0, 0.602, -0.02);
+  wattGroup.add(wattGlass);
+
+  const wattApron = new THREE.Mesh(
+    new THREE.BoxGeometry(1.24, 0.12, 0.26),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55 })
+  );
+  wattApron.position.set(0, 0.06, 0.64);
+  wattGroup.add(wattApron);
+
+  addBindingPost(wattGroup, 'W_M', -0.48, 0.12, 0.64, 0xf97316);
+  addBindingPost(wattGroup, 'W_L', -0.16, 0.12, 0.64, 0xeab308);
+  addBindingPost(wattGroup, 'W_COM', 0.16, 0.12, 0.64, 0x10b981);
+  addBindingPost(wattGroup, 'W_V', 0.48, 0.12, 0.64, 0x3b82f6);
+  scene.add(wattGroup);
+  equipmentGroups['wattmeter'] = wattGroup;
+
+  // 5. Wire-Wound Sliding Rheostat (100 Ohm, 5A)
+  const rheoGroup = new THREE.Group();
+  rheoGroup.position.set(2.35, 0, -0.82);
+  rheoGroup.userData = { equipmentId: 'rheostat' };
+
+  const castIronMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.78, roughness: 0.35 });
+  [-0.60, 0.60].forEach(lx => {
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.48, 0.36), castIronMat);
+    stand.position.set(lx, 0.24, 0);
+    stand.castShadow = true;
+    rheoGroup.add(stand);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 0.44), castIronMat);
+    foot.position.set(lx, 0.02, 0);
+    rheoGroup.add(foot);
+  });
+
+  // Ceramic Cylinder Wound with Oxidized Resistance Wire
+  const windingTube = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.145, 0.145, 1.14, 28),
+    new THREE.MeshStandardMaterial({ map: createRheostatWireTexture(), metalness: 0.68, roughness: 0.42 })
+  );
+  windingTube.rotation.z = Math.PI / 2;
+  windingTube.position.y = 0.29;
+  windingTube.castShadow = true;
+  windingTube.userData = { equipmentId: 'rheostat' };
+  rheoGroup.add(windingTube);
+
+  // Polished Hexagonal Steel Guide Rod
+  const guideRod = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.02, 0.02, 1.24, 6),
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.95, roughness: 0.12 })
+  );
+  guideRod.rotation.z = Math.PI / 2;
+  guideRod.position.y = 0.50;
+  rheoGroup.add(guideRod);
+
+  // Ergonomic Bakelite Slider Handle + Phosphor-Bronze Contact Wiper
+  rheostatSliderMesh = new THREE.Group();
+  rheostatSliderMesh.position.set(0, 0.50, 0);
+  const sliderBlock = new THREE.Mesh(
+    new THREE.BoxGeometry(0.13, 0.11, 0.18),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35 })
+  );
+  const sliderGrip = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.045, 0.055, 0.09, 16),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35 })
+  );
+  sliderGrip.position.y = 0.09;
+  const wiperShoe = new THREE.Mesh(
+    new THREE.BoxGeometry(0.08, 0.08, 0.06),
+    brassMat
+  );
+  wiperShoe.position.y = -0.07;
+  rheostatSliderMesh.add(sliderBlock, sliderGrip, wiperShoe);
+  rheoGroup.add(rheostatSliderMesh);
+
+  addBindingPost(rheoGroup, 'R_1', -0.70, 0.0, 0.38, 0xeab308);
+  addBindingPost(rheoGroup, 'R_2', 0.70, 0.0, 0.38, 0xa855f7);
+  scene.add(rheoGroup);
+  equipmentGroups['rheostat'] = rheoGroup;
+
+  // 6. Inductive Choke Coil (0.5H - 1.2H, 230V) — Laminated E-I Core + Movable Plunger
+  const chokeGroup = new THREE.Group();
+  chokeGroup.position.set(2.35, 0, 0.32);
+  chokeGroup.userData = { equipmentId: 'choke' };
+
+  const coreMat = new THREE.MeshStandardMaterial({
+    map: createLaminationTexture(),
+    metalness: 0.82,
+    roughness: 0.32,
+    transparent: true,
+    opacity: 1.0
+  });
+  cutawayMaterials.push(coreMat);
+
+  // Outer Laminated E-I Iron Yoke
+  const ironCore = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.48, 0.46), coreMat);
+  ironCore.position.y = 0.24;
+  ironCore.castShadow = true;
+  ironCore.userData = { equipmentId: 'choke' };
+  chokeGroup.add(ironCore);
+
+  // Clamping Corner Bolts
+  [[-0.35, -0.19], [0.35, -0.19], [-0.35, 0.19], [0.35, 0.19]].forEach(([cx, cz]) => {
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.52, 8), brassMat);
+    bolt.position.set(cx, 0.25, cz);
+    chokeGroup.add(bolt);
+  });
+
+  // Multi-Turn Enameled Copper Coil Bobbin
+  const copperBobbin = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.23, 0.23, 0.46, 28),
+    new THREE.MeshStandardMaterial({ map: copperTex, metalness: 0.88, roughness: 0.22 })
+  );
+  copperBobbin.rotation.z = Math.PI / 2;
+  copperBobbin.position.y = 0.27;
+  chokeGroup.add(copperBobbin);
+
+  // Movable Variable-Air-Gap Iron Core Plunger (slides with Inductance L)
+  chokePlungerMesh = new THREE.Group();
+  chokePlungerMesh.position.set(0, 0.52, 0);
+  const plungerBar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.18), coreMat);
+  const plungerKnob = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.04, 0.04, 0.08, 16),
+    new THREE.MeshStandardMaterial({ color: 0xa855f7, roughness: 0.35 })
+  );
+  plungerKnob.position.y = 0.10;
+  chokePlungerMesh.add(plungerBar, plungerKnob);
+  chokeGroup.add(chokePlungerMesh);
+
+  addBindingPost(chokeGroup, 'L_1', -0.36, 0.0, 0.46, 0xa855f7);
+  addBindingPost(chokeGroup, 'L_2', 0.36, 0.0, 0.46, 0x06b6d4);
+  scene.add(chokeGroup);
+  equipmentGroups['choke'] = chokeGroup;
+
+  // 7. AC Capacitor Bank (10uF - 50uF, 440V AC) — 4 Aluminum Cans + Porcelain Bushings + 3D Discharge Button
+  const capGroup = new THREE.Group();
+  capGroup.position.set(2.35, 0, 1.44);
+  capGroup.userData = { equipmentId: 'capacitor' };
+
+  const capBoxMat = new THREE.MeshStandardMaterial({
+    color: 0x0e7490,
+    metalness: 0.58,
+    roughness: 0.34,
+    transparent: true,
+    opacity: 1.0
+  });
+  cutawayMaterials.push(capBoxMat);
+
+  const capHousing = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.42, 0.58), capBoxMat);
+  capHousing.position.y = 0.21;
+  capHousing.castShadow = true;
+  capHousing.userData = { equipmentId: 'capacitor' };
+  capGroup.add(capHousing);
+
+  // 4 Brushed-Aluminum Capacitor Cans + Porcelain Bushings + Step Switches + Status LEDs
+  const canMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.18 });
+  const porcelainMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.15, metalness: 0.05 });
+
+  [-0.40, -0.14, 0.12, 0.38].forEach((cx, idx) => {
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.088, 0.35, 22), canMat);
+    can.position.set(cx, 0.22, -0.07);
+    capGroup.add(can);
+
+    // Glazed Porcelain Insulator Bushing on top of each can
+    const bushing = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.032, 0.08, 14), porcelainMat);
+    bushing.position.set(cx, 0.43, -0.07);
+    capGroup.add(bushing);
+
+    // Interactive Rocker Step Switch
+    const sw = new THREE.Mesh(
+      new THREE.BoxGeometry(0.075, 0.10, 0.048),
+      new THREE.MeshStandardMaterial({ color: LAB_STATE.capSteps[idx] ? 0x06b6d4 : 0x475569 })
+    );
+    sw.position.set(cx, 0.45, 0.14);
+    sw.rotation.x = LAB_STATE.capSteps[idx] ? -0.35 : 0.35;
+    sw.userData = { capStepIndex: idx };
+    capGroup.add(sw);
+    capSwitchMeshes.push(sw);
+
+    // Step Status LED
+    const led = new THREE.Mesh(
+      new THREE.SphereGeometry(0.016, 12, 12),
+      new THREE.MeshStandardMaterial({
+        color: LAB_STATE.capSteps[idx] ? 0x22d3ee : 0x334155,
+        emissive: LAB_STATE.capSteps[idx] ? 0x06b6d4 : 0x000000,
+        emissiveIntensity: 0.9
+      })
+    );
+    led.position.set(cx, 0.43, 0.23);
+    capGroup.add(led);
+    capLedMeshes.push(led);
+  });
+
+  // 3D Safe Discharge Push-Button + Charge Warning Lamp on right end of bank
+  const dischargeBtn = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.038, 0.042, 0.05, 16),
+    new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 })
+  );
+  dischargeBtn.position.set(0.54, 0.44, 0.08);
+  dischargeBtn.userData = { action: 'dischargeCap' };
+  capGroup.add(dischargeBtn);
+
+  capChargeLedMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.022, 12, 12),
+    new THREE.MeshStandardMaterial({ color: 0x475569, emissive: 0x000000 })
+  );
+  capChargeLedMesh.position.set(0.54, 0.43, -0.10);
+  capGroup.add(capChargeLedMesh);
+
+  addBindingPost(capGroup, 'C_1', -0.54, 0.0, 0.44, 0x06b6d4);
+  addBindingPost(capGroup, 'C_2', 0.54, 0.0, 0.44, 0x0f172a);
+  scene.add(capGroup);
+  equipmentGroups['capacitor'] = capGroup;
+}
+
+// ----------------------------------------------------------------------------
+// 5. 3D FLEXIBLE INSULATED WIRE BUILDER & PRECISION BENCH ROUTING
+// ----------------------------------------------------------------------------
+// Explicit obstacle-free 3D waypoint paths for all 12 manual connections
+const CUSTOM_WIRE_WAYPOINTS = {
+  w1: [[-3.82, 0.28, -0.83], [-3.98, 0.04, -0.45], [-3.98, 0.04, 1.32], [-3.61, 0.28, 1.11]],
+  w2: [[-3.62, 0.28, -0.83], [-3.88, 0.04, -0.45], [-3.88, 0.04, 1.38], [-3.37, 0.28, 1.11]],
+  w3: [[-3.11, 0.28, 1.11], [-2.58, 0.04, 1.18], [-2.42, 0.04, 0.12], [-1.79, 0.28, 0.04]],
+  w4: [[-3.11, 0.34, 1.11], [-2.55, 0.04, 1.62], [-1.79, 0.28, 1.52]],
+  w5: [[-1.31, 0.28, 1.52], [-0.72, 0.04, 1.52], [-0.55, 0.04, 0.96], [-0.23, 0.28, 0.86]],
+  w6: [[-0.23, 0.34, 0.86], [-0.23, 0.44, 0.96], [0.41, 0.44, 0.96], [0.41, 0.28, 0.86]],
+  w7: [[0.09, 0.28, 0.86], [1.18, 0.04, 0.86], [1.32, 0.04, -0.38], [1.65, 0.24, -0.44]],
+  w8: [[3.05, 0.24, -0.44], [3.32, 0.04, -0.25], [3.32, 0.04, 0.65], [1.99, 0.04, 0.86], [1.99, 0.24, 0.78]],
+  w9: [[2.71, 0.24, 0.78], [3.22, 0.04, 0.92], [3.22, 0.04, 1.98], [1.81, 0.04, 1.98], [1.81, 0.24, 1.88]],
+  w10: [[2.89, 0.24, 1.88], [2.89, 0.03, 2.24], [-2.87, 0.03, 2.24], [-2.87, 0.28, 1.11]],
+  w11: [[-1.31, 0.28, 0.04], [-0.88, 0.03, 0.14], [-0.88, 0.03, 2.16], [-2.87, 0.03, 2.16], [-2.87, 0.34, 1.11]],
+  w12: [[0.73, 0.28, 0.86], [0.73, 0.03, 2.08], [-2.87, 0.03, 2.08], [-2.87, 0.40, 1.11]]
+};
+
+function createBananaPlug(pos, colorHex, stackOffset) {
+  const plugGroup = new THREE.Group();
+  plugGroup.position.copy(pos);
+  plugGroup.position.y += stackOffset;
+
+  const brassPin = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.015, 0.015, 0.045, 12),
+    new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.9, roughness: 0.2 })
+  );
+  brassPin.position.y = 0.01;
+  plugGroup.add(brassPin);
+
+  const boot = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.025, 0.028, 0.075, 14),
+    new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.42, metalness: 0.15 })
+  );
+  boot.position.y = 0.06;
+  boot.castShadow = true;
+  plugGroup.add(boot);
+
+  const strainRelief = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.016, 0.022, 0.04, 12),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 })
+  );
+  strainRelief.position.y = 0.11;
+  plugGroup.add(strainRelief);
+
+  return plugGroup;
+}
+
+function rebuildAll3DWires() {
+  wireMeshes.forEach(m => scene.remove(m));
+  wireMeshes = [];
+
+  const stackCounter = {};
+  REQUIRED_CONNECTIONS.forEach(conn => {
+    if (!activeWireIds.has(conn.id)) return;
+    const pStart = terminalPositions[conn.from];
+    const pEnd = terminalPositions[conn.to];
+    if (!pStart || !pEnd) return;
+
+    const sCount = stackCounter[conn.from] || 0;
+    stackCounter[conn.from] = sCount + 1;
+    const eCount = stackCounter[conn.to] || 0;
+    stackCounter[conn.to] = eCount + 1;
+
+    const startOffset = sCount * 0.065;
+    const endOffset = eCount * 0.065;
+
+    const plugA = createBananaPlug(pStart, conn.color, startOffset);
+    const plugB = createBananaPlug(pEnd, conn.color, endOffset);
+    scene.add(plugA, plugB);
+    wireMeshes.push(plugA, plugB);
+
+    const pts = [];
+    pts.push(new THREE.Vector3(pStart.x, pStart.y + startOffset + 0.12, pStart.z));
+
+    const customPts = CUSTOM_WIRE_WAYPOINTS[conn.id];
+    if (customPts && customPts.length > 0) {
+      customPts.forEach(arr => pts.push(new THREE.Vector3(arr[0], arr[1], arr[2])));
+    } else {
+      const mid = new THREE.Vector3().addVectors(pStart, pEnd).multiplyScalar(0.5);
+      mid.y = 0.04;
+      pts.push(mid);
+    }
+
+    pts.push(new THREE.Vector3(pEnd.x, pEnd.y + endOffset + 0.12, pEnd.z));
+
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.25);
+    const tubeGeo = new THREE.TubeGeometry(curve, 64, 0.015, 10, false);
+    const tubeMat = new THREE.MeshStandardMaterial({
+      color: conn.color,
+      roughness: 0.38,
+      metalness: 0.12
+    });
+    const wireMesh = new THREE.Mesh(tubeGeo, tubeMat);
+    wireMesh.castShadow = true;
+    scene.add(wireMesh);
+    wireMeshes.push(wireMesh);
+  });
+}
+
+// ----------------------------------------------------------------------------
+// 6. CAMERA ORBIT, RAYCASTING & INTERACTIVE 3D CONTROLS
+// ----------------------------------------------------------------------------
+function updateCameraFromOrbit() {
+  camOrbit.spherical.phi = Math.max(0.22, Math.min(Math.PI / 2 - 0.04, camOrbit.spherical.phi));
+  camOrbit.spherical.radius = Math.max(2.2, Math.min(14.5, camOrbit.spherical.radius));
+  const offset = new THREE.Vector3().setFromSpherical(camOrbit.spherical);
+  camera.position.copy(camOrbit.target).add(offset);
+  camera.lookAt(camOrbit.target);
+}
+
+function setCameraPreset(preset) {
+  if (preset === 'overview') {
+    camOrbit.target.set(-0.3, 0.65, 0.3);
+    camOrbit.spherical.set(8.2, Math.PI / 3.1, 0.15);
+  } else if (preset === 'meters') {
+    camOrbit.target.set(-0.65, 0.45, 0.25);
+    camOrbit.spherical.set(4.1, Math.PI / 3.5, 0.05);
+  } else if (preset === 'variac') {
+    camOrbit.target.set(-3.25, 0.65, 0.25);
+    camOrbit.spherical.set(3.5, Math.PI / 3.2, -0.25);
+  } else if (preset === 'loads') {
+    camOrbit.target.set(2.35, 0.45, 0.35);
+    camOrbit.spherical.set(4.3, Math.PI / 3.2, 0.38);
+  }
+  updateCameraFromOrbit();
+}
+
+function setupCanvasInteractions(domEl) {
+  let downX = 0, downY = 0;
+
+  domEl.addEventListener('mousedown', (e) => {
+    downX = e.clientX;
+    downY = e.clientY;
+    camOrbit.prevX = e.clientX;
+    camOrbit.prevY = e.clientY;
+    if (e.button === 2 || e.shiftKey) {
+      camOrbit.isPanning = true;
+    } else {
+      camOrbit.isDragging = true;
+    }
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!camOrbit.isDragging && !camOrbit.isPanning) return;
+    const dx = e.clientX - camOrbit.prevX;
+    const dy = e.clientY - camOrbit.prevY;
+    camOrbit.prevX = e.clientX;
+    camOrbit.prevY = e.clientY;
+
+    if (camOrbit.isDragging) {
+      camOrbit.spherical.theta -= dx * 0.0065;
+      camOrbit.spherical.phi -= dy * 0.0065;
+      updateCameraFromOrbit();
+    } else if (camOrbit.isPanning) {
+      const panSpeed = camOrbit.spherical.radius * 0.0014;
+      const right = new THREE.Vector3();
+      camera.getWorldDirection(right);
+      right.cross(camera.up).normalize();
+      camOrbit.target.addScaledVector(right, -dx * panSpeed);
+      camOrbit.target.y = Math.max(0, Math.min(2.5, camOrbit.target.y + dy * panSpeed));
+      updateCameraFromOrbit();
+    }
+  });
+
+  window.addEventListener('mouseup', (e) => {
+    const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+    camOrbit.isDragging = false;
+    camOrbit.isPanning = false;
+    if (moved < 5 && e.target === domEl) {
+      handleSceneClick(e.clientX, e.clientY);
+    }
+  });
+
+  domEl.addEventListener('contextmenu', e => e.preventDefault());
+
+  domEl.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    camOrbit.spherical.radius += e.deltaY * 0.005;
+    updateCameraFromOrbit();
+  }, { passive: false });
+
+  // Touch support for iPad / tablets
+  domEl.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 1) {
+      downX = e.touches[0].clientX;
+      downY = e.touches[0].clientY;
+      camOrbit.prevX = downX;
+      camOrbit.prevY = downY;
+      camOrbit.isDragging = true;
+    } else if (e.touches.length === 2) {
+      camOrbit.isDragging = false;
+      camOrbit.pinchDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+    }
+  }, { passive: true });
+
+  domEl.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 1 && camOrbit.isDragging) {
+      const dx = e.touches[0].clientX - camOrbit.prevX;
+      const dy = e.touches[0].clientY - camOrbit.prevY;
+      camOrbit.prevX = e.touches[0].clientX;
+      camOrbit.prevY = e.touches[0].clientY;
+      camOrbit.spherical.theta -= dx * 0.007;
+      camOrbit.spherical.phi -= dy * 0.007;
+      updateCameraFromOrbit();
+    } else if (e.touches.length === 2) {
+      const dist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      camOrbit.spherical.radius -= (dist - camOrbit.pinchDist) * 0.015;
+      camOrbit.pinchDist = dist;
+      updateCameraFromOrbit();
+    }
+  }, { passive: true });
+
+  domEl.addEventListener('touchend', (e) => {
+    if (e.changedTouches.length === 1 && camOrbit.isDragging) {
+      const t = e.changedTouches[0];
+      if (Math.hypot(t.clientX - downX, t.clientY - downY) < 8) {
+        handleSceneClick(t.clientX, t.clientY);
+      }
+    }
+    camOrbit.isDragging = false;
+  });
+}
+
+function handleSceneClick(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(scene.children, true);
+  if (!hits.length) return;
+
+  for (const hit of hits) {
+    const obj = hit.object;
+    if (obj.userData && obj.userData.terminalId) {
+      handleTerminalClick(obj.userData.terminalId);
+      return;
+    }
+    if (obj.userData && obj.userData.action === 'toggleMains') {
+      toggleMainSupply();
+      return;
+    }
+    if (obj.userData && obj.userData.action === 'dischargeCap') {
+      dischargeCapacitorBank();
+      return;
+    }
+    if (obj.userData && typeof obj.userData.capStepIndex === 'number') {
+      toggleCapStep(obj.userData.capStepIndex);
+      return;
+    }
+    if (obj.userData && obj.userData.equipmentId) {
+      inspectEquipment(obj.userData.equipmentId);
+      return;
+    }
+  }
+}
+
+function highlightTerminal(termId, active) {
+  const mesh = terminalMeshes[termId];
+  if (!mesh) return;
+  mesh.material.emissive.setHex(active ? 0xfacc15 : 0x000000);
+  mesh.material.emissiveIntensity = active ? 0.85 : 0;
+}
+
+function cancelSelectedTerminal() {
+  if (LAB_STATE.selectedTerminalId) {
+    highlightTerminal(LAB_STATE.selectedTerminalId, false);
+    LAB_STATE.selectedTerminalId = null;
+  }
+  document.getElementById('wiring-hud-instruction').textContent = 'Click a glowing yellow terminal post to start a wire connection.';
+}
+
+function toggleWiringMode() {
+  if (LAB_STATE.mainsOn) {
+    showSafetyBanner('SAFETY INTERLOCK: Switch OFF 1-Phase AC Mains before modifying circuit wiring!');
+    return;
+  }
+  LAB_STATE.wiringMode = !LAB_STATE.wiringMode;
+  const hud = document.getElementById('wiring-hud');
+  const btn = document.getElementById('wire-mode-btn');
+  if (LAB_STATE.wiringMode) {
+    hud.classList.remove('hidden');
+    btn.classList.add('bg-sky-600', 'text-white');
+    Object.keys(terminalMeshes).forEach(id => {
+      terminalMeshes[id].material.emissive.setHex(0x0284c7);
+      terminalMeshes[id].material.emissiveIntensity = 0.35;
+    });
+  } else {
+    hud.classList.add('hidden');
+    btn.classList.remove('bg-sky-600', 'text-white');
+    cancelSelectedTerminal();
+    Object.keys(terminalMeshes).forEach(id => {
+      terminalMeshes[id].material.emissive.setHex(0x000000);
+      terminalMeshes[id].material.emissiveIntensity = 0;
+    });
+  }
+}
+
+function autoConnectCircuit() {
+  if (LAB_STATE.mainsOn) {
+    showSafetyBanner('SAFETY INTERLOCK: Switch OFF AC Mains before auto-wiring.');
+    return;
+  }
+  REQUIRED_CONNECTIONS.forEach(c => activeWireIds.add(c.id));
+  rebuildAll3DWires();
+  updateCircuitUI();
+  hideSafetyBanner();
+}
+
+function clearAllWires() {
+  if (LAB_STATE.mainsOn) {
+    showSafetyBanner('SAFETY INTERLOCK: Cannot disconnect wires while AC Mains supply is LIVE!');
+    return;
+  }
+  if (LAB_STATE.capStoredVoltage > 5) {
+    showSafetyBanner(`CAPACITOR CHARGE WARNING (${LAB_STATE.capStoredVoltage.toFixed(0)} V): Click "Discharge Bank" before disconnecting wires!`);
+    return;
+  }
+  activeWireIds.clear();
+  LAB_STATE.instructorApproved = false;
+  rebuildAll3DWires();
+  updateCircuitUI();
+}
+
+function requestInstructorApproval() {
+  if (!isCircuitProperlyWired()) {
+    const missing = REQUIRED_CONNECTIONS.filter(c => !activeWireIds.has(c.id)).length;
+    showSafetyBanner(`INSPECTION FAILED: ${missing} required circuit connection(s) incomplete. Complete wiring first.`);
+    return;
+  }
+  if (LAB_STATE.variacVoltage !== 0) {
+    showSafetyBanner('INSPECTION FAILED: Return the Variac knob to 0 V before requesting instructor approval.');
+    return;
+  }
+  LAB_STATE.instructorApproved = true;
+  updateCircuitUI();
+  hideSafetyBanner();
+}
+
+function toggleMainSupply() {
+  if (!LAB_STATE.mainsOn) {
+    if (!isCircuitProperlyWired()) {
+      showSafetyBanner('INTERLOCK BLOCKED: Complete all 12 manual connections before energizing AC Mains.');
+      return;
+    }
+    if (!LAB_STATE.instructorApproved) {
+      showSafetyBanner('INTERLOCK BLOCKED: Click "Inspector Check" to verify wiring before switching ON Mains.');
+      return;
+    }
+    if (LAB_STATE.variacVoltage > 0) {
+      showSafetyBanner('ZERO-START INTERLOCK: Return the Variac slider to 0 V before switching ON AC Mains.');
+      return;
+    }
+    LAB_STATE.mainsOn = true;
+  } else {
+    LAB_STATE.mainsOn = false;
+    if (LAB_STATE.capStoredVoltage > 10) {
+      showSafetyBanner(`MAINS OFF — CAPACITOR BANK RETAINS ${LAB_STATE.capStoredVoltage.toFixed(0)} V CHARGE. Discharge before touching leads!`);
+    }
+  }
+  updateMainsVisuals();
+  recalculateElectricalEngine();
+}
+
+function emergencyStop() {
+  LAB_STATE.mainsOn = false;
+  setVariacVoltage(0);
+  updateMainsVisuals();
+  recalculateElectricalEngine();
+  showSafetyBanner('EMERGENCY STOP ACTIVATED: Mains disconnected and Variac reset to 0 V.');
+}
+
+function updateMainsVisuals() {
+  const btn = document.getElementById('mains-switch-btn');
+  const badge = document.getElementById('header-supply-badge');
+  if (LAB_STATE.mainsOn) {
+    btn.textContent = 'ON';
+    btn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white border border-emerald-400 shadow-lg transition min-w-[74px]';
+    badge.textContent = 'MAINS LIVE (50Hz)';
+    badge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 uppercase';
+    if (mainsToggleMesh) {
+      mainsToggleMesh.rotation.x = -0.35;
+      mainsToggleMesh.material.color.setHex(0x10b981);
+    }
+    if (mainsLedMesh) {
+      mainsLedMesh.material.color.setHex(0x22c55e);
+      mainsLedMesh.material.emissive.setHex(0x16a34a);
+      mainsLedMesh.material.emissiveIntensity = 1.2;
+    }
+  } else {
+    btn.textContent = 'OFF';
+    btn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-400 border border-slate-600 transition min-w-[74px]';
+    badge.textContent = 'MAINS OFF';
+    badge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-800 text-slate-400 border border-slate-600 uppercase';
+    if (mainsToggleMesh) {
+      mainsToggleMesh.rotation.x = 0.35;
+      mainsToggleMesh.material.color.setHex(0xef4444);
+    }
+    if (mainsLedMesh) {
+      mainsLedMesh.material.color.setHex(0x475569);
+      mainsLedMesh.material.emissive.setHex(0x000000);
+    }
+  }
+}
+
+function setVariacVoltage(val) {
+  LAB_STATE.variacVoltage = Number(val);
+  document.getElementById('variac-slider').value = LAB_STATE.variacVoltage;
+  document.getElementById('variac-val-display').textContent = `${LAB_STATE.variacVoltage} V`;
+
+  const frac = LAB_STATE.variacVoltage / 270;
+  const angle = -frac * (Math.PI * 1.5);
+  if (variacKnobMesh) variacKnobMesh.rotation.y = angle;
+  if (variacWiperMesh) variacWiperMesh.rotation.y = angle;
+
+  recalculateElectricalEngine();
+}
+
+function setResistance(val) {
+  LAB_STATE.resistance = Number(val);
+  document.getElementById('r-slider').value = LAB_STATE.resistance;
+  document.getElementById('r-val-display').textContent = `${LAB_STATE.resistance} Ω`;
+
+  if (rheostatSliderMesh) {
+    const frac = (LAB_STATE.resistance - 15) / 85;
+    rheostatSliderMesh.position.x = -0.45 + frac * 0.90;
+  }
+  recalculateElectricalEngine();
+}
+
+function setInductance(val) {
+  LAB_STATE.inductance = Number(val);
+  document.getElementById('l-slider').value = LAB_STATE.inductance;
+  document.getElementById('l-val-display').textContent = `${LAB_STATE.inductance.toFixed(2)} H`;
+  if (chokePlungerMesh) {
+    // Move laminated core plunger vertically to reflect magnetic reluctance / inductance adjustment
+    const frac = (LAB_STATE.inductance - 0.05) / 1.15;
+    chokePlungerMesh.position.y = 0.58 - frac * 0.14;
+  }
+  recalculateElectricalEngine();
+}
+
+function toggleCapStep(idx) {
+  LAB_STATE.capSteps[idx] = !LAB_STATE.capSteps[idx];
+  const stepValues = [10, 10, 15, 15];
+  let totalMicroF = 0;
+  LAB_STATE.capSteps.forEach((on, i) => {
+    if (on) totalMicroF += stepValues[i];
+    const btn = document.getElementById(`cap-step-${i}`);
+    if (btn) {
+      btn.className = on
+        ? 'py-1.5 rounded text-[11px] font-bold mono bg-cyan-600 text-white border border-cyan-400'
+        : 'py-1.5 rounded text-[11px] font-bold mono bg-slate-800 text-slate-400 border border-slate-600';
+    }
+    if (capSwitchMeshes[i]) {
+      capSwitchMeshes[i].rotation.x = on ? -0.35 : 0.35;
+      capSwitchMeshes[i].material.color.setHex(on ? 0x06b6d4 : 0x475569);
+    }
+    if (capLedMeshes[i]) {
+      capLedMeshes[i].material.color.setHex(on ? 0x22d3ee : 0x334155);
+      capLedMeshes[i].material.emissive.setHex(on ? 0x06b6d4 : 0x000000);
+    }
+  });
+  if (totalMicroF === 0) totalMicroF = 5; // Minimum residual capacitance to avoid division by zero
+  LAB_STATE.capacitance = totalMicroF * 1e-6;
+  document.getElementById('c-val-display').textContent = `${totalMicroF} μF`;
+  recalculateElectricalEngine();
+}
+
+function dischargeCapacitorBank() {
+  if (LAB_STATE.mainsOn && LAB_STATE.variacVoltage > 0) {
+    showSafetyBanner('SAFETY WARNING: Switch OFF AC Mains before discharging the capacitor bank!');
+    return;
+  }
+  LAB_STATE.capStoredVoltage = 0;
+  updateTelemetryDOM();
+  hideSafetyBanner();
+}
+
+function setFrequency(val) {
+  LAB_STATE.frequency = Number(val);
+  document.getElementById('f-slider').value = LAB_STATE.frequency;
+  document.getElementById('f-val-display').textContent = `${LAB_STATE.frequency} Hz`;
+  recalculateElectricalEngine();
+}
+
+function applyLoadPreset(mode) {
+  ['resistive', 'inductive', 'capacitive'].forEach(m => {
+    const b = document.getElementById(`mode-btn-${m}`);
+    if (b) {
+      b.className = m === mode
+        ? 'px-1.5 py-2 rounded-lg text-[11px] font-semibold bg-sky-900/50 border border-sky-400 text-white transition text-center'
+        : 'px-1.5 py-2 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition text-center';
+    }
+  });
+
+  if (mode === 'resistive') {
+    // Near-Unity Power Factor (XL ≈ 160.2 Ω, XC ≈ 159.2 Ω -> cos φ ≈ 1.000)
+    setResistance(65);
+    setInductance(0.51);
+    LAB_STATE.capSteps = [true, true, false, false]; // 20 μF
+  } else if (mode === 'inductive') {
+    // Clear Inductive Dominance (XL = 172.8 Ω > XC = 63.7 Ω -> Lagging PF ≈ 0.59)
+    setResistance(80);
+    setInductance(0.55);
+    LAB_STATE.capSteps = [true, true, true, true]; // 50 μF
+  } else if (mode === 'capacitive') {
+    // Clear Capacitive Dominance (XC = 159.2 Ω > XL = 47.1 Ω -> Leading PF ≈ 0.58)
+    setResistance(80);
+    setInductance(0.15);
+    LAB_STATE.capSteps = [true, true, false, false]; // 20 μF
+  }
+  // Sync capacitor buttons & 3D switches
+  LAB_STATE.capSteps[0] = !LAB_STATE.capSteps[0];
+  toggleCapStep(0);
+}
+
+function toggleCutawayMode(enabled) {
+  LAB_STATE.cutawayMode = enabled;
+  cutawayMaterials.forEach(mat => {
+    mat.opacity = enabled ? 0.25 : 1.0;
+    mat.needsUpdate = true;
+  });
+}
+
+function toggle3DLabels(enabled) {
+  LAB_STATE.showLabels = enabled;
+  document.getElementById('labels-overlay').style.display = enabled ? 'block' : 'none';
+}
+
+function toggleLabTheme() {
+  LAB_STATE.lightTheme = !LAB_STATE.lightTheme;
+  document.body.classList.toggle('light-theme', LAB_STATE.lightTheme);
+
+  const icon = document.getElementById('theme-icon');
+  const label = document.getElementById('theme-label');
+
+  if (LAB_STATE.lightTheme) {
+    icon.textContent = '🌙';
+    label.textContent = 'Dark Lab';
+    scene.background.setHex(0xe2e8f0);
+    scene.fog.color.setHex(0xe2e8f0);
+    if (hemiLightObj) hemiLightObj.intensity = 1.55;
+    if (keyLightObj) keyLightObj.intensity = 2.65;
+    if (fillLightObj) fillLightObj.intensity = 1.05;
+    if (labBackWallMesh) labBackWallMesh.material.color.setHex(0xf8fafc);
+    if (labFloorMesh) labFloorMesh.material.color.setHex(0xcbd5e1);
+  } else {
+    icon.textContent = '☀️';
+    label.textContent = 'Light Lab';
+    scene.background.setHex(0x131c2e);
+    scene.fog.color.setHex(0x131c2e);
+    if (hemiLightObj) hemiLightObj.intensity = 1.05;
+    if (keyLightObj) keyLightObj.intensity = 2.1;
+    if (fillLightObj) fillLightObj.intensity = 0.75;
+    if (labBackWallMesh) labBackWallMesh.material.color.setHex(0xe2e8f0);
+    if (labFloorMesh) labFloorMesh.material.color.setHex(0xffffff);
+  }
+  drawPowerTriangle('side-triangle-canvas');
+  if (LAB_STATE.activeTab === 'measurements') drawPowerTriangle('power-triangle-canvas');
+}
+
+function toggleFullScreen3D() {
+  LAB_STATE.fullScreen3D = !LAB_STATE.fullScreen3D;
+  const left = document.getElementById('left-panel');
+  const right = document.getElementById('right-panel');
+  if (left) left.classList.toggle('hidden', LAB_STATE.fullScreen3D);
+  if (right) right.classList.toggle('hidden', LAB_STATE.fullScreen3D);
+  setTimeout(onWindowResize, 60);
+}
+
+function switchTab(tabName) {
+  LAB_STATE.activeTab = tabName;
+  document.querySelectorAll('#main-nav .nav-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tabName);
+  });
+
+  const overlay = document.getElementById('tab-overlay-container');
+  document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
+
+  if (tabName === 'lab') {
+    overlay.classList.add('hidden');
+    setTimeout(onWindowResize, 50);
+  } else {
+    overlay.classList.remove('hidden');
+    const targetView = document.getElementById(`view-${tabName}`);
+    if (targetView) targetView.classList.remove('hidden');
+
+    if (tabName === 'circuit') renderInteractiveSchematic();
+    if (tabName === 'equipment') renderEquipmentLibrary();
+    if (tabName === 'procedure') renderFullProcedureList();
+    if (tabName === 'measurements') renderDetailedTelemetry();
+    if (tabName === 'observations') renderObservationTable();
+    if (tabName === 'calculations') { updateCalculationSelector(); renderCalculationsView(); }
+    if (tabName === 'viva') renderManualAndViva();
+  }
+}
+
+function showSafetyBanner(message) {
+  const banner = document.getElementById('safety-banner');
+  const textEl = document.getElementById('safety-banner-text');
+  if (banner && textEl) {
+    textEl.textContent = message;
+    banner.classList.remove('hidden');
+  }
+}
+
+function hideSafetyBanner() {
+  const banner = document.getElementById('safety-banner');
+  if (banner) banner.classList.add('hidden');
+}
+
+function inspectEquipment(eqId) {
+  const meta = EQUIPMENT_METADATA[eqId];
+  if (!meta) return;
+  LAB_STATE.inspectedEquipmentId = eqId;
+  document.getElementById('insp-name').textContent = meta.name;
+  document.getElementById('insp-rating').textContent = meta.rating;
+  document.getElementById('insp-function').textContent = meta.func;
+  document.getElementById('insp-principle').textContent = meta.principle;
+  document.getElementById('insp-terminals').textContent = meta.terminals;
+  document.getElementById('insp-connection').textContent = meta.connection;
+  document.getElementById('inspector-card').classList.remove('hidden');
+}
+
+function closeInspector() {
+  LAB_STATE.inspectedEquipmentId = null;
+  document.getElementById('inspector-card').classList.add('hidden');
+}
+
+function zoomToInspected() {
+  const meta = EQUIPMENT_METADATA[LAB_STATE.inspectedEquipmentId];
+  if (!meta || !meta.cameraTarget) return;
+  camOrbit.target.set(meta.cameraTarget[0], meta.cameraTarget[1], meta.cameraTarget[2]);
+  camOrbit.spherical.set(2.9, Math.PI / 3.4, 0.2);
+  updateCameraFromOrbit();
+}
+
+function updateCircuitUI() {
+  const total = REQUIRED_CONNECTIONS.length;
+  const count = activeWireIds.size;
+  const pill = document.getElementById('wiring-status-pill');
+  if (pill) {
+    pill.textContent = `${count}/${total} Wires`;
+    pill.className = count === total
+      ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+      : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+  }
+
+  const inspBtn = document.getElementById('instructor-btn');
+  if (inspBtn) {
+    if (LAB_STATE.instructorApproved) {
+      inspBtn.textContent = '✓ Approved';
+      inspBtn.className = 'px-2 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white border border-emerald-400 transition';
+    } else {
+      inspBtn.textContent = '👨‍🏫 Inspector Check';
+      inspBtn.className = 'px-2 py-2 rounded-lg text-xs font-semibold bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/50 transition';
+    }
+  }
+
+  const hint = document.getElementById('interlock-hint');
+  if (hint) {
+    if (!isCircuitProperlyWired()) {
+      hint.textContent = 'Complete all 12 connections first';
+    } else if (!LAB_STATE.instructorApproved) {
+      hint.textContent = 'Request Inspector Check to unlock mains';
+    } else if (LAB_STATE.variacVoltage > 0 && !LAB_STATE.mainsOn) {
+      hint.textContent = 'Set Variac to 0 V before switching ON';
+    } else {
+      hint.textContent = LAB_STATE.mainsOn ? 'Circuit Energized (50 Hz)' : 'Ready to energize AC Mains';
+    }
+  }
+
+  const checklist = document.getElementById('connection-checklist');
+  if (checklist) {
+    checklist.innerHTML = REQUIRED_CONNECTIONS.map(c => {
+      const ok = activeWireIds.has(c.id);
+      return `<div onclick="toggleConnectionById('${c.id}')" class="flex items-center justify-between px-2 py-1 rounded cursor-pointer transition ${ok ? 'bg-emerald-950/60 text-emerald-300' : 'bg-slate-950 text-slate-400 hover:bg-slate-800'}">
+        <span class="truncate pr-2">${c.label}</span>
+        <span class="mono font-bold shrink-0">${ok ? '✓' : '○'}</span>
+      </div>`;
+    }).join('');
+  }
+  recalculateElectricalEngine();
+}
+
+function updateTelemetryDOM() {
+  const t = LAB_STATE.telemetry;
+  document.getElementById('rt-voltage').textContent = `${t.V.toFixed(1)} V`;
+  document.getElementById('rt-current').textContent = `${t.I.toFixed(2)} A`;
+  document.getElementById('rt-active-power').textContent = `${t.P.toFixed(1)} W`;
+  document.getElementById('rt-apparent-power').textContent = `${t.S.toFixed(1)} VA`;
+  document.getElementById('rt-reactive-power').textContent = `${t.Q.toFixed(1)} VAR`;
+  document.getElementById('rt-watt-div').textContent = `${t.wattDiv.toFixed(1)} div`;
+  document.getElementById('rt-pf').textContent = t.pf.toFixed(3);
+  document.getElementById('rt-phase').textContent = `${t.phaseDeg.toFixed(1)}°`;
+  document.getElementById('rt-xl').textContent = `${t.XL.toFixed(1)} Ω`;
+  document.getElementById('rt-xc').textContent = `${t.XC.toFixed(1)} Ω`;
+  document.getElementById('rt-z').textContent = `${t.Z.toFixed(1)} Ω`;
+
+  const pfBadge = document.getElementById('rt-pf-badge');
+  if (pfBadge) {
+    pfBadge.textContent = t.nature;
+    if (t.nature === 'LAGGING') {
+      pfBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+    } else if (t.nature === 'LEADING') {
+      pfBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40';
+    } else {
+      pfBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+    }
+  }
+
+  const capChargeEl = document.getElementById('cap-charge-indicator');
+  if (capChargeEl) {
+    if (LAB_STATE.capStoredVoltage > 5) {
+      capChargeEl.textContent = `Charge: ${LAB_STATE.capStoredVoltage.toFixed(0)} V (LIVE CHARGE)`;
+      capChargeEl.className = 'text-[10px] text-amber-400 font-bold';
+      if (capChargeLedMesh) {
+        capChargeLedMesh.material.color.setHex(0xf59e0b);
+        capChargeLedMesh.material.emissive.setHex(0xd97706);
+        capChargeLedMesh.material.emissiveIntensity = 1.4;
+      }
+    } else {
+      capChargeEl.textContent = 'Charge: 0 V (Safe)';
+      capChargeEl.className = 'text-[10px] text-slate-400';
+      if (capChargeLedMesh) {
+        capChargeLedMesh.material.color.setHex(0x475569);
+        capChargeLedMesh.material.emissive.setHex(0x000000);
+      }
+    }
+  }
+
+  drawPowerTriangle('side-triangle-canvas');
+  if (LAB_STATE.activeTab === 'measurements') renderDetailedTelemetry();
+  if (LAB_STATE.activeTab === 'calculations') renderCalculationsView();
+}
+
+function updateAnalogNeedles(dt) {
+  const t = LAB_STATE.telemetry;
+  const lerpRate = Math.min(1, dt * 8);
+
+  if (voltmeterNeedle) {
+    const vFrac = Math.min(1, t.V / 300);
+    const targetV = 0.72 - vFrac * 1.44;
+    voltmeterNeedle.rotation.y += (targetV - voltmeterNeedle.rotation.y) * lerpRate;
+  }
+  if (ammeterNeedle) {
+    const iFrac = Math.min(1, t.I / 5);
+    const targetI = 0.72 - iFrac * 1.44;
+    ammeterNeedle.rotation.y += (targetI - ammeterNeedle.rotation.y) * lerpRate;
+  }
+  if (wattmeterNeedle) {
+    const wFrac = Math.min(1, t.wattDiv / 300);
+    const targetW = 0.72 - wFrac * 1.44;
+    wattmeterNeedle.rotation.y += (targetW - wattmeterNeedle.rotation.y) * lerpRate;
+  }
+}
+
+function update3DProjectedLabels() {
+  const overlay = document.getElementById('labels-overlay');
+  if (!overlay || !LAB_STATE.showLabels || !renderer || !camera) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  let html = '';
+
+  const eqLabels = [
+    { pos: new THREE.Vector3(-3.25, 1.15, 0.35), text: `Variac (${LAB_STATE.variacVoltage}V)` },
+    { pos: new THREE.Vector3(-1.55, 0.72, -0.50), text: `Voltmeter (${LAB_STATE.telemetry.V.toFixed(0)}V)` },
+    { pos: new THREE.Vector3(-1.55, 0.72, 0.98), text: `Ammeter (${LAB_STATE.telemetry.I.toFixed(2)}A)` },
+    { pos: new THREE.Vector3(0.25, 0.85, 0.22), text: `Wattmeter (${LAB_STATE.telemetry.P.toFixed(0)}W)` },
+    { pos: new THREE.Vector3(2.35, 0.75, -0.82), text: `Rheostat (${LAB_STATE.resistance}Ω)` },
+    { pos: new THREE.Vector3(2.35, 0.72, 0.32), text: `Choke (${LAB_STATE.inductance.toFixed(2)}H)` },
+    { pos: new THREE.Vector3(2.35, 0.68, 1.44), text: `Capacitor (${Math.round(LAB_STATE.capacitance * 1e6)}μF)` }
+  ];
+
+  eqLabels.forEach(item => {
+    const p = item.pos.clone().project(camera);
+    if (p.z < 1) {
+      const x = (p.x * 0.5 + 0.5) * rect.width;
+      const y = (-p.y * 0.5 + 0.5) * rect.height;
+      html += `<div class="canvas-label" style="left:${x}px;top:${y}px;">${item.text}</div>`;
+    }
+  });
+
+  if (LAB_STATE.wiringMode) {
+    Object.entries(terminalPositions).forEach(([id, pos]) => {
+      const p = pos.clone().project(camera);
+      if (p.z < 1) {
+        const x = (p.x * 0.5 + 0.5) * rect.width;
+        const y = (-p.y * 0.5 + 0.5) * rect.height - 14;
+        html += `<div class="terminal-tag" style="left:${x}px;top:${y}px;">${id}</div>`;
+      }
+    });
+  }
+
+  overlay.innerHTML = html;
+}
+
+function drawWaveformsAndPhasors(timeSec) {
+  const t = LAB_STATE.telemetry;
+  const targets = [
+    { wave: 'mini-wave-canvas', phasor: 'mini-phasor-canvas', detailed: false },
+    { wave: 'full-wave-canvas', phasor: 'full-phasor-canvas', detailed: true }
+  ];
+
+  targets.forEach(cfg => {
+    const wc = document.getElementById(cfg.wave);
+    const pc = document.getElementById(cfg.phasor);
+    if (!wc || !pc || wc.offsetParent === null) return;
+
+    wc.width = wc.clientWidth * window.devicePixelRatio;
+    wc.height = wc.clientHeight * window.devicePixelRatio;
+    const wctx = wc.getContext('2d');
+    const W = wc.width, H = wc.height;
+    wctx.clearRect(0, 0, W, H);
+
+    // Axis line
+    const isLight = LAB_STATE.lightTheme;
+    wctx.strokeStyle = isLight ? '#cbd5e1' : '#1e293b';
+    wctx.lineWidth = 1;
+    wctx.beginPath(); wctx.moveTo(0, H / 2); wctx.lineTo(W, H / 2); wctx.stroke();
+
+    const vAmp = (t.V / 270) * (H * 0.40);
+    const iAmp = Math.min(1, t.I / 5) * (H * 0.36);
+    const scroll = timeSec * 4;
+
+    // Voltage curve v(t)
+    wctx.strokeStyle = isLight ? '#d97706' : '#fbbf24';
+    wctx.lineWidth = cfg.detailed ? 2.5 : 1.8;
+    wctx.beginPath();
+    for (let x = 0; x <= W; x += 2) {
+      const ang = (x / W) * Math.PI * 4 - scroll;
+      const y = H / 2 - Math.sin(ang) * vAmp;
+      x === 0 ? wctx.moveTo(x, y) : wctx.lineTo(x, y);
+    }
+    wctx.stroke();
+
+    // Current curve i(t)
+    wctx.strokeStyle = isLight ? '#0284c7' : '#22d3ee';
+    wctx.lineWidth = cfg.detailed ? 2.5 : 1.8;
+    wctx.beginPath();
+    for (let x = 0; x <= W; x += 2) {
+      const ang = (x / W) * Math.PI * 4 - scroll - t.phaseRad;
+      const y = H / 2 - Math.sin(ang) * iAmp;
+      x === 0 ? wctx.moveTo(x, y) : wctx.lineTo(x, y);
+    }
+    wctx.stroke();
+
+    // Phasor diagram
+    pc.width = pc.clientWidth * window.devicePixelRatio;
+    pc.height = pc.clientHeight * window.devicePixelRatio;
+    const pctx = pc.getContext('2d');
+    const PW = pc.width, PH = pc.height;
+    const cx = PW / 2, cy = PH / 2;
+    const R = Math.min(PW, PH) * 0.38;
+
+    pctx.strokeStyle = isLight ? '#cbd5e1' : '#1e293b';
+    pctx.lineWidth = 1;
+    pctx.beginPath(); pctx.arc(cx, cy, R, 0, Math.PI * 2); pctx.stroke();
+
+    // Voltage reference phasor (0 deg)
+    const vLen = Math.max(0.15, t.V / 270) * R;
+    drawArrow(pctx, cx, cy, cx + vLen, cy, isLight ? '#d97706' : '#fbbf24', cfg.detailed ? 3 : 2);
+
+    // Current phasor (-phaseRad in standard math coords: clockwise for lagging)
+    const iLen = Math.max(0.12, Math.min(1, t.I / 5)) * R * 0.9;
+    const ix = cx + Math.cos(t.phaseRad) * iLen;
+    const iy = cy + Math.sin(t.phaseRad) * iLen;
+    drawArrow(pctx, cx, cy, ix, iy, isLight ? '#0284c7' : '#22d3ee', cfg.detailed ? 3 : 2);
+  });
+
+  const phaseEl = document.getElementById('wave-phase-readout');
+  const typeEl = document.getElementById('phasor-pf-type');
+  if (phaseEl) phaseEl.textContent = `φ = ${t.phaseDeg.toFixed(1)}° | cos φ = ${t.pf.toFixed(3)}`;
+  if (typeEl) typeEl.textContent = t.nature;
+}
+
+function drawArrow(ctx, x1, y1, x2, y2, color, width) {
+  const head = width * 3.5;
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - head * Math.cos(ang - Math.PI / 6), y2 - head * Math.sin(ang - Math.PI / 6));
+  ctx.lineTo(x2 - head * Math.cos(ang + Math.PI / 6), y2 - head * Math.sin(ang + Math.PI / 6));
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawPowerTriangle(canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas || canvas.offsetParent === null) return;
+  canvas.width = canvas.clientWidth * window.devicePixelRatio;
+  canvas.height = canvas.clientHeight * window.devicePixelRatio;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const t = LAB_STATE.telemetry;
+  const ox = W * 0.16, oy = H * 0.52;
+  const maxLen = Math.min(W * 0.68, H * 0.42);
+  const scale = t.S > 1 ? maxLen / Math.max(t.S, 100) : 0;
+
+  const px = ox + t.P * scale;
+  const qy = oy - t.Q * scale; // Upward for +Q inductive, downward for -Q capacitive
+
+  // Reference baseline
+  const isLight = LAB_STATE.lightTheme;
+  ctx.strokeStyle = isLight ? '#94a3b8' : '#334155';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(W * 0.9, oy); ctx.stroke();
+  ctx.setLineDash([]);
+
+  if (t.S > 1) {
+    // Active Power P (horizontal)
+    drawArrow(ctx, ox, oy, px, oy, isLight ? '#059669' : '#10b981', 3);
+    // Reactive Power Q (vertical)
+    drawArrow(ctx, px, oy, px, qy, isLight ? '#7e22ce' : '#a855f7', 3);
+    // Apparent Power S (hypotenuse)
+    drawArrow(ctx, ox, oy, px, qy, isLight ? '#0284c7' : '#38bdf8', 3);
+  }
+
+  ctx.fillStyle = isLight ? '#0f172a' : '#e2e8f0';
+  ctx.font = `${Math.max(11, Math.round(W * 0.028))}px JetBrains Mono`;
+  ctx.fillText(`P = ${t.P.toFixed(1)} W`, ox + 6, oy + (t.Q >= 0 ? 18 : -10));
+  ctx.fillText(`Q = ${t.Q.toFixed(1)} VAR`, Math.min(px + 8, W - 110), (oy + qy) / 2);
+  ctx.fillText(`S = ${t.S.toFixed(1)} VA`, ox + 6, qy + (t.Q >= 0 ? -8 : 18));
+
+  const badge = document.getElementById('power-triangle-badge');
+  if (badge) badge.textContent = `PF = ${t.pf.toFixed(3)} (${t.nature})`;
+}
+
+// Guided Procedure Navigation
+function updateProcedureBar() {
+  const step = PROCEDURE_STEPS[LAB_STATE.currentStepIndex];
+  document.getElementById('step-badge').textContent = `STEP ${LAB_STATE.currentStepIndex + 1} / ${PROCEDURE_STEPS.length}`;
+  document.getElementById('step-instruction-text').textContent = step.text;
+  document.getElementById('step-action-btn').textContent = step.actionLabel;
+}
+
+function nextProcedureStep() {
+  if (LAB_STATE.currentStepIndex < PROCEDURE_STEPS.length - 1) {
+    LAB_STATE.currentStepIndex++;
+    updateProcedureBar();
+  }
+}
+
+function prevProcedureStep() {
+  if (LAB_STATE.currentStepIndex > 0) {
+    LAB_STATE.currentStepIndex--;
+    updateProcedureBar();
+  }
+}
+
+function executeCurrentStepAction() {
+  const step = PROCEDURE_STEPS[LAB_STATE.currentStepIndex];
+  if (step && step.fix) step.fix();
+  if (step && step.check && step.check()) {
+    nextProcedureStep();
+  }
+}
+
+// Observations, CSV Export & Lab Report
+function recordObservation() {
+  const t = LAB_STATE.telemetry;
+  if (!LAB_STATE.mainsOn || t.V < 5) {
+    showSafetyBanner('Energize AC Mains and raise the Variac voltage before logging an experimental reading.');
+    return;
+  }
+  LAB_STATE.observations.push({
+    V: t.V,
+    I: t.I,
+    wattDiv: t.wattDiv,
+    mf: LAB_STATE.wattmeterMF,
+    P: t.P,
+    S: t.S,
+    Q: t.Q,
+    pf: t.pf,
+    phaseDeg: t.phaseDeg,
+    nature: t.nature
+  });
+  document.getElementById('obs-count-badge').textContent = LAB_STATE.observations.length;
+  document.getElementById('side-obs-count').textContent = LAB_STATE.observations.length;
+  renderObservationTable();
+  updateCalculationSelector();
+}
+
+function deleteObservation(idx) {
+  LAB_STATE.observations.splice(idx, 1);
+  document.getElementById('obs-count-badge').textContent = LAB_STATE.observations.length;
+  document.getElementById('side-obs-count').textContent = LAB_STATE.observations.length;
+  renderObservationTable();
+  updateCalculationSelector();
+}
+
+function clearObservations() {
+  LAB_STATE.observations = [];
+  document.getElementById('obs-count-badge').textContent = '0';
+  document.getElementById('side-obs-count').textContent = '0';
+  renderObservationTable();
+  updateCalculationSelector();
+}
+
+function renderObservationTable() {
+  const tbody = document.getElementById('observation-tbody');
+  if (!tbody) return;
+  if (!LAB_STATE.observations.length) {
+    tbody.innerHTML = `<tr><td colspan="11" class="p-4 text-center text-slate-400">No readings logged yet. Energize the circuit and click "+ Record Observation".</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = LAB_STATE.observations.map((o, i) => `
+    <tr class="hover:bg-slate-900/60">
+      <td class="p-2.5 text-slate-300">${i + 1}</td>
+      <td class="p-2.5 text-amber-300">${o.V.toFixed(1)}</td>
+      <td class="p-2.5 text-cyan-300">${o.I.toFixed(2)}</td>
+      <td class="p-2.5 text-slate-200">${o.wattDiv.toFixed(1)}</td>
+      <td class="p-2.5 text-slate-400">${o.mf}</td>
+      <td class="p-2.5 text-emerald-300 font-bold">${o.P.toFixed(1)}</td>
+      <td class="p-2.5 text-sky-300">${o.S.toFixed(1)}</td>
+      <td class="p-2.5 text-white font-bold">${o.pf.toFixed(3)}</td>
+      <td class="p-2.5 text-amber-200">${o.phaseDeg.toFixed(1)}°</td>
+      <td class="p-2.5"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-200">${o.nature}</span></td>
+      <td class="p-2.5 text-right"><button onclick="deleteObservation(${i})" class="text-red-400 hover:text-red-300">Delete</button></td>
+    </tr>
+  `).join('');
+}
+
+function exportCSV() {
+  const headers = ['Sl.No', 'Voltage_V', 'Current_A', 'Wattmeter_Wo_Div', 'MF', 'Active_Power_W', 'Apparent_Power_VA', 'Reactive_Power_VAR', 'Power_Factor', 'Phase_Angle_Deg', 'Nature'];
+  const rows = LAB_STATE.observations.map((o, i) => [
+    i + 1, o.V.toFixed(1), o.I.toFixed(2), o.wattDiv.toFixed(1), o.mf,
+    o.P.toFixed(1), o.S.toFixed(1), o.Q.toFixed(1), o.pf.toFixed(3), o.phaseDeg.toFixed(1), o.nature
+  ].join(','));
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '1Phase_Power_PF_Observations.csv';
+  a.click();
+}
+
+function generateLabReport() {
+  const box = document.getElementById('generated-report-box');
+  const pre = document.getElementById('generated-report-content');
+  box.classList.remove('hidden');
+  const lines = [
+    'EXPERIMENT: MEASUREMENT OF POWER AND POWER FACTOR OF A 1-PHASE CIRCUIT',
+    '========================================================================',
+    `Date: ${new Date().toLocaleDateString()} | Frequency: ${LAB_STATE.frequency} Hz | Wattmeter MF: ${LAB_STATE.wattmeterMF} W/div`,
+    '',
+    'OBSERVATIONS:',
+    ...LAB_STATE.observations.map((o, i) =>
+      `#${i + 1}: V=${o.V.toFixed(1)}V, I=${o.I.toFixed(2)}A, Wo=${o.wattDiv.toFixed(1)}div -> P=${o.P.toFixed(1)}W, S=${o.S.toFixed(1)}VA, Q=${o.Q.toFixed(1)}VAR, cos(φ)=${o.pf.toFixed(3)} (${o.nature}), φ=${o.phaseDeg.toFixed(1)}°`
+    ),
+    '',
+    'CONCLUSION:',
+    '1. Active power (P), apparent power (S), and reactive power (Q) were verified across R-L-C states.',
+    '2. When XL > XC, current lagged voltage (Lagging PF); when XC > XL, current led voltage (Leading PF).',
+    '3. All experimental power factor values remained within 0 <= cos(φ) <= 1.0.'
+  ];
+  pre.textContent = lines.join('\n');
+}
+
+function copyReportText() {
+  const text = document.getElementById('generated-report-content').textContent;
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  document.body.removeChild(ta);
+}
+
+function updateCalculationSelector() {
+  const sel = document.getElementById('calc-obs-selector');
+  if (!sel) return;
+  sel.innerHTML = `<option value="live">Live Circuit State</option>` +
+    LAB_STATE.observations.map((o, i) => `<option value="${i}">Observation #${i + 1} (${o.V.toFixed(0)}V, ${o.nature})</option>`).join('');
+}
+
+function renderCalculationsView() {
+  const sel = document.getElementById('calc-obs-selector');
+  const idx = sel ? sel.value : 'live';
+  const d = (idx !== 'live' && LAB_STATE.observations[idx]) ? LAB_STATE.observations[idx] : {
+    V: LAB_STATE.telemetry.V,
+    I: LAB_STATE.telemetry.I,
+    wattDiv: LAB_STATE.telemetry.wattDiv,
+    mf: LAB_STATE.wattmeterMF,
+    P: LAB_STATE.telemetry.P,
+    S: LAB_STATE.telemetry.S,
+    Q: LAB_STATE.telemetry.Q,
+    pf: LAB_STATE.telemetry.pf,
+    phaseDeg: LAB_STATE.telemetry.phaseDeg
+  };
+
+  const cards = [
+    { title: '1. Active Power (P)', formula: 'P = Wo × M.F.', sub: `${d.wattDiv.toFixed(1)} div × ${d.mf} W/div`, ans: `${d.P.toFixed(2)} W` },
+    { title: '2. Apparent Power (S)', formula: 'S = V × I', sub: `${d.V.toFixed(1)} V × ${d.I.toFixed(2)} A`, ans: `${d.S.toFixed(2)} VA` },
+    { title: '3. Power Factor (cos φ)', formula: 'cos φ = P / S', sub: `${d.P.toFixed(2)} / ${d.S > 0 ? d.S.toFixed(2) : '0.00'}`, ans: `${d.pf.toFixed(3)}` },
+    { title: '4. Phase Angle (φ)', formula: 'φ = cos⁻¹(P / S)', sub: `cos⁻¹(${d.pf.toFixed(3)})`, ans: `${d.phaseDeg.toFixed(2)}°` },
+    { title: '5. Reactive Power (Q)', formula: 'Q = √(S² − P²)', sub: `√(${d.S.toFixed(1)}² − ${d.P.toFixed(1)}²)`, ans: `${d.Q.toFixed(2)} VAR` }
+  ];
+
+  document.getElementById('calculations-breakdown').innerHTML = cards.map(c => `
+    <div class="glass-panel rounded-xl p-4 border border-slate-700/80 space-y-1.5">
+      <h3 class="text-sm font-bold text-sky-300">${c.title}</h3>
+      <div class="mono text-xs text-slate-400">Formula: <span class="text-white">${c.formula}</span></div>
+      <div class="mono text-xs text-slate-400">Substitution: <span class="text-amber-200">${c.sub}</span></div>
+      <div class="mono text-base font-bold text-emerald-400 pt-1">Result = ${c.ans}</div>
+    </div>
+  `).join('');
+}
+
+function toggleConnectionById(connId) {
+  if (LAB_STATE.mainsOn) {
+    showSafetyBanner('SAFETY INTERLOCK: Switch OFF AC Mains before modifying circuit connections.');
+    return;
+  }
+  if (activeWireIds.has(connId)) {
+    activeWireIds.delete(connId);
+  } else {
+    activeWireIds.add(connId);
+  }
+  LAB_STATE.instructorApproved = false;
+  rebuildAll3DWires();
+  updateCircuitUI();
+  renderInteractiveSchematic();
+}
+
+function renderInteractiveSchematic() {
+  const wireStroke = (id, defaultColor) => activeWireIds.has(id) ? defaultColor : '#334155';
+  const wireDash = (id) => activeWireIds.has(id) ? '' : 'stroke-dasharray="6,5"';
+
+  document.getElementById('schematic-svg-container').innerHTML = `
+    <svg viewBox="0 0 860 320" class="w-full h-auto max-h-[360px] select-none">
+      <!-- AC Supply & Variac -->
+      <circle cx="55" cy="140" r="26" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+      <text x="55" y="145" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="bold">~ AC</text>
+      <rect x="115" y="65" width="46" height="175" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+      <text x="138" y="156" text-anchor="middle" fill="#cbd5e1" font-size="11" transform="rotate(-90 138 156)">1-Φ Variac (0-270V)</text>
+
+      <!-- Interactive Wires -->
+      <line onclick="toggleConnectionById('w1')" class="cursor-pointer" x1="81" y1="125" x2="115" y2="95" stroke="${wireStroke('w1','#ef4444')}" ${wireDash('w1')} stroke-width="3.5"/>
+      <line onclick="toggleConnectionById('w2')" class="cursor-pointer" x1="81" y1="155" x2="115" y2="215" stroke="${wireStroke('w2','#94a3b8')}" ${wireDash('w2')} stroke-width="3.5"/>
+      <line onclick="toggleConnectionById('w3')" class="cursor-pointer" x1="161" y1="115" x2="230" y2="115" stroke="${wireStroke('w3','#f87171')}" ${wireDash('w3')} stroke-width="3.5"/>
+      <line onclick="toggleConnectionById('w4')" class="cursor-pointer" x1="230" y1="115" x2="310" y2="115" stroke="${wireStroke('w4','#ef4444')}" ${wireDash('w4')} stroke-width="3.5"/>
+      <line onclick="toggleConnectionById('w5')" class="cursor-pointer" x1="360" y1="115" x2="455" y2="115" stroke="${wireStroke('w5','#f97316')}" ${wireDash('w5')} stroke-width="3.5"/>
+      <polyline onclick="toggleConnectionById('w6')" class="cursor-pointer" points="455,115 455,165 480,165" fill="none" stroke="${wireStroke('w6','#10b981')}" ${wireDash('w6')} stroke-width="3.5"/>
+      <line onclick="toggleConnectionById('w7')" class="cursor-pointer" x1="545" y1="115" x2="720" y2="115" stroke="${wireStroke('w7','#eab308')}" ${wireDash('w7')} stroke-width="3.5"/>
+      <line onclick="toggleConnectionById('w8')" class="cursor-pointer" x1="720" y1="145" x2="720" y2="165" stroke="${wireStroke('w8','#a855f7')}" ${wireDash('w8')} stroke-width="3.5"/>
+      <line onclick="toggleConnectionById('w9')" class="cursor-pointer" x1="720" y1="205" x2="720" y2="225" stroke="${wireStroke('w9','#06b6d4')}" ${wireDash('w9')} stroke-width="3.5"/>
+      <polyline onclick="toggleConnectionById('w10')" class="cursor-pointer" points="720,245 720,275 138,275 138,240" fill="none" stroke="${wireStroke('w10','#94a3b8')}" ${wireDash('w10')} stroke-width="3.5"/>
+      <line onclick="toggleConnectionById('w11')" class="cursor-pointer" x1="230" y1="215" x2="230" y2="275" stroke="${wireStroke('w11','#94a3b8')}" ${wireDash('w11')} stroke-width="3.5"/>
+      <line onclick="toggleConnectionById('w12')" class="cursor-pointer" x1="565" y1="165" x2="565" y2="275" stroke="${wireStroke('w12','#3b82f6')}" ${wireDash('w12')} stroke-width="3.5"/>
+
+      <!-- Voltmeter -->
+      <circle cx="230" cy="165" r="24" fill="#0f172a" stroke="#fbbf24" stroke-width="2.5"/>
+      <text x="230" y="170" text-anchor="middle" fill="#fbbf24" font-size="15" font-weight="bold">V</text>
+      <text x="230" y="203" text-anchor="middle" fill="#94a3b8" font-size="10">0-300V</text>
+
+      <!-- Ammeter -->
+      <circle cx="335" cy="115" r="24" fill="#0f172a" stroke="#22d3ee" stroke-width="2.5"/>
+      <text x="335" y="120" text-anchor="middle" fill="#22d3ee" font-size="15" font-weight="bold">A</text>
+      <text x="335" y="82" text-anchor="middle" fill="#94a3b8" font-size="10">0-5A</text>
+
+      <!-- Wattmeter Dashed Enclosure -->
+      <rect x="435" y="72" width="155" height="122" rx="14" fill="rgba(15,23,42,0.5)" stroke="#94a3b8" stroke-dasharray="5,4"/>
+      <text x="512" y="62" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="bold">Wattmeter (300V, 5A, UPF)</text>
+      <rect x="472" y="102" width="60" height="24" rx="4" fill="#78350f" stroke="#f59e0b"/>
+      <text x="502" y="118" text-anchor="middle" fill="#fef3c7" font-size="10">CC (M-L)</text>
+      <rect x="485" y="152" width="72" height="24" rx="4" fill="#1e3a8a" stroke="#60a5fa"/>
+      <text x="521" y="168" text-anchor="middle" fill="#dbeafe" font-size="10">PC (Com-V)</text>
+      <text x="453" y="104" fill="#fb923c" font-size="11" font-weight="bold">M</text>
+      <text x="545" y="104" fill="#facc15" font-size="11" font-weight="bold">L</text>
+      <text x="452" y="182" fill="#34d399" font-size="10" font-weight="bold">Com</text>
+      <text x="572" y="168" fill="#60a5fa" font-size="11" font-weight="bold">V</text>
+
+      <!-- R - L - C Series Load Branch -->
+      <rect x="695" y="115" width="50" height="30" rx="4" fill="#1e293b" stroke="#eab308" stroke-width="2"/>
+      <text x="720" y="134" text-anchor="middle" fill="#fef08a" font-size="11" font-weight="bold">R (${LAB_STATE.resistance}Ω)</text>
+      <rect x="695" y="165" width="50" height="40" rx="4" fill="#1e293b" stroke="#a855f7" stroke-width="2"/>
+      <text x="720" y="189" text-anchor="middle" fill="#e9d5ff" font-size="11" font-weight="bold">L (${LAB_STATE.inductance}H)</text>
+      <line x1="702" y1="225" x2="738" y2="225" stroke="#22d3ee" stroke-width="3"/>
+      <line x1="702" y1="245" x2="738" y2="245" stroke="#22d3ee" stroke-width="3"/>
+      <text x="752" y="240" fill="#a5f3fc" font-size="11" font-weight="bold">C (${Math.round(LAB_STATE.capacitance * 1e6)}μF)</text>
+    </svg>
+  `;
+
+  document.getElementById('schematic-wire-list').innerHTML = REQUIRED_CONNECTIONS.map(c => {
+    const ok = activeWireIds.has(c.id);
+    return `<button onclick="toggleConnectionById('${c.id}')" class="w-full text-left px-3 py-2 rounded-lg border text-xs flex items-center justify-between transition ${ok ? 'bg-emerald-950/60 border-emerald-600/60 text-emerald-200' : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'}">
+      <span><strong class="mono">${c.id.toUpperCase()}</strong>: ${c.label}</span>
+      <span class="mono font-bold">${ok ? 'CONNECTED' : 'OPEN'}</span>
+    </button>`;
+  }).join('');
+}
+
+function renderEquipmentLibrary() {
+  document.getElementById('equipment-cards-grid').innerHTML = Object.entries(EQUIPMENT_METADATA).map(([id, m]) => `
+    <div class="glass-panel rounded-xl p-4 border border-slate-700/80 flex flex-col justify-between space-y-3">
+      <div class="space-y-1.5">
+        <div class="text-xs font-bold text-amber-300 mono">${m.rating}</div>
+        <h3 class="text-base font-bold text-white">${m.name}</h3>
+        <p class="text-xs text-slate-300">${m.func}</p>
+        <p class="text-[11px] text-slate-400"><strong>Principle:</strong> ${m.principle}</p>
+      </div>
+      <button onclick="switchTab('lab'); inspectEquipment('${id}'); zoomToInspected();" class="w-full py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">Inspect in 3D</button>
+    </div>
+  `).join('');
+}
+
+function renderFullProcedureList() {
+  document.getElementById('full-procedure-list').innerHTML = PROCEDURE_STEPS.map((s, idx) => {
+    const done = s.check && s.check();
+    return `<div class="glass-panel rounded-xl p-3 border ${idx === LAB_STATE.currentStepIndex ? 'border-sky-500' : 'border-slate-800'} flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="w-7 h-7 rounded-full flex items-center justify-center mono text-xs font-bold ${done ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'}">${done ? '✓' : idx + 1}</span>
+        <span class="text-xs text-slate-200">${s.text}</span>
+      </div>
+      <button onclick="LAB_STATE.currentStepIndex=${idx}; updateProcedureBar(); executeCurrentStepAction(); renderFullProcedureList();" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-600 text-xs font-semibold text-white shrink-0 transition">${s.actionLabel}</button>
+    </div>`;
+  }).join('');
+}
+
+function renderDetailedTelemetry() {
+  const t = LAB_STATE.telemetry;
+  const items = [
+    ['Supply Voltage (V)', `${t.V.toFixed(2)} V`],
+    ['Line Current (I)', `${t.I.toFixed(3)} A`],
+    ['Active Power (P)', `${t.P.toFixed(2)} W`],
+    ['Apparent Power (S)', `${t.S.toFixed(2)} VA`],
+    ['Reactive Power (Q)', `${t.Q.toFixed(2)} VAR`],
+    ['Power Factor (cos φ)', `${t.pf.toFixed(4)} (${t.nature})`],
+    ['Phase Angle (φ)', `${t.phaseDeg.toFixed(2)}°`],
+    ['Inductive Reactance (XL)', `${t.XL.toFixed(2)} Ω`],
+    ['Capacitive Reactance (XC)', `${t.XC.toFixed(2)} Ω`],
+    ['Total Impedance (|Z|)', `${t.Z.toFixed(2)} Ω`]
+  ];
+  document.getElementById('detailed-telemetry-grid').innerHTML = items.map(([k, v]) => `
+    <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800">
+      <div class="text-[11px] text-slate-400">${k}</div>
+      <div class="mono text-sm font-bold text-white mt-0.5">${v}</div>
+    </div>
+  `).join('');
+  drawPowerTriangle('power-triangle-canvas');
+}
+
+function renderManualAndViva() {
+  const qas = [
+    ['What is the difference between active, reactive, and apparent power?', 'Active power (P, W) is dissipated as real work/heat in resistance; reactive power (Q, VAR) oscillates between the source and L/C fields; apparent power (S, VA) is V_rms × I_rms.'],
+    ['Why are terminals M and Com shorted together on the wattmeter?', 'Shorting M and Com places the fixed current coil and moving pressure coil at the same potential, eliminating electrostatic deflection errors and insulation stress.'],
+    ['What does UPF stand for on the wattmeter nameplate?', 'Unity Power Factor—indicating the wattmeter is calibrated for circuits with power factors near 1.0.'],
+    ['When does a series R-L-C circuit exhibit a lagging vs. leading power factor?', 'When XL > XC, current lags voltage (Lagging PF). When XC > XL, current leads voltage (Leading PF).'],
+    ['Why must the capacitor bank be discharged after switching OFF the AC mains?', 'Capacitors store residual high-voltage charge even after power is removed, posing a severe electric shock hazard if touched before discharging.']
+  ];
+  document.getElementById('manual-viva-content').innerHTML = `
+    <div class="glass-panel rounded-xl p-4 border border-slate-700/80 space-y-2 text-xs text-slate-300">
+      <h3 class="text-sm font-bold text-sky-300 uppercase">Aim & Governing Equations</h3>
+      <p><strong>Aim:</strong> Measurement of Power and Power Factor of a 1-Phase Series R-L-C Circuit.</p>
+      <p class="mono text-amber-200">S = V × I (VA) &nbsp;|&nbsp; P = V × I × cos φ = Wo × M.F. (W) &nbsp;|&nbsp; Q = √(S² − P²) (VAR) &nbsp;|&nbsp; cos φ = P / S</p>
+    </div>
+    <div class="space-y-2">
+      ${qas.map(([q, a], i) => `
+        <div class="glass-panel rounded-xl p-3.5 border border-slate-700/80">
+          <div class="text-xs font-bold text-white">Q${i + 1}. ${q}</div>
+          <div class="text-xs text-slate-300 mt-1">${a}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function onWindowResize() {
+  const container = document.getElementById('three-container');
+  if (!container || !renderer || !camera) return;
+  camera.aspect = container.clientWidth / container.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(container.clientWidth, container.clientHeight);
+}
+
+// ----------------------------------------------------------------------------
+// 8. MAIN ANIMATION LOOP & WINDOW ONLOAD INITIALIZATION
+// ----------------------------------------------------------------------------
+let lastFrameTime = 0;
+
+function animateLoop(nowMs) {
+  requestAnimationFrame(animateLoop);
+  const dt = Math.min(0.05, (nowMs - lastFrameTime) * 0.001 || 0.016);
+  lastFrameTime = nowMs;
+
+  updateAnalogNeedles(dt);
+  update3DProjectedLabels();
+  drawWaveformsAndPhasors(nowMs * 0.001);
+
+  if (renderer && scene && camera) {
+    renderer.render(scene, camera);
+  }
+}
+
+window.onload = function () {
+  init3DScene();
+  setResistance(50);
+  setInductance(0.50);
+  updateCircuitUI();
+  updateProcedureBar();
+  recalculateElectricalEngine();
+  renderObservationTable();
+  animateLoop(0);
+};
+</script>
+</body>
+</html>
