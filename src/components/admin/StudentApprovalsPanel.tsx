@@ -60,8 +60,8 @@ export function StudentApprovalsPanel() {
     (s) => s.status === 'approved' && s.expires_at && new Date(s.expires_at).getTime() <= Date.now()
   )
 
-  const handleDeleteExpiredStudent = async (student: StudentAccount) => {
-    if (!window.confirm(`Permanently delete expired student "${student.full_name}" (${student.email})?`)) return
+  const handleDeleteStudent = async (student: StudentAccount) => {
+    if (!window.confirm(`Permanently delete student "${student.full_name}" (${student.email})?`)) return
     const res = await deleteStudentAccount(student.id)
     if (res.ok) {
       setStudents((prev) => prev.filter((item) => item.id !== student.id))
@@ -214,15 +214,13 @@ export function StudentApprovalsPanel() {
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     {s.status === 'approved' ? 'Renew' : 'Approve'}
                   </button>
-                  {isExpired && (
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteExpiredStudent(s)}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
-                    >
-                      Delete
-                    </button>
-                  )}
+                  <button
+    type="button"
+    onClick={() => handleDeleteStudent(s)}
+    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
+  >
+    Delete
+  </button>
 
                   <button
                     type="button"
