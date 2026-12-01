@@ -489,7 +489,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
               </div>
               {exp.model3dSource === 'custom_html' && (exp.customModelHtml || drive3dHtml) ? (
                 <SandboxedHtmlLabViewer
-                  htmlCode={(exp.customModelHtml || drive3dHtml)}
+                  htmlCode={drive3dHtml || exp.customModelHtml || ''}
                   title={exp.title}
                   kind="3D Model"
                 />
@@ -511,7 +511,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
               </h2>
               {exp.simulationSource === 'custom_html' && (exp.customSimulationHtml || driveSimHtml) ? (
                 <SandboxedHtmlLabViewer
-                  htmlCode={(exp.customSimulationHtml || driveSimHtml)}
+                  htmlCode={driveSimHtml || exp.customSimulationHtml || ''}
                   title={`${exp.title} — Virtual Lab`}
                   kind="Virtual Lab Simulation"
                 />
