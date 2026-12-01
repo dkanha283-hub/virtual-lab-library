@@ -1,0 +1,2292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Virtual ECA Lab — Experiment 2: R-L, R-C &amp; R-L-C Transients</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      },
+      svg: { fontCache: 'global' },
+      startup: { typeset: false }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f7fb;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    input[type="range"] {
+      accent-color: #0284c7;
+      cursor: pointer;
+    }
+
+    /* Clean 3D View: hides all non-3D UI overlays and makes 3D viewport full screen */
+    body.clean-3d-mode > header,
+    body.clean-3d-mode > main > aside,
+    body.clean-3d-mode > main > section > .camera-toolbar-strip,
+    body.clean-3d-mode > main > section > .instrument-deck-grid,
+    body.clean-3d-mode .modal-backdrop {
+      display: none !important;
+    }
+    body.clean-3d-mode > main {
+      display: block !important;
+      min-height: 100vh !important;
+      height: 100vh !important;
+    }
+    body.clean-3d-mode > main > section {
+      width: 100vw !important;
+      height: 100vh !important;
+    }
+    body.clean-3d-mode #three-canvas-wrapper {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      z-index: 40 !important;
+      border: none !important;
+    }
+    body.clean-3d-mode #clean-3d-exit-btn {
+      display: flex !important;
+    }
+
+    /* DSO Fullscreen Mode: isolates the DSO deck into a spacious full-screen view */
+    body.dso-fullscreen-mode > header,
+    body.dso-fullscreen-mode > main > aside,
+    body.dso-fullscreen-mode > main > section > .camera-toolbar-strip,
+    body.dso-fullscreen-mode > main > section > #three-canvas-wrapper,
+    body.dso-fullscreen-mode > main > section > .instrument-deck-grid > .fg-deck-col,
+    body.dso-fullscreen-mode .modal-backdrop {
+      display: none !important;
+    }
+    body.dso-fullscreen-mode > main {
+      display: block !important;
+      min-height: 100vh !important;
+    }
+    body.dso-fullscreen-mode > main > section > .instrument-deck-grid {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      z-index: 45 !important;
+      background: #f4f7fb !important;
+      padding: 16px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    body.dso-fullscreen-mode > main > section > .instrument-deck-grid > .dso-deck-col {
+      width: 100% !important;
+      max-width: 1180px !important;
+      height: 86vh !important;
+      min-height: 500px !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+    body.dso-fullscreen-mode #dso-screen-box {
+      flex: 1 1 auto !important;
+      height: 100% !important;
+      min-height: 340px !important;
+    }
+    body.dso-fullscreen-mode #dso-fullscreen-exit-btn {
+      display: flex !important;
+    }
+
+    #clean-3d-exit-btn,
+    #dso-fullscreen-exit-btn {
+      display: none;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #print-report-container, #print-report-container * { visibility: visible; }
+      #print-report-container {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 16px;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-[#f4f7fb] text-slate-900 select-none">
+
+  <!-- Exit Button for Clean 3D View -->
+  <button
+    id="clean-3d-exit-btn"
+    type="button"
+    onclick="setViewMode('normal')"
+    class="fixed top-4 right-4 z-50 items-center gap-2 rounded-xl bg-white/95 hover:bg-white text-slate-900 border border-slate-300 shadow-lg px-4 py-2.5 text-sm font-semibold backdrop-blur transition cursor-pointer"
+  >
+    <span class="w-2.5 h-2.5 rounded-full bg-sky-600"></span>
+    <span>Exit Clean 3D View</span>
+  </button>
+
+  <!-- Exit Button for DSO Fullscreen -->
+  <button
+    id="dso-fullscreen-exit-btn"
+    type="button"
+    onclick="setViewMode('normal')"
+    class="fixed top-4 right-4 z-50 items-center gap-2 rounded-xl bg-white/95 hover:bg-white text-slate-900 border border-slate-300 shadow-lg px-4 py-2.5 text-sm font-semibold backdrop-blur transition cursor-pointer"
+  >
+    <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+    <span>Exit DSO Fullscreen</span>
+  </button>
+
+  <!-- Non-blocking Toast Notification Container -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[92%] max-w-xl pointer-events-none"></div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-5 py-2.5 shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center font-bold text-sm shadow-sm shrink-0">
+          ECA
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">
+              Exp. 2: DC &amp; AC Transients in R-L, R-C &amp; R-L-C Circuits
+            </h1>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">
+              EEPC2201 • 3D Virtual Lab
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 hidden md:block">
+            Electrical Circuit Analysis Laboratory — Digital Storage Oscilloscope Transient Study
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <button
+          type="button"
+          onclick="setViewMode('clean3d')"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition cursor-pointer"
+        >
+          Clean 3D View
+        </button>
+        <button
+          type="button"
+          onclick="openModal('report-modal')"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition cursor-pointer"
+        >
+          Lab Report
+        </button>
+        <button
+          type="button"
+          onclick="openModal('viva-modal')"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition cursor-pointer"
+        >
+          Viva Quiz (<span id="viva-score-badge">0/20</span>)
+        </button>
+        <button
+          type="button"
+          onclick="openModal('theory-modal')"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition cursor-pointer"
+        >
+          Theory Notes
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workbench Layout -->
+  <main class="relative flex flex-col lg:flex-row min-h-[calc(100vh-56px)]">
+
+    <!-- Left Drawer: Topology, Wiring, Component Values, 15-Step Guide & Inspector -->
+    <aside class="w-full lg:w-80 xl:w-88 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col shrink-0 z-20">
+      <div class="grid grid-cols-3 border-b border-slate-200 bg-slate-50/80 text-xs font-semibold">
+        <button id="ltab-circuit" type="button" onclick="switchLeftTab('circuit')" class="py-2.5 px-2 text-sky-700 border-b-2 border-sky-600 bg-white cursor-pointer">
+          Circuit &amp; Wire
+        </button>
+        <button id="ltab-guide" type="button" onclick="switchLeftTab('guide')" class="py-2.5 px-2 text-slate-600 hover:text-slate-900 border-b-2 border-transparent cursor-pointer">
+          15-Step Guide
+        </button>
+        <button id="ltab-inspector" type="button" onclick="switchLeftTab('inspector')" class="py-2.5 px-2 text-slate-600 hover:text-slate-900 border-b-2 border-transparent cursor-pointer">
+          Part Info
+        </button>
+      </div>
+
+      <div class="p-3.5 overflow-y-auto max-h-[420px] lg:max-h-[calc(100vh-110px)] space-y-4 text-xs">
+
+        <!-- Left Tab 1: Circuit & Wiring -->
+        <div id="lpanel-circuit" class="space-y-3.5">
+          <div>
+            <label class="block font-bold text-slate-700 uppercase tracking-wider text-[10px] mb-1.5">
+              1. Circuit Configuration (Rewires 3D Bench)
+            </label>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button id="topo-RL" type="button" onclick="setTopology('RL')" class="topo-btn py-2 px-2 rounded-lg font-semibold border border-sky-600 bg-sky-600 text-white shadow-xs transition cursor-pointer">
+                Series R-L
+              </button>
+              <button id="topo-RC" type="button" onclick="setTopology('RC')" class="topo-btn py-2 px-2 rounded-lg font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+                Series R-C
+              </button>
+              <button id="topo-RLC" type="button" onclick="setTopology('RLC')" class="topo-btn py-2 px-2 rounded-lg font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+                Series R-L-C
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-slate-800">Circuit Switch</span>
+              <button
+                id="circuit-power-btn"
+                type="button"
+                onclick="toggleCircuitEnergized()"
+                class="px-3 py-1 rounded-lg font-semibold text-xs transition cursor-pointer bg-slate-200 hover:bg-slate-300 text-slate-800"
+              >
+                Energize OFF
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-slate-600">Damping Mode (R-L-C):</span>
+              <div class="flex gap-1">
+                <button type="button" onclick="applyDampingPreset('under')" class="px-1.5 py-0.5 rounded bg-white border border-slate-300 hover:border-sky-500 text-slate-700 font-medium cursor-pointer">Under</button>
+                <button type="button" onclick="applyDampingPreset('critical')" class="px-1.5 py-0.5 rounded bg-white border border-slate-300 hover:border-sky-500 text-slate-700 font-medium cursor-pointer">Critical</button>
+                <button type="button" onclick="applyDampingPreset('over')" class="px-1.5 py-0.5 rounded bg-white border border-slate-300 hover:border-sky-500 text-slate-700 font-medium cursor-pointer">Over</button>
+              </div>
+            </div>
+
+            <div class="pt-1.5 border-t border-slate-200 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-slate-700 text-[11px]">3D Wiring &amp; Probes</span>
+                <button type="button" onclick="autoConnectWires()" class="text-[11px] text-sky-700 hover:underline font-semibold cursor-pointer">
+                  Auto-Wire Circuit
+                </button>
+              </div>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="wire-source" onchange="updateWiringState()" class="rounded text-sky-600" checked />
+                <span class="text-slate-700">Source → R / Switch Lead (Red)</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="wire-loop" onchange="updateWiringState()" class="rounded text-sky-600" checked />
+                <span class="text-slate-700">Series Loop &amp; Return Rail</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="wire-ch1" onchange="updateWiringState()" class="rounded text-sky-600" checked />
+                <span class="text-slate-700">DSO CH1 Probe (Input Excitation)</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="wire-ch2" onchange="updateWiringState()" class="rounded text-sky-600" checked />
+                <span class="text-slate-700">DSO CH2 Probe (Response Node)</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="wire-gnd-safe" onchange="updateWiringState()" class="rounded text-sky-600" checked />
+                <span class="text-slate-700">Common Ground Clip (Safe Reference)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-white border border-slate-200 p-3 space-y-3">
+            <div class="font-bold text-slate-700 uppercase tracking-wider text-[10px]">
+              2. Component Parameters (Live Simulation)
+            </div>
+
+            <div>
+              <div class="flex justify-between font-medium mb-1">
+                <span>Resistance ($R$)</span>
+                <span class="mono font-semibold text-sky-700"><span id="val-R">250</span> Ω</span>
+              </div>
+              <input id="slider-R" type="range" min="20" max="2000" step="10" value="250" oninput="onParamChange()" class="w-full" />
+            </div>
+
+            <div id="control-L">
+              <div class="flex justify-between font-medium mb-1">
+                <span>Inductance ($L$)</span>
+                <span class="mono font-semibold text-sky-700"><span id="val-L">100</span> mH</span>
+              </div>
+              <input id="slider-L" type="range" min="10" max="500" step="5" value="100" oninput="onParamChange()" class="w-full" />
+            </div>
+
+            <div id="control-rL" class="flex items-center justify-between text-[11px] bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
+              <label class="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
+                <input type="checkbox" id="include-rL" onchange="onParamChange()" checked class="rounded text-sky-600" />
+                <span>Include Winding $r_L$</span>
+              </label>
+              <span class="mono text-slate-600"><span id="val-rL">15.0</span> Ω</span>
+            </div>
+
+            <div id="control-C" class="hidden">
+              <div class="flex justify-between font-medium mb-1">
+                <span>Capacitance ($C$)</span>
+                <span class="mono font-semibold text-sky-700"><span id="val-C">0.47</span> μF</span>
+              </div>
+              <input id="slider-C" type="range" min="0.05" max="2.00" step="0.01" value="0.47" oninput="onParamChange()" class="w-full" />
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2.5">
+            <div class="font-bold text-slate-700 uppercase tracking-wider text-[10px]">
+              3. 3D Field &amp; Current Flow Visualization
+            </div>
+            <label class="flex items-center gap-2 cursor-pointer text-[11px] font-medium text-slate-700">
+              <input type="checkbox" id="show-field-viz" onchange="onParamChange()" checked class="rounded text-sky-600" />
+              <span>Show Current Arrows, B-Field &amp; E-Field</span>
+            </label>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-slate-600">Animation Speed</span>
+                <span class="mono font-semibold text-sky-700"><span id="val-anim-speed">1.0</span>x</span>
+              </div>
+              <input id="slider-anim-speed" type="range" min="0.1" max="2.0" step="0.1" value="1.0" oninput="onAnimSpeedChange()" class="w-full" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Left Tab 2: 15-Step Guided Procedure -->
+        <div id="lpanel-guide" class="hidden space-y-2.5">
+          <div class="flex items-center justify-between bg-sky-50 border border-sky-200 rounded-xl p-2.5">
+            <div>
+              <div class="font-bold text-sky-900 text-xs">Guided Lab Progression</div>
+              <div class="text-[11px] text-sky-700">Step <span id="guide-step-num">1</span> of 15</div>
+            </div>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="prevGuideStep()" class="px-2.5 py-1 rounded-lg bg-white border border-sky-300 text-sky-800 font-semibold hover:bg-sky-100 cursor-pointer">Prev</button>
+              <button type="button" onclick="nextGuideStep()" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-semibold hover:bg-sky-700 cursor-pointer">Next</button>
+            </div>
+          </div>
+          <div class="rounded-xl bg-white border-2 border-sky-500 p-3 shadow-xs space-y-2">
+            <div class="text-xs font-bold text-slate-900" id="guide-step-title"></div>
+            <p class="text-[11px] text-slate-600 leading-relaxed" id="guide-step-desc"></p>
+            <div class="text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-2" id="guide-step-check"></div>
+          </div>
+          <div id="guide-step-list" class="space-y-1 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Left Tab 3: Component Inspector -->
+        <div id="lpanel-inspector" class="hidden space-y-3">
+          <p class="text-[11px] text-slate-500">
+            Click any 3D component on the workbench to inspect its details.
+          </p>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-sm text-slate-900" id="insp-name">Carbon / Metal-Film Resistor</span>
+              <span class="mono text-xs font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-800" id="insp-symbol">R</span>
+            </div>
+            <div class="text-[11px]"><span class="font-semibold text-slate-700">Physical Appearance:</span> <span class="text-slate-600" id="insp-appearance"></span></div>
+            <div class="text-[11px]"><span class="font-semibold text-slate-700">Rated Value:</span> <span class="text-slate-600 mono" id="insp-rated"></span></div>
+            <div class="text-[11px]"><span class="font-semibold text-slate-700">Current / Adjustable Value:</span> <span class="text-slate-600 mono" id="insp-current"></span></div>
+            <div class="text-[11px]"><span class="font-semibold text-slate-700">Working Principle:</span> <span class="text-slate-600" id="insp-principle"></span></div>
+            <div class="text-[11px]"><span class="font-semibold text-slate-700">Practical Application:</span> <span class="text-slate-600" id="insp-app"></span></div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- Centre Column: 3D Workbench + Function Generator + DSO -->
+    <section class="flex-1 flex flex-col min-w-0 bg-[#eef3f9]">
+
+      <div class="camera-toolbar-strip flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-white border-b border-slate-200 text-xs">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="font-semibold text-slate-600 mr-1">Camera:</span>
+          <button type="button" onclick="setCameraPreset('overview')" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium cursor-pointer">Workbench</button>
+          <button type="button" onclick="setCameraPreset('board')" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium cursor-pointer">R-L-C Board</button>
+          <button type="button" onclick="setCameraPreset('dso')" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium cursor-pointer">DSO Close-Up</button>
+          <button type="button" onclick="setCameraPreset('sources')" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium cursor-pointer">Sources</button>
+          <button type="button" onclick="toggleWalkMode()" id="walk-mode-btn" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium cursor-pointer">Inspect Mode: Orbit</button>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] text-slate-500">
+          <span class="hidden sm:inline">Drag to orbit • Right-drag to pan • Scroll to zoom • Click parts</span>
+          <span class="mono font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded" id="live-regime-badge">
+            RL • τ = 0.377 ms
+          </span>
+        </div>
+      </div>
+
+      <!-- 3D Three.js Canvas Container -->
+      <div id="three-canvas-wrapper" class="relative w-full h-[320px] sm:h-[370px] xl:h-[395px] bg-gradient-to-b from-slate-200 to-slate-300 overflow-hidden border-b border-slate-200">
+        <canvas id="three-canvas" class="w-full h-full block"></canvas>
+        <div class="absolute bottom-2.5 left-3 bg-white/90 backdrop-blur border border-slate-200 rounded-lg px-2.5 py-1 text-[11px] text-slate-700 shadow-xs pointer-events-none">
+          <span class="font-semibold text-sky-700">Selected:</span> <span id="hud-selected-part">Carbon / Metal-Film Resistor (R)</span>
+        </div>
+        <div class="absolute bottom-2.5 right-3 bg-white/90 backdrop-blur border border-slate-200 rounded-lg px-2.5 py-1 text-[10px] mono text-slate-600 shadow-xs pointer-events-none" id="hud-topology-note">
+          RL: FG(+) → Sw → R → L → FG(-) | CH1: Vin | CH2: vR
+        </div>
+      </div>
+
+      <!-- Instrument Deck: Function Generator & DSO -->
+      <div class="instrument-deck-grid p-3 grid grid-cols-1 xl:grid-cols-12 gap-3">
+
+        <!-- Function Generator -->
+        <div class="fg-deck-col xl:col-span-5 bg-white rounded-xl border border-slate-200 p-3 shadow-xs space-y-2.5 text-xs">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-600"></span>
+              <span class="font-bold text-slate-800">Function Generator &amp; DC Source</span>
+            </div>
+            <button
+              id="fg-output-btn"
+              type="button"
+              onclick="toggleFgOutput()"
+              class="px-2.5 py-1 rounded-md font-semibold text-[11px] cursor-pointer bg-sky-600 hover:bg-sky-700 text-white"
+            >
+              Output: ON
+            </button>
+          </div>
+
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Waveform / Excitation Type</div>
+            <div class="grid grid-cols-4 gap-1">
+              <button id="wave-square" type="button" onclick="setWaveform('square')" class="wave-btn py-1.5 rounded-md font-semibold text-[11px] border border-sky-600 bg-sky-600 text-white cursor-pointer">Square</button>
+              <button id="wave-sine" type="button" onclick="setWaveform('sine')" class="wave-btn py-1.5 rounded-md font-semibold text-[11px] border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer">Sine AC</button>
+              <button id="wave-triangle" type="button" onclick="setWaveform('triangle')" class="wave-btn py-1.5 rounded-md font-semibold text-[11px] border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer">Triangle</button>
+              <button id="wave-dc" type="button" onclick="setWaveform('dc')" class="wave-btn py-1.5 rounded-md font-semibold text-[11px] border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer">DC Step</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <div class="flex justify-between text-[11px] mb-0.5">
+                <span class="text-slate-600">Amp ($V_p$)</span>
+                <span class="mono font-semibold text-slate-900"><span id="val-amp">5.0</span> V</span>
+              </div>
+              <input id="slider-amp" type="range" min="1.0" max="12.0" step="0.5" value="5.0" oninput="onParamChange()" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-0.5">
+                <span class="text-slate-600">Freq ($f$)</span>
+                <span class="mono font-semibold text-slate-900"><span id="val-freq">250</span> Hz</span>
+              </div>
+              <input id="slider-freq" type="range" min="20" max="2000" step="10" value="250" oninput="onParamChange()" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-0.5">
+                <span class="text-slate-600">DC Offset</span>
+                <span class="mono font-semibold text-slate-900"><span id="val-offset">0.0</span> V</span>
+              </div>
+              <input id="slider-offset" type="range" min="-3.0" max="3.0" step="0.5" value="0.0" oninput="onParamChange()" class="w-full" />
+            </div>
+          </div>
+
+          <div class="rounded-lg bg-slate-900 text-slate-100 p-2.5 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-sky-400 font-semibold">True-RMS DMM Readout</div>
+              <div class="text-[11px] text-slate-400">Live branch response</div>
+            </div>
+            <div class="flex gap-4 mono text-xs">
+              <div>
+                <span class="text-slate-400 text-[10px] block">V_CH2(RMS)</span>
+                <span class="text-amber-300 font-semibold" id="dmm-vrms">0.00 V</span>
+              </div>
+              <div>
+                <span class="text-slate-400 text-[10px] block">I_EST(RMS)</span>
+                <span class="text-emerald-300 font-semibold" id="dmm-irms">0.00 mA</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Digital Storage Oscilloscope -->
+        <div class="dso-deck-col xl:col-span-7 bg-white rounded-xl border border-slate-200 p-3 shadow-xs space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <span class="font-bold text-slate-800">Digital Storage Oscilloscope (2-Ch DSO)</span>
+              <span class="mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700" id="dso-mode-indicator">RUN</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
+              <select id="dso-ch2-source" onchange="onParamChange()" class="px-2 py-1 rounded-md border border-slate-300 bg-white text-slate-800 font-medium cursor-pointer">
+                <option value="response">CH2: Circuit Response (vC / vR)</option>
+                <option value="vR">CH2: Resistor Voltage vR(t)</option>
+                <option value="vL_vC">CH2: Reactive Node Voltage</option>
+              </select>
+              <button type="button" onclick="toggleDsoRun()" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer">Run/Stop</button>
+              <button type="button" onclick="triggerDsoSingle()" class="px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-600 text-white font-semibold cursor-pointer">Single</button>
+              <button type="button" onclick="dsoAutoset()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-900 text-white font-semibold cursor-pointer">Autoset</button>
+              <button id="dso-fullscreen-btn" type="button" onclick="setViewMode('dsofull')" class="px-2.5 py-1 rounded-md bg-sky-600 hover:bg-sky-700 text-white font-semibold cursor-pointer">Fullscreen</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-stretch flex-1">
+            <div id="dso-screen-box" class="md:col-span-8 relative rounded-xl overflow-hidden bg-[#07131f] border-2 border-slate-800 h-[230px]">
+              <canvas id="dso-canvas" class="w-full h-full block"></canvas>
+              <div class="absolute top-2 left-2.5 flex items-center gap-3 text-[10px] mono pointer-events-none">
+                <span class="text-sky-400 font-semibold">● CH1: Input (<span id="dso-vdiv-ch1-lbl">2.0V/div</span>)</span>
+                <span class="text-amber-300 font-semibold" id="dso-ch2-label">● CH2: vR (<span id="dso-vdiv-ch2-lbl">2.0V/div</span>)</span>
+                <span class="text-slate-300" id="dso-tdiv-lbl">500μs/div</span>
+              </div>
+            </div>
+
+            <div class="md:col-span-4 flex flex-col justify-between gap-2 bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+              <div class="space-y-2">
+                <div>
+                  <div class="flex justify-between text-[11px]">
+                    <span class="text-slate-600">Volts/Div</span>
+                    <span class="mono font-semibold" id="val-vdiv">2.0 V</span>
+                  </div>
+                  <input id="slider-vdiv" type="range" min="0.5" max="10" step="0.5" value="2.0" oninput="onDsoSettingChange()" class="w-full" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[11px]">
+                    <span class="text-slate-600">Time/Div</span>
+                    <span class="mono font-semibold" id="val-tdiv">500 μs</span>
+                  </div>
+                  <input id="slider-tdiv" type="range" min="50" max="5000" step="50" value="500" oninput="onDsoSettingChange()" class="w-full" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[11px]">
+                    <span class="text-slate-600">Trigger Level</span>
+                    <span class="mono font-semibold" id="val-trig">1.0 V</span>
+                  </div>
+                  <input id="slider-trig" type="range" min="-5" max="5" step="0.2" value="1.0" oninput="onDsoSettingChange()" class="w-full" />
+                </div>
+                <div class="flex items-center justify-between gap-1 text-[11px]">
+                  <label class="flex items-center gap-1 cursor-pointer">
+                    <input type="checkbox" id="dso-ac-coupling" onchange="onDsoSettingChange()" class="rounded text-sky-600" />
+                    <span>AC Couple</span>
+                  </label>
+                  <label class="flex items-center gap-1 cursor-pointer">
+                    <input type="checkbox" id="dso-cursors" onchange="onDsoSettingChange()" checked class="rounded text-sky-600" />
+                    <span>Cursors</span>
+                  </label>
+                </div>
+                <div id="cursor-time-box" class="text-[11px]">
+                  <div class="flex justify-between">
+                    <span class="text-slate-600">Cursor Δt</span>
+                    <span class="mono font-semibold text-sky-700" id="val-cursor-dt">0.38 ms</span>
+                  </div>
+                  <input id="slider-cursor-t" type="range" min="0" max="10" step="0.05" value="0.38" oninput="onDsoSettingChange()" class="w-full" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-slate-200 mono text-[10px]">
+                <div class="bg-white rounded p-1.5 border border-slate-200">
+                  <span class="text-slate-400 block">CH2 Vpp</span>
+                  <span class="font-bold text-slate-800" id="meas-vpp">0.00 V</span>
+                </div>
+                <div class="bg-white rounded p-1.5 border border-slate-200">
+                  <span class="text-slate-400 block">CH2 Vrms</span>
+                  <span class="font-bold text-slate-800" id="meas-vrms">0.00 V</span>
+                </div>
+                <div class="bg-white rounded p-1.5 border border-slate-200">
+                  <span class="text-slate-400 block">Freq (CH1)</span>
+                  <span class="font-bold text-slate-800" id="meas-freq">250 Hz</span>
+                </div>
+                <div class="bg-white rounded p-1.5 border border-slate-200">
+                  <span class="text-slate-400 block">Cursor Val</span>
+                  <span class="font-bold text-sky-700" id="meas-cursor-v">0.00 V</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Right Drawer: Live Math & Observations -->
+    <aside class="w-full lg:w-80 xl:w-92 bg-white border-t lg:border-t-0 lg:border-l border-slate-200 flex flex-col shrink-0 z-20">
+      <div class="grid grid-cols-2 border-b border-slate-200 bg-slate-50/80 text-xs font-semibold">
+        <button id="rtab-math" type="button" onclick="switchRightTab('math')" class="py-2.5 px-2 text-sky-700 border-b-2 border-sky-600 bg-white cursor-pointer">
+          Math &amp; Equations
+        </button>
+        <button id="rtab-obs" type="button" onclick="switchRightTab('obs')" class="py-2.5 px-2 text-slate-600 hover:text-slate-900 border-b-2 border-transparent cursor-pointer">
+          Observations
+        </button>
+      </div>
+
+      <div class="p-3.5 overflow-y-auto max-h-[460px] lg:max-h-[calc(100vh-110px)] space-y-3 text-xs">
+        <div id="rpanel-math" class="space-y-3">
+          <div class="rounded-xl bg-sky-50 border border-sky-200 p-3 space-y-1.5">
+            <div class="font-bold text-sky-900">Computed Circuit Parameters (SI)</div>
+            <div class="grid grid-cols-2 gap-1.5 mono text-[11px] pt-1">
+              <div class="bg-white rounded p-2 border border-sky-100">
+                <span class="text-slate-500 text-[10px] block">R_eq (Total)</span>
+                <span class="font-bold text-slate-900" id="calc-req">265.0 Ω</span>
+              </div>
+              <div class="bg-white rounded p-2 border border-sky-100">
+                <span class="text-slate-500 text-[10px] block">Time Constant (τ)</span>
+                <span class="font-bold text-sky-700" id="calc-tau">0.377 ms</span>
+              </div>
+              <div class="bg-white rounded p-2 border border-sky-100">
+                <span class="text-slate-500 text-[10px] block">ω₀ / ζ</span>
+                <span class="font-bold text-slate-900" id="calc-w0-zeta">4613 / 0.90</span>
+              </div>
+              <div class="bg-white rounded p-2 border border-sky-100">
+                <span class="text-slate-500 text-[10px] block">R_crit / ω_d</span>
+                <span class="font-bold text-slate-900" id="calc-rc-wd">922.5 Ω / —</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="math-steps-container" class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2.5 leading-relaxed"></div>
+        </div>
+
+        <div id="rpanel-obs" class="hidden space-y-3">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-2">
+            <div class="font-bold text-slate-800">Record Measured Value from DSO</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[10px] text-slate-600 block">Exp. τ or Overshoot (%)</label>
+                <input id="input-exp-val" type="number" step="0.01" placeholder="e.g. 0.38" class="w-full px-2 py-1 rounded border border-slate-300 bg-white mono text-xs" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-600 block">Rise/Decay or Settling</label>
+                <input id="input-extra-val" type="text" placeholder="e.g. 0.83 ms" class="w-full px-2 py-1 rounded border border-slate-300 bg-white text-xs" />
+              </div>
+            </div>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="recordObservationRow()" class="flex-1 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-semibold cursor-pointer">
+                + Add Row
+              </button>
+              <button type="button" onclick="exportObservationsCSV()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-semibold cursor-pointer">
+                Export CSV
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="font-bold text-slate-700 text-[11px] mb-1">Table A: First-Order R-L &amp; R-C Transients</div>
+            <div class="overflow-x-auto border border-slate-200 rounded-lg">
+              <table class="w-full text-[10px] text-left border-collapse">
+                <thead class="bg-slate-100 text-slate-700">
+                  <tr>
+                    <th class="p-1.5 border-b">Type</th>
+                    <th class="p-1.5 border-b">R / L or C</th>
+                    <th class="p-1.5 border-b">τ_th (ms)</th>
+                    <th class="p-1.5 border-b">τ_exp (ms)</th>
+                    <th class="p-1.5 border-b">% Err</th>
+                  </tr>
+                </thead>
+                <tbody id="obs-table-1st" class="divide-y divide-slate-100 mono"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <div class="font-bold text-slate-700 text-[11px] mb-1">Table B: Second-Order R-L-C Damping</div>
+            <div class="overflow-x-auto border border-slate-200 rounded-lg">
+              <table class="w-full text-[10px] text-left border-collapse">
+                <thead class="bg-slate-100 text-slate-700">
+                  <tr>
+                    <th class="p-1.5 border-b">Trial</th>
+                    <th class="p-1.5 border-b">R (Ω)</th>
+                    <th class="p-1.5 border-b">ζ</th>
+                    <th class="p-1.5 border-b">Regime</th>
+                    <th class="p-1.5 border-b">Overshoot</th>
+                  </tr>
+                </thead>
+                <tbody id="obs-table-2nd" class="divide-y divide-slate-100 mono"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- Theory Modal -->
+  <div id="theory-modal" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
+        <h2 class="font-bold text-base text-slate-900">Transient Analysis Theory &amp; B.Tech Study Notes</h2>
+        <button type="button" onclick="closeModal('theory-modal')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold cursor-pointer">Close</button>
+      </div>
+      <div id="theory-content-body" class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm leading-relaxed text-slate-700"></div>
+    </div>
+  </div>
+
+  <!-- Viva Modal -->
+  <div id="viva-modal" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
+        <div>
+          <h2 class="font-bold text-base text-slate-900">Interactive Viva-Voce &amp; Knowledge Assessment (20 Questions)</h2>
+          <p class="text-xs text-slate-500">Current Score: <span id="viva-modal-score" class="font-bold text-sky-700">0 / 20</span></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="resetVivaQuiz()" class="px-3 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold cursor-pointer">Reset Quiz</button>
+          <button type="button" onclick="closeModal('viva-modal')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold cursor-pointer">Close</button>
+        </div>
+      </div>
+      <div id="viva-questions-container" class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Report Modal -->
+  <div id="report-modal" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 no-print">
+        <h2 class="font-bold text-base text-slate-900">Complete Laboratory Report (Print / Export PDF)</h2>
+        <div class="flex gap-2">
+          <button type="button" onclick="window.print()" class="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold cursor-pointer">Print / Save PDF</button>
+          <button type="button" onclick="closeModal('report-modal')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold cursor-pointer">Close</button>
+        </div>
+      </div>
+      <div id="print-report-container" class="p-6 overflow-y-auto space-y-4 text-xs text-slate-800 leading-relaxed"></div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      viewMode: 'normal',
+      topology: 'RL',
+      energized: false,
+      R: 250,
+      L_mH: 100,
+      includeRL: true,
+      rL_ohm: 15.0,
+      C_uF: 0.47,
+      waveform: 'square',
+      amplitude: 5.0,
+      frequency: 250,
+      offset: 0.0,
+      fgOutput: true,
+      vDiv: 2.0,
+      tDiv_us: 500,
+      trigLevel: 1.0,
+      acCoupling: false,
+      showCursors: true,
+      cursorDeltaMs: 0.38,
+      dsoRunning: true,
+      dsoSingleCapture: false,
+      dsoCh2Mode: 'response',
+      simTime: 0.002,
+      animSpeed: 1.0,
+      showFieldViz: true,
+      walkMode: false,
+      guideStep: 1,
+      selectedPartKey: 'resistor',
+      wires: {
+        source: true,
+        loop: true,
+        ch1: true,
+        ch2: true,
+        gndSafe: true
+      },
+      obsFirstOrder: [
+        { type: 'R-L', comp: '250Ω / 100mH', tauTh: 0.377, tauExp: 0.380, riseDecay: '0.83 ms' },
+        { type: 'R-C', comp: '250Ω / 0.47μF', tauTh: 0.118, tauExp: 0.120, riseDecay: '0.26 ms' }
+      ],
+      obsSecondOrder: [
+        { trial: 1, R: 80, L: 100, C: 0.47, zeta: 0.19, w0: 4613, regime: 'Underdamped', overshoot: '54.2%' },
+        { trial: 2, R: 923, L: 100, C: 0.47, zeta: 1.00, w0: 4613, regime: 'Critically Damped', overshoot: '0.0%' },
+        { trial: 3, R: 1660, L: 100, C: 0.47, zeta: 1.80, w0: 4613, regime: 'Overdamped', overshoot: '0.0%' }
+      ]
+    };
+
+    const COMPONENT_INFO = {
+      resistor: {
+        name: 'Carbon / Metal-Film Resistor',
+        symbol: 'R',
+        appearance: 'Cylindrical body with color bands and terminal posts on trainer board',
+        rated: '10 Ω – 10 kΩ, 1–5 W (Illustrative)',
+        principle: 'Dissipates energy (v_R = iR) and sets first-order time constants and RLC damping.',
+        app: 'Current limiting, voltage sensing (v_R/R), timing, and RLC damping.'
+      },
+      inductor: {
+        name: 'Copper-Wound Inductor',
+        symbol: 'L',
+        appearance: 'Copper coil wound around a magnetic core with terminal posts',
+        rated: '10 mH – 500 mH, winding resistance r_L (Illustrative)',
+        principle: 'Stores magnetic energy (½Li²) and maintains current continuity i_L(0⁺) = i_L(0⁻).',
+        app: 'RL transients, filters, chokes, and inductive switching circuits.'
+      },
+      capacitor: {
+        name: 'Non-Polarized Film / Ceramic Capacitor',
+        symbol: 'C',
+        appearance: 'Blue non-polarized capacitor mounted on trainer board',
+        rated: '0.01 μF – 2.0 μF (Illustrative)',
+        principle: 'Stores electric energy (½Cv²) and maintains voltage continuity v_C(0⁺) = v_C(0⁻).',
+        app: 'RC timing, pulse shaping, snubbers, and RLC oscillations.'
+      },
+      switch: {
+        name: 'Circuit Switch',
+        symbol: 'S',
+        appearance: 'Bench contact switch controlling source energization',
+        rated: 'Low-contact-bounce bench switch (Illustrative)',
+        principle: 'Opens or closes the excitation branch to initiate transients.',
+        app: 'Controlled step/switching excitation.'
+      },
+      fg: {
+        name: 'Function Generator & DC Source',
+        symbol: 'FG / DC',
+        appearance: 'Signal instrument with real-time screen, amplitude/frequency controls, and red/black terminals',
+        rated: '0.1 Hz – 5 MHz, variable amplitude & offset (Illustrative)',
+        principle: 'Produces square, sine, triangle, or DC step excitation.',
+        app: 'Step and AC transient testing.'
+      },
+      dso: {
+        name: 'Digital Storage Oscilloscope',
+        symbol: 'DSO',
+        appearance: 'Dual-channel oscilloscope with live 3D & 2D screens, scales, trigger, cursors, and probes',
+        rated: '50–100 MHz, 1 GS/s, 1x/10x probes (Illustrative)',
+        principle: 'Digitizes and displays voltage waveforms and time intervals.',
+        app: 'Measuring time constants (τ), rise/decay times, and damping.'
+      }
+    };
+
+    function computeCircuitMetrics() {
+      const R = Math.max(1, state.R);
+      const L = Math.max(1e-6, state.L_mH * 1e-3);
+      const C = Math.max(1e-12, state.C_uF * 1e-6);
+      const rWind = (state.topology === 'RL' || state.topology === 'RLC') && state.includeRL ? state.rL_ohm : 0;
+      const Req_RL = R + rWind;
+      const tauL = L / Req_RL;
+      const tauC = R * C;
+
+      const alpha = Req_RL / (2 * L);
+      const w0 = 1 / Math.sqrt(L * C);
+      const zeta = alpha / w0;
+      const rCrit = 2 * Math.sqrt(L / C);
+      const wd = zeta < 1 ? w0 * Math.sqrt(1 - zeta * zeta) : 0;
+
+      let regime = 'Critically Damped';
+      let overshootPct = 0;
+      if (zeta < 0.99) {
+        regime = 'Underdamped';
+        overshootPct = Math.exp((-Math.PI * zeta) / Math.sqrt(Math.max(1e-6, 1 - zeta * zeta))) * 100;
+      } else if (zeta > 1.01) {
+        regime = 'Overdamped';
+        overshootPct = 0;
+      }
+
+      return { R, L, C, rWind, Req_RL, tauL, tauC, alpha, w0, zeta, rCrit, wd, regime, overshootPct, includeRL: state.includeRL };
+    }
+
+    function sourceVoltageAt(t) {
+      if (!state.energized || !state.fgOutput || !state.wires.source || !state.wires.loop) {
+        return 0;
+      }
+      const amp = state.amplitude;
+      const off = state.offset;
+      const f = Math.max(1, state.frequency);
+      const T = 1 / f;
+
+      if (state.waveform === 'dc') return off + amp;
+      if (state.waveform === 'sine') return off + amp * Math.sin(2 * Math.PI * f * t);
+      if (state.waveform === 'triangle') {
+        const phase = (((t % T) + T) % T) / T;
+        return off + amp * (phase < 0.5 ? -1 + 4 * phase : 3 - 4 * phase);
+      }
+      const phase = (((t % T) + T) % T) / T;
+      return off + (phase < 0.5 ? amp : 0);
+    }
+
+    function simulateWaveformSeries(tStart, tEnd, steps = 360) {
+      const m = computeCircuitMetrics();
+      const vin = new Array(steps);
+      const ch2 = new Array(steps);
+      const dt = (tEnd - tStart) / Math.max(1, steps - 1);
+
+      let iL = 0;
+      let vC = 0;
+      const warmupSteps = 80;
+      const tWarmStart = tStart - Math.max(5 * Math.max(m.tauL, m.tauC), (1 / Math.max(20, state.frequency)) * 2);
+      const hWarm = (tStart - tWarmStart) / warmupSteps;
+
+      const stepDynamics = (tCur, iCur, vCur, h) => {
+        const u0 = sourceVoltageAt(tCur);
+        const uMid = sourceVoltageAt(tCur + 0.5 * h);
+        const uEnd = sourceVoltageAt(tCur + h);
+
+        if (state.topology === 'RL') {
+          const dIdx = (u, curI) => (u - m.Req_RL * curI) / m.L;
+          const k1 = dIdx(u0, iCur);
+          const k2 = dIdx(uMid, iCur + 0.5 * h * k1);
+          const k3 = dIdx(uMid, iCur + 0.5 * h * k2);
+          const k4 = dIdx(uEnd, iCur + h * k3);
+          return { iNext: iCur + (h / 6) * (k1 + 2 * k2 + 2 * k3 + k4), vNext: 0 };
+        }
+        if (state.topology === 'RC') {
+          const dVdt = (u, curV) => (u - curV) / Math.max(1e-12, m.R * m.C);
+          const k1 = dVdt(u0, vCur);
+          const k2 = dVdt(uMid, vCur + 0.5 * h * k1);
+          const k3 = dVdt(uMid, vCur + 0.5 * h * k2);
+          const k4 = dVdt(uEnd, vCur + h * k3);
+          const vNext = vCur + (h / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
+          return { iNext: (uEnd - vNext) / Math.max(1, m.R), vNext };
+        }
+        const deriv = (u, curI, curV) => ({
+          di: (u - m.Req_RL * curI - curV) / m.L,
+          dv: curI / m.C
+        });
+        const a1 = deriv(u0, iCur, vCur);
+        const a2 = deriv(uMid, iCur + 0.5 * h * a1.di, vCur + 0.5 * h * a1.dv);
+        const a3 = deriv(uMid, iCur + 0.5 * h * a2.di, vCur + 0.5 * h * a2.dv);
+        const a4 = deriv(uEnd, iCur + h * a3.di, vCur + h * a3.dv);
+        return {
+          iNext: iCur + (h / 6) * (a1.di + 2 * a2.di + 2 * a3.di + a4.di),
+          vNext: vCur + (h / 6) * (a1.dv + 2 * a2.dv + 2 * a3.dv + a4.dv)
+        };
+      };
+
+      let tW = tWarmStart;
+      for (let w = 0; w < warmupSteps; w++) {
+        const res = stepDynamics(tW, iL, vC, hWarm);
+        iL = res.iNext;
+        vC = res.vNext;
+        tW += hWarm;
+      }
+
+      for (let k = 0; k < steps; k++) {
+        const t = tStart + k * dt;
+        const u = sourceVoltageAt(t);
+        vin[k] = u;
+        const vR = iL * state.R;
+        const vL = u - vR - vC;
+
+        if (state.dsoCh2Mode === 'vR') ch2[k] = vR;
+        else if (state.dsoCh2Mode === 'vL_vC') ch2[k] = state.topology === 'RL' ? vL : vC;
+        else ch2[k] = state.topology === 'RL' ? vR : vC;
+
+        const next = stepDynamics(t, iL, vC, dt);
+        iL = next.iNext;
+        vC = next.vNext;
+      }
+
+      return { vin, ch2 };
+    }
+
+    // Three.js 3D Scene
+    let scene, camera, renderer, controls;
+    let pickables = [];
+    let wireMeshes = {};
+    let probeAssemblies = {};
+    let currentArrows = [];
+    let bFieldRings = [];
+    let eFieldPlates = null;
+    let inductorGroup, capacitorGroup, resistorGroup, switchArmMesh, jumperBarMesh;
+    let fgScreenCtx = null, fgScreenTex = null;
+    let dso3dScreenCtx = null, dso3dScreenTex = null;
+
+    const ANCHORS = {
+      fgRed: [-4.15, 0.72, 0.25],
+      fgBlk: [-4.15, 0.72, 0.75],
+      swIn: [-2.25, 0.34, 0.0],
+      swOut: [-1.55, 0.34, 0.0],
+      rLeft: [-1.15, 0.44, 0.0],
+      rRight: [0.15, 0.44, 0.0],
+      lLeft: [0.65, 0.50, 0.0],
+      lRight: [1.95, 0.50, 0.0],
+      cTop: [2.55, 0.92, 0.65],
+      cBot: [2.55, 0.28, 0.65],
+      retMidA: [1.35, 0.24, -1.15],
+      retMidB: [-1.55, 0.24, -1.15],
+      dsoCh1Port: [4.15, 0.72, 0.45],
+      dsoCh2Port: [4.15, 0.72, 0.95],
+      dsoGndPort: [4.15, 0.72, 1.45]
+    };
+
+    function initThreeLab() {
+      const container = document.getElementById('three-canvas-wrapper');
+      const canvas = document.getElementById('three-canvas');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color('#dce6f2');
+
+      const w = container.clientWidth || 800;
+      const h = container.clientHeight || 380;
+
+      camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+      camera.position.set(0.2, 6.6, 10.8);
+
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.target.set(0.1, 0.75, 0.0);
+      controls.maxPolarAngle = Math.PI * 0.48;
+      controls.minDistance = 3.0;
+      controls.maxDistance = 22;
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+      const keyLight = new THREE.DirectionalLight(0xfffcf5, 1.05);
+      keyLight.position.set(6, 12, 8);
+      keyLight.castShadow = true;
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.45);
+      fillLight.position.set(-7, 5, -5);
+      scene.add(fillLight);
+
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(40, 40),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -2.2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const benchTop = new THREE.Mesh(
+        new THREE.BoxGeometry(15.2, 0.44, 6.8),
+        new THREE.MeshStandardMaterial({ color: 0x8b6f56, roughness: 0.55, metalness: 0.08 })
+      );
+      benchTop.position.set(0, -0.22, 0);
+      benchTop.receiveShadow = true;
+      benchTop.castShadow = true;
+      scene.add(benchTop);
+
+      const legGeo = new THREE.BoxGeometry(0.24, 2.0, 0.24);
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.35 });
+      [[-7.0, -1.2, -3.0], [7.0, -1.2, -3.0], [-7.0, -1.2, 3.0], [7.0, -1.2, 3.0]].forEach(([x, y, z]) => {
+        const leg = new THREE.Mesh(legGeo, legMat);
+        leg.position.set(x, y, z);
+        scene.add(leg);
+      });
+
+      buildLeftSources();
+      buildCentreTrainerBoard();
+      buildRightDSO();
+      rebuildDynamicWires();
+      buildFieldVisualizations();
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let downPos = { x: 0, y: 0 };
+
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        downPos = { x: e.clientX, y: e.clientY };
+      });
+      renderer.domElement.addEventListener('pointerup', (e) => {
+        if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(pickables, true);
+        if (hits.length > 0) {
+          let obj = hits[0].object;
+          while (obj && !obj.userData.partKey) obj = obj.parent;
+          if (obj && obj.userData.partKey) selectComponent(obj.userData.partKey);
+        }
+      });
+
+      window.addEventListener('resize', resizeViewportElements);
+      animateThree();
+    }
+
+    function resizeViewportElements() {
+      if (state.viewMode === 'clean3d') {
+        const c = document.getElementById('three-canvas-wrapper');
+        if (c && renderer && camera) {
+          const nw = window.innerWidth;
+          const nh = window.innerHeight;
+          camera.aspect = nw / nh;
+          camera.updateProjectionMatrix();
+          renderer.setSize(nw, nh);
+        }
+      } else if (state.viewMode === 'normal') {
+        const c = document.getElementById('three-canvas-wrapper');
+        if (c && renderer && camera) {
+          const nw = c.clientWidth || window.innerWidth;
+          const nh = c.clientHeight || 380;
+          camera.aspect = nw / nh;
+          camera.updateProjectionMatrix();
+          renderer.setSize(nw, nh);
+        }
+      }
+      drawDsoScreen(computeCircuitMetrics());
+    }
+
+    function addTerminalPost(parent, x, y, z, colorHex) {
+      const collar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.09, 0.08, 16),
+        new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.75, roughness: 0.25 })
+      );
+      collar.position.set(x, y - 0.04, z);
+      parent.add(collar);
+
+      const cap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.065, 0.065, 0.14, 16),
+        new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35 })
+      );
+      cap.position.set(x, y + 0.04, z);
+      parent.add(cap);
+    }
+
+    function buildLeftSources() {
+      const fgGroup = new THREE.Group();
+      fgGroup.position.set(-5.25, 0.85, 0.25);
+      fgGroup.userData = { partKey: 'fg' };
+
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(2.3, 1.65, 2.0),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.35, roughness: 0.4 })
+      );
+      body.castShadow = true;
+      body.receiveShadow = true;
+      fgGroup.add(body);
+
+      const front = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 1.5, 1.88),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.4, roughness: 0.35 })
+      );
+      front.position.set(1.16, 0, 0);
+      fgGroup.add(front);
+
+      const fgCanvas = document.createElement('canvas');
+      fgCanvas.width = 256;
+      fgCanvas.height = 128;
+      fgScreenCtx = fgCanvas.getContext('2d');
+      fgScreenTex = new THREE.CanvasTexture(fgCanvas);
+      const fgScreenMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.02, 0.54),
+        new THREE.MeshBasicMaterial({ map: fgScreenTex })
+      );
+      fgScreenMesh.rotation.y = Math.PI / 2;
+      fgScreenMesh.position.set(1.205, 0.28, -0.25);
+      fgGroup.add(fgScreenMesh);
+
+      const redPost = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.2, 16), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+      redPost.rotation.z = Math.PI / 2;
+      redPost.position.set(1.15, -0.13, 0.0);
+      fgGroup.add(redPost);
+
+      const blkPost = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.2, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      blkPost.rotation.z = Math.PI / 2;
+      blkPost.position.set(1.15, -0.13, 0.5);
+      fgGroup.add(blkPost);
+
+      scene.add(fgGroup);
+      pickables.push(fgGroup);
+    }
+
+    function buildCentreTrainerBoard() {
+      const boardBase = new THREE.Mesh(
+        new THREE.BoxGeometry(5.5, 0.22, 3.3),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45, metalness: 0.1 })
+      );
+      boardBase.position.set(0.35, 0.11, -0.1);
+      boardBase.castShadow = true;
+      boardBase.receiveShadow = true;
+      scene.add(boardBase);
+
+      const swGroup = new THREE.Group();
+      swGroup.position.set(-1.9, 0.22, 0.0);
+      swGroup.userData = { partKey: 'switch' };
+      const swBase = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.16, 0.65), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+      swBase.position.y = 0.08;
+      swGroup.add(swBase);
+
+      addTerminalPost(swGroup, -0.35, 0.16, 0, 0xdc2626);
+      addTerminalPost(swGroup, 0.35, 0.16, 0, 0xdc2626);
+
+      switchArmMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.48, 12), new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.4 }));
+      switchArmMesh.position.set(0, 0.34, 0);
+      switchArmMesh.rotation.z = 0.42;
+      swGroup.add(switchArmMesh);
+      scene.add(swGroup);
+      pickables.push(swGroup);
+
+      resistorGroup = new THREE.Group();
+      resistorGroup.position.set(-0.5, 0.22, 0.0);
+      resistorGroup.userData = { partKey: 'resistor' };
+      addTerminalPost(resistorGroup, -0.65, 0.16, 0, 0x64748b);
+      addTerminalPost(resistorGroup, 0.65, 0.16, 0, 0x64748b);
+
+      const rBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.2, 0.2, 1.05, 24),
+        new THREE.MeshStandardMaterial({ color: 0xd6b485, roughness: 0.45 })
+      );
+      rBody.rotation.z = Math.PI / 2;
+      rBody.position.y = 0.22;
+      rBody.castShadow = true;
+      resistorGroup.add(rBody);
+
+      [0x92400e, 0x16a34a, 0xd97706, 0xeab308].forEach((col, idx) => {
+        const band = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.208, 0.208, 0.09, 24),
+          new THREE.MeshStandardMaterial({ color: col, roughness: 0.3 })
+        );
+        band.rotation.z = Math.PI / 2;
+        band.position.set(-0.3 + idx * 0.2, 0.22, 0);
+        resistorGroup.add(band);
+      });
+      scene.add(resistorGroup);
+      pickables.push(resistorGroup);
+
+      inductorGroup = new THREE.Group();
+      inductorGroup.position.set(1.3, 0.22, 0.0);
+      inductorGroup.userData = { partKey: 'inductor' };
+      addTerminalPost(inductorGroup, -0.65, 0.16, 0, 0xd97706);
+      addTerminalPost(inductorGroup, 0.65, 0.16, 0, 0xd97706);
+
+      const core = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.21, 0.21, 1.1, 20),
+        new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.65, roughness: 0.35 })
+      );
+      core.rotation.z = Math.PI / 2;
+      core.position.y = 0.28;
+      inductorGroup.add(core);
+
+      const copperMat = new THREE.MeshStandardMaterial({ color: 0xb87333, metalness: 0.85, roughness: 0.25 });
+      for (let i = -4; i <= 4; i++) {
+        const coil = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.045, 12, 24), copperMat);
+        coil.rotation.y = Math.PI / 2;
+        coil.position.set(i * 0.11, 0.28, 0);
+        coil.castShadow = true;
+        inductorGroup.add(coil);
+      }
+      scene.add(inductorGroup);
+      pickables.push(inductorGroup);
+
+      capacitorGroup = new THREE.Group();
+      capacitorGroup.position.set(2.55, 0.22, 0.65);
+      capacitorGroup.userData = { partKey: 'capacitor' };
+      addTerminalPost(capacitorGroup, 0, 0.06, 0, 0x2563eb);
+
+      const capBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.58, 0.62, 0.38),
+        new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.35, metalness: 0.15 })
+      );
+      capBody.position.y = 0.42;
+      capBody.castShadow = true;
+      capacitorGroup.add(capBody);
+      scene.add(capacitorGroup);
+      pickables.push(capacitorGroup);
+
+      jumperBarMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(1.3, 0.05, 0.05),
+        new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.6, roughness: 0.3 })
+      );
+      jumperBarMesh.position.set(1.3, 0.38, 0.0);
+      jumperBarMesh.visible = false;
+      scene.add(jumperBarMesh);
+    }
+
+    function buildRightDSO() {
+      const dsoGroup = new THREE.Group();
+      dsoGroup.position.set(5.25, 1.05, 0.45);
+      dsoGroup.userData = { partKey: 'dso' };
+
+      const shell = new THREE.Mesh(
+        new THREE.BoxGeometry(2.35, 1.9, 2.1),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4, metalness: 0.25 })
+      );
+      shell.castShadow = true;
+      shell.receiveShadow = true;
+      dsoGroup.add(shell);
+
+      const bezel = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 1.5, 1.75),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35 })
+      );
+      bezel.position.set(-1.18, 0.12, -0.1);
+      dsoGroup.add(bezel);
+
+      const dso3dCanvas = document.createElement('canvas');
+      dso3dCanvas.width = 320;
+      dso3dCanvas.height = 220;
+      dso3dScreenCtx = dso3dCanvas.getContext('2d');
+      dso3dScreenTex = new THREE.CanvasTexture(dso3dCanvas);
+      const crtScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.35, 1.05),
+        new THREE.MeshBasicMaterial({ map: dso3dScreenTex })
+      );
+      crtScreen.rotation.y = -Math.PI / 2;
+      crtScreen.position.set(-1.225, 0.14, -0.18);
+      dsoGroup.add(crtScreen);
+
+      const portColors = [0x0284c7, 0xd97706, 0x0f172a];
+      [0.0, 0.5, 1.0].forEach((zOff, idx) => {
+        const bnc = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.065, 0.065, 0.18, 14),
+          new THREE.MeshStandardMaterial({ color: portColors[idx], metalness: 0.5, roughness: 0.3 })
+        );
+        bnc.rotation.z = Math.PI / 2;
+        bnc.position.set(-1.15, -0.33, zOff);
+        dsoGroup.add(bnc);
+      });
+
+      scene.add(dsoGroup);
+      pickables.push(dsoGroup);
+    }
+
+    function createCurveWire(points, colorHex, radius = 0.032) {
+      const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+      const geo = new THREE.TubeGeometry(curve, 36, radius, 10, false);
+      const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.1 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      scene.add(mesh);
+      return { mesh, curve };
+    }
+
+    function createProbeTip(pos, colorHex) {
+      const grp = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.045, 0.24, 12),
+        new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35 })
+      );
+      body.position.set(pos[0], pos[1] + 0.14, pos[2]);
+      grp.add(body);
+
+      const needle = new THREE.Mesh(
+        new THREE.ConeGeometry(0.02, 0.12, 10),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.2 })
+      );
+      needle.rotation.x = Math.PI;
+      needle.position.set(pos[0], pos[1] + 0.02, pos[2]);
+      grp.add(needle);
+
+      scene.add(grp);
+      return grp;
+    }
+
+    function rebuildDynamicWires() {
+      Object.values(wireMeshes).forEach(w => {
+        if (w && w.mesh) scene.remove(w.mesh);
+      });
+      wireMeshes = {};
+
+      Object.values(probeAssemblies).forEach(p => {
+        if (p) scene.remove(p);
+      });
+      probeAssemblies = {};
+
+      const hasL = (state.topology === 'RL' || state.topology === 'RLC');
+      const hasC = (state.topology === 'RC' || state.topology === 'RLC');
+      inductorGroup.visible = hasL;
+      capacitorGroup.visible = hasC;
+      jumperBarMesh.visible = (state.topology === 'RC');
+
+      const noteEl = document.getElementById('hud-topology-note');
+      const ch2LblEl = document.getElementById('dso-ch2-label');
+      const ch2Name = state.dsoCh2Mode === 'vR' ? 'vR' : (state.dsoCh2Mode === 'vL_vC' ? (state.topology === 'RL' ? 'vL' : 'vC') : (state.topology === 'RL' ? 'vR' : 'vC'));
+
+      if (state.topology === 'RL') {
+        if (noteEl) noteEl.textContent = 'RL: FG(+) → Sw → R → L → FG(-) | CH1: Vin | CH2: vR';
+      } else if (state.topology === 'RC') {
+        if (noteEl) noteEl.textContent = 'RC: FG(+) → Sw → R → C → FG(-) | CH1: Vin | CH2: vC';
+      } else {
+        if (noteEl) noteEl.textContent = 'RLC: FG(+) → Sw → R → L → C → FG(-) | CH1: Vin | CH2: vC/vR';
+      }
+      if (ch2LblEl) {
+        ch2LblEl.innerHTML = `● CH2: ${ch2Name} (<span id="dso-vdiv-ch2-lbl">${state.vDiv.toFixed(1)}V/div</span>)`;
+      }
+
+      if (state.wires.source) {
+        wireMeshes.srcToSw = createCurveWire([ANCHORS.fgRed, [-3.2, 0.55, 0.15], ANCHORS.swIn], 0xdc2626);
+        wireMeshes.swToR = createCurveWire([ANCHORS.swOut, [-1.35, 0.42, 0.0], ANCHORS.rLeft], 0xdc2626);
+      }
+
+      if (state.wires.loop) {
+        if (state.topology === 'RL') {
+          wireMeshes.rToL = createCurveWire([ANCHORS.rRight, [0.4, 0.47, 0.0], ANCHORS.lLeft], 0xeab308);
+          wireMeshes.returnPath = createCurveWire([ANCHORS.lRight, [1.95, 0.24, -1.15], ANCHORS.retMidA, ANCHORS.retMidB, [-3.2, 0.45, -0.8], ANCHORS.fgBlk], 0x1e293b);
+        } else if (state.topology === 'RC') {
+          wireMeshes.rToC = createCurveWire([ANCHORS.rRight, [1.35, 0.34, 0.45], [2.2, 0.42, 0.65], ANCHORS.cTop], 0x2563eb);
+          wireMeshes.returnPath = createCurveWire([ANCHORS.cBot, [2.55, 0.24, -1.15], ANCHORS.retMidA, ANCHORS.retMidB, [-3.2, 0.45, -0.8], ANCHORS.fgBlk], 0x1e293b);
+        } else {
+          wireMeshes.rToL = createCurveWire([ANCHORS.rRight, [0.4, 0.47, 0.0], ANCHORS.lLeft], 0xeab308);
+          wireMeshes.lToC = createCurveWire([ANCHORS.lRight, [2.25, 0.45, 0.35], ANCHORS.cTop], 0x2563eb);
+          wireMeshes.returnPath = createCurveWire([ANCHORS.cBot, [2.55, 0.24, -1.15], ANCHORS.retMidA, ANCHORS.retMidB, [-3.2, 0.45, -0.8], ANCHORS.fgBlk], 0x1e293b);
+        }
+      }
+
+      if (state.wires.ch1) {
+        const ch1Tip = [-1.35, 0.44, 0.0];
+        probeAssemblies.ch1 = createProbeTip(ch1Tip, 0x0284c7);
+        wireMeshes.ch1 = createCurveWire([ANCHORS.dsoCh1Port, [2.4, 0.95, 1.35], [-0.2, 0.9, 0.85], [ch1Tip[0], ch1Tip[1] + 0.25, ch1Tip[2]]], 0x0284c7, 0.025);
+      }
+
+      if (state.wires.ch2) {
+        const ch2Tip = state.topology === 'RL' ? [0.38, 0.46, 0.0] : [2.55, 0.88, 0.65];
+        probeAssemblies.ch2 = createProbeTip(ch2Tip, 0xd97706);
+        wireMeshes.ch2 = createCurveWire([ANCHORS.dsoCh2Port, [3.3, 1.15, 1.55], [2.85, 1.15, 1.05], [ch2Tip[0], ch2Tip[1] + 0.25, ch2Tip[2]]], 0xd97706, 0.025);
+      }
+
+      if (state.wires.gndSafe) {
+        const gndTip = [-1.2, 0.26, -1.15];
+        probeAssemblies.gnd = createProbeTip(gndTip, 0x0f172a);
+        wireMeshes.gnd = createCurveWire([ANCHORS.dsoGndPort, [3.2, 0.55, -1.45], [0.8, 0.35, -1.45], [gndTip[0], gndTip[1] + 0.2, gndTip[2]]], 0x0f172a, 0.022);
+      }
+    }
+
+    function buildFieldVisualizations() {
+      bFieldRings.forEach(r => scene.remove(r));
+      bFieldRings = [];
+      for (let i = 0; i < 3; i++) {
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.42 + i * 0.13, 0.015, 10, 28),
+          new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.55 })
+        );
+        ring.position.set(1.3, 0.5, 0);
+        ring.rotation.y = Math.PI / 2;
+        scene.add(ring);
+        bFieldRings.push(ring);
+      }
+
+      eFieldPlates = new THREE.Mesh(
+        new THREE.BoxGeometry(0.72, 0.78, 0.52),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.22 })
+      );
+      eFieldPlates.position.set(2.55, 0.64, 0.65);
+      scene.add(eFieldPlates);
+
+      currentArrows.forEach(a => scene.remove(a));
+      currentArrows = [];
+      const arrowMat = new THREE.MeshBasicMaterial({ color: 0x16a34a });
+      for (let i = 0; i < 4; i++) {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.2, 12), arrowMat);
+        cone.rotation.z = -Math.PI / 2;
+        cone.position.set(-1.1 + i * 0.95, 0.85, 0);
+        scene.add(cone);
+        currentArrows.push(cone);
+      }
+    }
+
+    function animateThree() {
+      requestAnimationFrame(animateThree);
+      const dt = 0.016 * state.animSpeed;
+
+      if (state.dsoRunning || state.dsoSingleCapture) {
+        state.simTime += dt;
+        if (state.dsoSingleCapture) {
+          state.dsoSingleCapture = false;
+          state.dsoRunning = false;
+          document.getElementById('dso-mode-indicator').textContent = 'SINGLE';
+        }
+      }
+
+      if (switchArmMesh) {
+        switchArmMesh.rotation.z = state.energized ? -0.35 : 0.42;
+      }
+
+      const m = computeCircuitMetrics();
+      const vNow = sourceVoltageAt(state.simTime);
+      const hasL = state.topology === 'RL' || state.topology === 'RLC';
+      const hasC = state.topology === 'RC' || state.topology === 'RLC';
+      const showViz = state.showFieldViz && state.energized;
+
+      bFieldRings.forEach((ring, idx) => {
+        ring.visible = showViz && hasL;
+        if (ring.visible) {
+          const pulse = 0.85 + 0.25 * Math.sin(state.simTime * 18 + idx);
+          ring.scale.set(pulse, pulse, 1);
+          ring.material.opacity = Math.min(0.85, 0.15 + Math.abs(vNow) / 10);
+        }
+      });
+
+      if (eFieldPlates) {
+        eFieldPlates.visible = showViz && hasC;
+        if (eFieldPlates.visible) {
+          eFieldPlates.material.opacity = Math.min(0.55, 0.08 + Math.abs(vNow) / 14);
+        }
+      }
+
+      currentArrows.forEach((cone, idx) => {
+        cone.visible = showViz && state.wires.loop;
+        if (cone.visible) {
+          const travel = ((state.simTime * 1.4 + idx * 0.25) % 1);
+          cone.position.x = -1.15 + travel * 3.1;
+          cone.position.z = state.topology === 'RC' ? travel * 0.65 : 0;
+          cone.rotation.z = vNow >= 0 ? -Math.PI / 2 : Math.PI / 2;
+        }
+      });
+
+      controls.update();
+      renderer.render(scene, camera);
+
+      const liveSim = simulateWaveformSeries(state.simTime - (state.tDiv_us * 1e-6) * 10, state.simTime, 120);
+      update3DFgDisplay(vNow);
+      update3DDsoDisplay(liveSim);
+      drawDsoScreen(m);
+    }
+
+    function update3DFgDisplay(vNow) {
+      if (!fgScreenCtx || !fgScreenTex) return;
+      const ctx = fgScreenCtx;
+      const w = ctx.canvas.width;
+      const h = ctx.canvas.height;
+      ctx.fillStyle = '#07131f';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.font = 'bold 18px monospace';
+      ctx.fillStyle = '#e0f2fe';
+      const activeOut = state.energized && state.fgOutput;
+      ctx.fillText(`${state.waveform.toUpperCase()} ${activeOut ? 'ON' : 'OFF'}`, 14, 28);
+      ctx.font = '15px monospace';
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fillText(`${state.amplitude.toFixed(1)}Vp  ${state.frequency}Hz  v:${vNow.toFixed(1)}V`, 14, 52);
+
+      ctx.beginPath();
+      for (let x = 14; x < w - 14; x++) {
+        const p = (x - 14) / (w - 28);
+        let yNorm = 0;
+        if (activeOut) {
+          if (state.waveform === 'sine') yNorm = Math.sin(p * Math.PI * 4);
+          else if (state.waveform === 'square') yNorm = p % 0.5 < 0.25 ? 0.85 : -0.85;
+          else if (state.waveform === 'triangle') {
+            const m = p % 0.5;
+            yNorm = m < 0.25 ? -0.8 + m * 6.4 : 0.8 - (m - 0.25) * 6.4;
+          } else yNorm = 0.7;
+        }
+        const y = 92 - yNorm * 24;
+        if (x === 14) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      fgScreenTex.needsUpdate = true;
+    }
+
+    function update3DDsoDisplay(sim) {
+      if (!dso3dScreenCtx || !dso3dScreenTex) return;
+      const ctx = dso3dScreenCtx;
+      const w = ctx.canvas.width;
+      const h = ctx.canvas.height;
+      ctx.fillStyle = '#07131f';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 8; i++) {
+        const y = (i / 8) * h;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+      for (let i = 1; i < 10; i++) {
+        const x = (i / 10) * w;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+
+      const scaleY = (h / 8) / Math.max(state.vDiv, 0.1);
+      if (state.wires.ch1 && state.wires.gndSafe && sim.vin.length > 1) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        sim.vin.forEach((v, idx) => {
+          const x = (idx / (sim.vin.length - 1)) * w;
+          const y = h / 2 - v * scaleY;
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+
+      if (state.wires.ch2 && state.wires.gndSafe && sim.ch2.length > 1) {
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        sim.ch2.forEach((v, idx) => {
+          const x = (idx / (sim.ch2.length - 1)) * w;
+          const y = h / 2 - v * scaleY;
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 13px monospace';
+      ctx.fillText(`${state.topology} | ${state.dsoRunning ? 'RUN' : 'STOP'} | ${state.tDiv_us}us/d`, 10, 18);
+      dso3dScreenTex.needsUpdate = true;
+    }
+
+    function drawDsoScreen(m) {
+      const canvas = document.getElementById('dso-canvas');
+      if (!canvas) return;
+      const parent = canvas.parentElement;
+      const w = parent.clientWidth || 440;
+      const h = parent.clientHeight || 230;
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#07131f';
+      ctx.fillRect(0, 0, w, h);
+
+      const cols = 10;
+      const rows = 8;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.lineWidth = 1;
+      for (let c = 0; c <= cols; c++) {
+        const x = (c / cols) * w;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let r = 0; r <= rows; r++) {
+        const y = (r / rows) * h;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.beginPath();
+      ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
+      ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
+      ctx.stroke();
+
+      const totalWindowSec = (state.tDiv_us * 1e-6) * cols;
+      const tEnd = state.simTime;
+      const tStart = tEnd - totalWindowSec;
+      const sim = simulateWaveformSeries(tStart, tEnd, 360);
+
+      const meanVin = state.acCoupling ? sim.vin.reduce((a, b) => a + b, 0) / sim.vin.length : 0;
+      const meanCh2 = state.acCoupling ? sim.ch2.reduce((a, b) => a + b, 0) / sim.ch2.length : 0;
+      const pxPerVolt = (h / rows) / Math.max(state.vDiv, 0.1);
+
+      if (state.wires.ch1 && state.wires.gndSafe) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < sim.vin.length; i++) {
+          const x = (i / (sim.vin.length - 1)) * w;
+          const y = h / 2 - (sim.vin[i] - meanVin) * pxPerVolt;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      if (state.wires.ch2 && state.wires.gndSafe) {
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        let minV = Infinity, maxV = -Infinity, sumSq = 0;
+        for (let i = 0; i < sim.ch2.length; i++) {
+          const val = sim.ch2[i] - meanCh2;
+          if (val < minV) minV = val;
+          if (val > maxV) maxV = val;
+          sumSq += val * val;
+          const x = (i / (sim.ch2.length - 1)) * w;
+          const y = h / 2 - val * pxPerVolt;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        const vpp = Number.isFinite(maxV - minV) ? (maxV - minV) : 0;
+        const vrms = Math.sqrt(sumSq / sim.ch2.length);
+        const irms_mA = (vrms / Math.max(state.R, 1)) * 1000;
+
+        document.getElementById('meas-vpp').textContent = `${vpp.toFixed(2)} V`;
+        document.getElementById('meas-vrms').textContent = `${vrms.toFixed(2)} V`;
+        document.getElementById('meas-freq').textContent = state.waveform === 'dc' ? 'DC' : `${state.frequency} Hz`;
+        document.getElementById('dmm-vrms').textContent = `${vrms.toFixed(2)} V`;
+        document.getElementById('dmm-irms').textContent = `${irms_mA.toFixed(2)} mA`;
+
+        if (state.showCursors) {
+          const dtCursorSec = state.cursorDeltaMs * 1e-3;
+          const frac = Math.min(0.95, Math.max(0.05, dtCursorSec / Math.max(totalWindowSec, 1e-9)));
+          const cx = frac * w;
+          const idx = Math.min(sim.ch2.length - 1, Math.floor(frac * (sim.ch2.length - 1)));
+          const cVal = sim.ch2[idx] - meanCh2;
+          const cy = h / 2 - cVal * pxPerVolt;
+
+          ctx.strokeStyle = 'rgba(244, 114, 182, 0.8)';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#f472b6';
+          ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+
+          document.getElementById('meas-cursor-v').textContent = `${cVal.toFixed(2)} V`;
+        }
+      } else {
+        document.getElementById('meas-vpp').textContent = '0.00 V';
+        document.getElementById('meas-vrms').textContent = '0.00 V';
+        document.getElementById('meas-cursor-v').textContent = '0.00 V';
+        document.getElementById('dmm-vrms').textContent = '0.00 V';
+        document.getElementById('dmm-irms').textContent = '0.00 mA';
+      }
+
+      const trigY = h / 2 - state.trigLevel * pxPerVolt;
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.5)';
+      ctx.setLineDash([2, 4]);
+      ctx.beginPath(); ctx.moveTo(0, trigY); ctx.lineTo(w, trigY); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      document.body.classList.remove('clean-3d-mode', 'dso-fullscreen-mode');
+      if (mode === 'clean3d') {
+        document.body.classList.add('clean-3d-mode');
+        setCameraPreset('overview');
+      } else if (mode === 'dsofull') {
+        document.body.classList.add('dso-fullscreen-mode');
+      }
+      requestAnimationFrame(() => {
+        resizeViewportElements();
+      });
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const div = document.createElement('div');
+      const colors = type === 'warn'
+        ? 'bg-amber-50 border-amber-400 text-amber-950'
+        : 'bg-white border-sky-400 text-slate-900';
+      div.className = `pointer-events-auto rounded-xl border-2 ${colors} px-4 py-2.5 text-xs font-medium shadow-lg flex items-center justify-between gap-3`;
+      div.innerHTML = `<span>${msg}</span><button type="button" onclick="this.parentElement.remove()" class="font-bold text-slate-500 hover:text-slate-900 cursor-pointer">✕</button>`;
+      container.appendChild(div);
+      setTimeout(() => div.remove(), 4500);
+    }
+
+    function setTopology(topo) {
+      if (state.energized) {
+        showToast('De-energizing circuit while changing topology.', 'warn');
+        state.energized = false;
+        updateEnergizeBtn();
+      }
+      state.topology = topo;
+      document.querySelectorAll('.topo-btn').forEach(btn => {
+        const active = btn.id === `topo-${topo}`;
+        btn.className = `topo-btn py-2 px-2 rounded-lg font-semibold border transition cursor-pointer ${
+          active ? 'border-sky-600 bg-sky-600 text-white shadow-xs' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+        }`;
+      });
+
+      document.getElementById('control-L').style.display = (topo === 'RL' || topo === 'RLC') ? 'block' : 'none';
+      document.getElementById('control-rL').style.display = (topo === 'RL' || topo === 'RLC') ? 'flex' : 'none';
+      document.getElementById('control-C').style.display = (topo === 'RC' || topo === 'RLC') ? 'block' : 'none';
+
+      selectComponent(topo === 'RC' ? 'capacitor' : topo === 'RL' ? 'inductor' : 'resistor');
+      rebuildDynamicWires();
+      onParamChange();
+    }
+
+    function applyDampingPreset(mode) {
+      if (state.topology !== 'RLC') setTopology('RLC');
+      const m = computeCircuitMetrics();
+      const rc = Math.max(20, Math.min(2000, Math.round(m.rCrit)));
+      if (mode === 'under') state.R = Math.max(30, Math.round(rc * 0.25));
+      else if (mode === 'critical') state.R = rc;
+      else state.R = Math.min(2000, Math.round(rc * 1.8));
+      document.getElementById('slider-R').value = state.R;
+      onParamChange();
+      showToast(`R-L-C set to ${mode.toUpperCase()} regime (R = ${state.R} Ω, R_crit ≈ ${rc} Ω).`);
+    }
+
+    function toggleCircuitEnergized() {
+      const next = !state.energized;
+      if (next && !validateCircuitBeforeEnergize()) return;
+      state.energized = next;
+      updateEnergizeBtn();
+      onParamChange();
+    }
+
+    function updateEnergizeBtn() {
+      const btn = document.getElementById('circuit-power-btn');
+      if (state.energized) {
+        btn.textContent = 'Energized (ON)';
+        btn.className = 'px-3 py-1 rounded-lg font-semibold text-xs transition cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white';
+      } else {
+        btn.textContent = 'Energize OFF';
+        btn.className = 'px-3 py-1 rounded-lg font-semibold text-xs transition cursor-pointer bg-slate-200 hover:bg-slate-300 text-slate-800';
+      }
+    }
+
+    function validateCircuitBeforeEnergize() {
+      if (!state.wires.source || !state.wires.loop) {
+        showToast('Connection Warning: Connect Source and Series Loop wires before energizing!', 'warn');
+        return false;
+      }
+      if (!state.wires.gndSafe && (state.wires.ch1 || state.wires.ch2)) {
+        showToast('Ground Safety Warning: Common DSO ground clip is disconnected.', 'warn');
+      }
+      return true;
+    }
+
+    function updateWiringState() {
+      state.wires.source = document.getElementById('wire-source').checked;
+      state.wires.loop = document.getElementById('wire-loop').checked;
+      state.wires.ch1 = document.getElementById('wire-ch1').checked;
+      state.wires.ch2 = document.getElementById('wire-ch2').checked;
+      state.wires.gndSafe = document.getElementById('wire-gnd-safe').checked;
+      rebuildDynamicWires();
+      onParamChange();
+    }
+
+    function autoConnectWires() {
+      state.wires = { source: true, loop: true, ch1: true, ch2: true, gndSafe: true };
+      ['wire-source', 'wire-loop', 'wire-ch1', 'wire-ch2', 'wire-gnd-safe'].forEach(id => {
+        document.getElementById(id).checked = true;
+      });
+      rebuildDynamicWires();
+      onParamChange();
+      showToast('All 3D circuit wires and DSO probes connected.');
+    }
+
+    function setWaveform(wf) {
+      state.waveform = wf;
+      document.querySelectorAll('.wave-btn').forEach(btn => {
+        const active = btn.id === `wave-${wf}`;
+        btn.className = `wave-btn py-1.5 rounded-md font-semibold text-[11px] border transition cursor-pointer ${
+          active ? 'border-sky-600 bg-sky-600 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+        }`;
+      });
+      onParamChange();
+    }
+
+    function toggleFgOutput() {
+      state.fgOutput = !state.fgOutput;
+      const btn = document.getElementById('fg-output-btn');
+      btn.textContent = state.fgOutput ? 'Output: ON' : 'Output: OFF';
+      btn.className = `px-2.5 py-1 rounded-md font-semibold text-[11px] cursor-pointer ${
+        state.fgOutput ? 'bg-sky-600 hover:bg-sky-700 text-white' : 'bg-slate-200 text-slate-700'
+      }`;
+      onParamChange();
+    }
+
+    function onAnimSpeedChange() {
+      state.animSpeed = parseFloat(document.getElementById('slider-anim-speed').value);
+      document.getElementById('val-anim-speed').textContent = state.animSpeed.toFixed(1);
+    }
+
+    function onDsoSettingChange() {
+      state.vDiv = parseFloat(document.getElementById('slider-vdiv').value);
+      state.tDiv_us = parseFloat(document.getElementById('slider-tdiv').value);
+      state.trigLevel = parseFloat(document.getElementById('slider-trig').value);
+      state.acCoupling = document.getElementById('dso-ac-coupling').checked;
+      state.showCursors = document.getElementById('dso-cursors').checked;
+      state.cursorDeltaMs = parseFloat(document.getElementById('slider-cursor-t').value);
+
+      document.getElementById('val-vdiv').textContent = `${state.vDiv.toFixed(1)} V`;
+      document.getElementById('val-tdiv').textContent = `${state.tDiv_us} μs`;
+      document.getElementById('val-trig').textContent = `${state.trigLevel.toFixed(1)} V`;
+      document.getElementById('val-cursor-dt').textContent = `${state.cursorDeltaMs.toFixed(2)} ms`;
+      document.getElementById('cursor-time-box').style.display = state.showCursors ? 'block' : 'none';
+
+      document.getElementById('dso-vdiv-ch1-lbl').textContent = `${state.vDiv.toFixed(1)}V/div`;
+      const ch2DivSpan = document.getElementById('dso-vdiv-ch2-lbl');
+      if (ch2DivSpan) ch2DivSpan.textContent = `${state.vDiv.toFixed(1)}V/div`;
+      document.getElementById('dso-tdiv-lbl').textContent = `${state.tDiv_us}μs/div`;
+    }
+
+    function toggleDsoRun() {
+      state.dsoRunning = !state.dsoRunning;
+      document.getElementById('dso-mode-indicator').textContent = state.dsoRunning ? 'RUN' : 'STOP';
+    }
+
+    function triggerDsoSingle() {
+      state.dsoSingleCapture = true;
+      state.dsoRunning = true;
+      document.getElementById('dso-mode-indicator').textContent = 'SINGLE';
+    }
+
+    function dsoAutoset() {
+      const m = computeCircuitMetrics();
+      state.vDiv = Math.max(0.5, Math.ceil((state.amplitude * 1.2) / 3 * 2) / 2);
+      const activeTauMs = state.topology === 'RC' ? m.tauC * 1000 : m.tauL * 1000;
+      state.tDiv_us = Math.max(50, Math.min(5000, Math.round((activeTauMs * 1000) / 2 / 50) * 50)) || 500;
+      state.trigLevel = +(state.amplitude * 0.4).toFixed(1);
+
+      document.getElementById('slider-vdiv').value = state.vDiv;
+      document.getElementById('slider-tdiv').value = state.tDiv_us;
+      document.getElementById('slider-trig').value = state.trigLevel;
+      state.dsoRunning = true;
+      document.getElementById('dso-mode-indicator').textContent = 'RUN';
+      onDsoSettingChange();
+      showToast('DSO Autoset updated V/div, Time/div, and Trigger Level.');
+    }
+
+    function onParamChange() {
+      state.R = parseFloat(document.getElementById('slider-R').value);
+      state.L_mH = parseFloat(document.getElementById('slider-L').value);
+      state.includeRL = document.getElementById('include-rL').checked;
+      state.C_uF = parseFloat(document.getElementById('slider-C').value);
+      state.amplitude = parseFloat(document.getElementById('slider-amp').value);
+      state.frequency = parseFloat(document.getElementById('slider-freq').value);
+      state.offset = parseFloat(document.getElementById('slider-offset').value);
+      state.showFieldViz = document.getElementById('show-field-viz').checked;
+      state.dsoCh2Mode = document.getElementById('dso-ch2-source').value;
+
+      document.getElementById('val-R').textContent = state.R.toFixed(0);
+      document.getElementById('val-L').textContent = state.L_mH.toFixed(0);
+      document.getElementById('val-rL').textContent = state.rL_ohm.toFixed(1);
+      document.getElementById('val-C').textContent = state.C_uF.toFixed(2);
+      document.getElementById('val-amp').textContent = state.amplitude.toFixed(1);
+      document.getElementById('val-freq').textContent = state.frequency.toFixed(0);
+      document.getElementById('val-offset').textContent = state.offset.toFixed(1);
+
+      const m = computeCircuitMetrics();
+      const activeTau = state.topology === 'RC' ? m.tauC : m.tauL;
+      document.getElementById('calc-req').textContent = `${m.Req_RL.toFixed(1)} Ω`;
+      document.getElementById('calc-tau').textContent = `${(activeTau * 1000).toFixed(3)} ms`;
+      document.getElementById('calc-w0-zeta').textContent = `${m.w0.toFixed(0)} / ${m.zeta.toFixed(2)}`;
+      document.getElementById('calc-rc-wd').textContent = `${m.rCrit.toFixed(1)} Ω / ${m.wd > 0 ? m.wd.toFixed(0) : '—'}`;
+
+      document.getElementById('live-regime-badge').textContent = state.topology === 'RLC'
+        ? `RLC • ${m.regime} (ζ=${m.zeta.toFixed(2)})`
+        : `${state.topology} • τ = ${(activeTau * 1000).toFixed(3)} ms`;
+
+      if (state.topology !== 'RLC') {
+        const tauMs = +(activeTau * 1000).toFixed(2);
+        document.getElementById('slider-cursor-t').max = Math.max(5, +(tauMs * 5).toFixed(1));
+      }
+
+      renderMathSteps(m);
+      updateInspectorCurrentValue(m);
+    }
+
+    function renderMathSteps(m) {
+      const container = document.getElementById('math-steps-container');
+      let html = '';
+      if (state.topology === 'RL') {
+        html = `
+          <div class="font-bold text-slate-900">Series R-L Transient Model</div>
+          <div>$$R_{\\text{eq}} = R + r_L = ${state.R.toFixed(1)} + ${m.rWind.toFixed(1)} = ${m.Req_RL.toFixed(1)}\\,\\Omega$$</div>
+          <div>$$\\tau_L = \\frac{L}{R_{\\text{eq}}} = ${(m.tauL * 1000).toFixed(3)}\\,\\text{ms}$$</div>
+          <div>$$i(t) = \\frac{V_s}{R_{\\text{eq}}}\\left(1 - e^{-t/\\tau_L}\\right), \\quad i_{\\text{decay}}(t) = I_0 e^{-t/\\tau_L}$$</div>
+        `;
+      } else if (state.topology === 'RC') {
+        html = `
+          <div class="font-bold text-slate-900">Series R-C Transient Model</div>
+          <div>$$\\tau_C = R C = ${(m.tauC * 1000).toFixed(3)}\\,\\text{ms}$$</div>
+          <div>$$v_C(t) = V_s\\left(1 - e^{-t/\\tau_C}\\right), \\quad v_{C,\\text{dis}}(t) = V_0 e^{-t/\\tau_C}$$</div>
+          <div>$$i(t) = \\frac{V_s}{R}e^{-t/\\tau_C}$$</div>
+        `;
+      } else {
+        html = `
+          <div class="font-bold text-slate-900">Series R-L-C Second-Order Model</div>
+          <div>$$\\alpha = \\frac{R_{\\text{eq}}}{2L} = ${m.alpha.toFixed(1)}\\,\\text{s}^{-1}, \\quad \\omega_0 = \\frac{1}{\\sqrt{LC}} = ${m.w0.toFixed(1)}\\,\\text{rad/s}$$</div>
+          <div>$$\\zeta = \\frac{\\alpha}{\\omega_0} = ${m.zeta.toFixed(3)} \\quad (R_{\\text{crit}} = ${m.rCrit.toFixed(1)}\\,\\Omega)$$</div>
+          <div>$$\\text{Regime: } \\mathbf{${m.regime}}${m.wd > 0 ? `, \\; \\omega_d = ${m.wd.toFixed(1)}\\,\\text{rad/s}` : ''} \\quad (\\text{OS} \\approx ${m.overshootPct.toFixed(1)}\\%)$$</div>
+        `;
+      }
+      container.innerHTML = html;
+      if (window.MathJax && MathJax.typesetPromise) {
+        MathJax.typesetPromise([container]).catch(() => {});
+      }
+    }
+
+    function selectComponent(key) {
+      state.selectedPartKey = key;
+      const info = COMPONENT_INFO[key] || COMPONENT_INFO.resistor;
+      document.getElementById('insp-name').textContent = info.name;
+      document.getElementById('insp-symbol').textContent = info.symbol;
+      document.getElementById('insp-appearance').textContent = info.appearance;
+      document.getElementById('insp-rated').textContent = info.rated;
+      document.getElementById('insp-principle').textContent = info.principle;
+      document.getElementById('insp-app').textContent = info.app;
+      document.getElementById('hud-selected-part').textContent = `${info.name} (${info.symbol})`;
+      updateInspectorCurrentValue(computeCircuitMetrics());
+    }
+
+    function updateInspectorCurrentValue(m) {
+      const el = document.getElementById('insp-current');
+      if (!el) return;
+      if (state.selectedPartKey === 'resistor') el.textContent = `R = ${state.R} Ω (R_eq = ${m.Req_RL.toFixed(1)} Ω)`;
+      else if (state.selectedPartKey === 'inductor') el.textContent = `L = ${state.L_mH} mH, r_L = ${m.includeRL ? state.rL_ohm.toFixed(1) : '0.0'} Ω`;
+      else if (state.selectedPartKey === 'capacitor') el.textContent = `C = ${state.C_uF.toFixed(2)} μF`;
+      else if (state.selectedPartKey === 'fg') el.textContent = `${state.waveform.toUpperCase()}, ${state.amplitude.toFixed(1)} Vp @ ${state.frequency} Hz`;
+      else if (state.selectedPartKey === 'dso') el.textContent = `${state.vDiv.toFixed(1)} V/div, ${state.tDiv_us} μs/div`;
+      else el.textContent = state.energized ? 'CLOSED / ENERGIZED' : 'OPEN / DE-ENERGIZED';
+    }
+
+    function setCameraPreset(preset) {
+      if (!camera || !controls) return;
+      if (preset === 'overview') {
+        camera.position.set(0.2, 6.6, 10.8);
+        controls.target.set(0.1, 0.75, 0.0);
+      } else if (preset === 'board') {
+        camera.position.set(0.4, 3.8, 5.2);
+        controls.target.set(0.3, 0.45, 0.2);
+      } else if (preset === 'dso') {
+        camera.position.set(5.2, 2.3, 3.4);
+        controls.target.set(5.3, 1.05, -0.35);
+      } else if (preset === 'sources') {
+        camera.position.set(-4.8, 2.6, 4.2);
+        controls.target.set(-5.3, 0.85, -0.3);
+      }
+    }
+
+    function toggleWalkMode() {
+      state.walkMode = !state.walkMode;
+      const btn = document.getElementById('walk-mode-btn');
+      controls.enablePan = true;
+      controls.screenSpacePanning = !state.walkMode;
+      btn.textContent = state.walkMode ? 'Inspect Mode: Walk/Pan' : 'Inspect Mode: Orbit';
+    }
+
+    function switchLeftTab(tab) {
+      ['circuit', 'guide', 'inspector'].forEach(t => {
+        document.getElementById(`lpanel-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`ltab-${t}`);
+        btn.className = t === tab
+          ? 'py-2.5 px-2 text-sky-700 border-b-2 border-sky-600 bg-white cursor-pointer'
+          : 'py-2.5 px-2 text-slate-600 hover:text-slate-900 border-b-2 border-transparent cursor-pointer';
+      });
+    }
+
+    function switchRightTab(tab) {
+      ['math', 'obs'].forEach(t => {
+        document.getElementById(`rpanel-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`rtab-${t}`);
+        btn.className = t === tab
+          ? 'py-2.5 px-2 text-sky-700 border-b-2 border-sky-600 bg-white cursor-pointer'
+          : 'py-2.5 px-2 text-slate-600 hover:text-slate-900 border-b-2 border-transparent cursor-pointer';
+      });
+    }
+
+    const GUIDE_STEPS = [
+      { title: 'Step 1: Read the Experiment Aim', desc: 'Study DC and AC transient charging, discharging, time constants, and damping regimes in R-L, R-C, and R-L-C circuits using a DSO.', check: 'Aim understood.' },
+      { title: 'Step 2: Identify Instruments & Components', desc: 'Inspect the DSO, function generator, resistor R, inductor L, capacitor C, and switch.', check: 'Click any 3D part to inspect.' },
+      { title: 'Step 3: Select the R-L Circuit', desc: 'Select Series R-L so R and L are in series.', check: 'Series R-L active.' },
+      { title: 'Step 4: Connect Resistor and Inductor', desc: 'Verify the series loop and return wiring.', check: 'Series loop connected.' },
+      { title: 'Step 5: Connect the Function Generator', desc: 'Verify the red source wire connects through the switch.', check: 'Source connected.' },
+      { title: 'Step 6: Connect CH1 and CH2 Probes', desc: 'Verify CH1, CH2, and common ground clip connections.', check: 'Probes and ground connected.' },
+      { title: 'Step 7: Check Circuit Connections', desc: 'Ensure safe ground reference before energizing.', check: 'Connections verified.' },
+      { title: 'Step 8: Apply DC Step or Square Excitation', desc: 'Energize the circuit and observe rising/falling edges.', check: 'Excitation active.' },
+      { title: 'Step 9: Observe Transient Response', desc: 'Observe current/voltage continuity across switching.', check: 'Continuity verified.' },
+      { title: 'Step 10: Measure Experimental Time Constant', desc: 'Use DSO cursors to measure τ_exp.', check: 'Compare τ_exp with τ_th.' },
+      { title: 'Step 11: Repeat for the R-C Circuit', desc: 'Switch to Series R-C and observe capacitor charging/discharging.', check: 'Series R-C active.' },
+      { title: 'Step 12: Repeat for the R-L-C Circuit', desc: 'Switch to Series R-L-C for second-order response.', check: 'Series R-L-C active.' },
+      { title: 'Step 13: Observe Damping Regimes', desc: 'Compare Underdamped, Critically Damped, and Overdamped presets.', check: 'Damping regimes observed.' },
+      { title: 'Step 14: Perform AC Transient Observation', desc: 'Switch to Sine AC and observe switching transients.', check: 'AC transient active.' },
+      { title: 'Step 15: Record Experimental Observations', desc: 'Log data in Observations and open Lab Report or Viva Quiz.', check: 'Ready for report & viva.' }
+    ];
+
+    function renderGuide() {
+      const idx = Math.max(1, Math.min(15, state.guideStep)) - 1;
+      const step = GUIDE_STEPS[idx];
+      document.getElementById('guide-step-num').textContent = state.guideStep;
+      document.getElementById('guide-step-title').textContent = step.title;
+      document.getElementById('guide-step-desc').textContent = step.desc;
+      document.getElementById('guide-step-check').textContent = step.check;
+
+      if (state.guideStep === 3 && state.topology !== 'RL') setTopology('RL');
+      if (state.guideStep === 11 && state.topology !== 'RC') setTopology('RC');
+      if ((state.guideStep === 12 || state.guideStep === 13) && state.topology !== 'RLC') setTopology('RLC');
+      if (state.guideStep === 14 && state.waveform !== 'sine') setWaveform('sine');
+
+      document.getElementById('guide-step-list').innerHTML = GUIDE_STEPS.map((s, i) => `
+        <button type="button" onclick="jumpGuideStep(${i + 1})" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] cursor-pointer ${
+          i === idx ? 'bg-sky-100 text-sky-900 font-semibold' : 'hover:bg-slate-100 text-slate-600'
+        }">${s.title}</button>
+      `).join('');
+    }
+
+    function nextGuideStep() { if (state.guideStep < 15) { state.guideStep++; renderGuide(); } }
+    function prevGuideStep() { if (state.guideStep > 1) { state.guideStep--; renderGuide(); } }
+    function jumpGuideStep(n) { state.guideStep = n; renderGuide(); }
+
+    function renderObservations() {
+      document.getElementById('obs-table-1st').innerHTML = state.obsFirstOrder.map(row => {
+        const err = row.tauTh > 0 ? (Math.abs(row.tauExp - row.tauTh) / row.tauTh * 100).toFixed(1) : '0.0';
+        return `<tr>
+          <td class="p-1.5 font-semibold">${row.type}</td>
+          <td class="p-1.5">${row.comp}</td>
+          <td class="p-1.5">${row.tauTh.toFixed(3)}</td>
+          <td class="p-1.5">${row.tauExp.toFixed(3)}</td>
+          <td class="p-1.5 text-sky-700 font-semibold">${err}%</td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('obs-table-2nd').innerHTML = state.obsSecondOrder.map(row => `<tr>
+        <td class="p-1.5">${row.trial}</td>
+        <td class="p-1.5">${row.R}</td>
+        <td class="p-1.5">${row.zeta.toFixed(2)}</td>
+        <td class="p-1.5">${row.regime}</td>
+        <td class="p-1.5">${row.overshoot}</td>
+      </tr>`).join('');
+    }
+
+    function recordObservationRow() {
+      const expRaw = parseFloat(document.getElementById('input-exp-val').value);
+      const extra = document.getElementById('input-extra-val').value.trim() || '—';
+      const m = computeCircuitMetrics();
+
+      if (state.topology === 'RLC') {
+        state.obsSecondOrder.push({
+          trial: state.obsSecondOrder.length + 1,
+          R: Math.round(state.R),
+          L: Math.round(state.L_mH),
+          C: +state.C_uF.toFixed(2),
+          zeta: +m.zeta.toFixed(2),
+          w0: Math.round(m.w0),
+          regime: m.regime,
+          overshoot: Number.isFinite(expRaw) ? `${expRaw.toFixed(1)}%` : `${m.overshootPct.toFixed(1)}%`
+        });
+      } else {
+        const tauThMs = (state.topology === 'RC' ? m.tauC : m.tauL) * 1000;
+        const tauExpMs = Number.isFinite(expRaw) ? expRaw : +tauThMs.toFixed(3);
+        const compStr = state.topology === 'RC'
+          ? `${Math.round(state.R)}Ω / ${state.C_uF.toFixed(2)}μF`
+          : `${Math.round(state.R)}Ω / ${Math.round(state.L_mH)}mH`;
+        state.obsFirstOrder.push({
+          type: state.topology === 'RC' ? 'R-C' : 'R-L',
+          comp: compStr,
+          tauTh: +tauThMs.toFixed(3),
+          tauExp: tauExpMs,
+          riseDecay: extra
+        });
+      }
+      renderObservations();
+      showToast('Observation row recorded.');
+    }
+
+    function exportObservationsCSV() {
+      const lines = ['Table A - First Order R-L & R-C', 'Type,Components,Tau_Th_ms,Tau_Exp_ms,Pct_Error'];
+      state.obsFirstOrder.forEach(r => {
+        const err = r.tauTh > 0 ? (Math.abs(r.tauExp - r.tauTh) / r.tauTh * 100).toFixed(2) : '0.00';
+        lines.push(`${r.type},"${r.comp}",${r.tauTh},${r.tauExp},${err}`);
+      });
+      lines.push('', 'Table B - Second Order RLC', 'Trial,R_Ohm,L_mH,C_uF,Zeta,Omega0_rad_s,Regime,Overshoot');
+      state.obsSecondOrder.forEach(r => {
+        lines.push(`${r.trial},${r.R},${r.L},${r.C},${r.zeta},${r.w0},"${r.regime}",${r.overshoot}`);
+      });
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Exp2_Transients_Observations.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported observations CSV.');
+    }
+
+    const THEORY_SECTIONS = [
+      ['1. Introduction to Transient Response', 'When a switch changes state or a new AC signal is applied, energy-storage elements take time to adjust from their initial state to the new steady state.'],
+      ['2. Energy Storage Elements', 'Inductors store magnetic energy W_L = ½Li²; capacitors store electric energy W_C = ½Cv². Resistors dissipate energy and set decay/damping rates.'],
+      ['3. Inductor Current Continuity', 'Because v_L = L·di/dt, an instantaneous current step would create an infinite voltage. Thus i_L(0⁺) = i_L(0⁻).'],
+      ['4. Capacitor Voltage Continuity', 'Because i_C = C·dv_C/dt, an instantaneous voltage step would require infinite current. Thus v_C(0⁺) = v_C(0⁻).'],
+      ['5. Natural and Forced Response', 'Total response y(t) = y_n(t) + y_f(t). The natural response decays in passive circuits, leaving the steady-state forced response.'],
+      ['6. RL Time Constant', 'In a series R-L circuit, τ_L = L / R_eq (including internal winding resistance r_L).'],
+      ['7. RC Time Constant', 'In a series R-C circuit, τ_C = R·C. Capacitor voltage reaches ~63.2% in 1τ_C and ~99.3% by 5τ_C.'],
+      ['8. RLC Damping Conditions', 'With α = R_eq/(2L), ω₀ = 1/√(LC), and ζ = α/ω₀: ζ < 1 is underdamped, ζ = 1 is critically damped, and ζ > 1 is overdamped.'],
+      ['9. AC Transient Response', 'Switching an AC source v(t) = Vm·sin(ωt + θ) produces i(t) = i_n(t) + i_ss(t) with initial transient dependent on switching phase θ.'],
+      ['10. Practical Engineering Applications', 'RC timing/pulse shaping, RL switching/protection, and RLC damping/filters/snubbers.']
+    ];
+
+    function populateTheoryModal() {
+      document.getElementById('theory-content-body').innerHTML = THEORY_SECTIONS.map(([title, body]) => `
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+          <h3 class="font-bold text-slate-900 mb-1">${title}</h3>
+          <p>${body}</p>
+        </div>
+      `).join('');
+    }
+
+    const VIVA_BANK = [
+      { type: 'MCQ', q: 'Why can capacitor voltage not change instantaneously?', opts: ['i_C = C(dv_C/dt) would require infinite current', 'Capacitors have zero resistance', 'Magnetic flux blocks voltage', 'AC frequency is zero'], ans: 0, exp: 'An instantaneous step in dv_C/dt would require infinite current through finite resistance.' },
+      { type: 'MCQ', q: 'Why can inductor current not change instantaneously?', opts: ['v_L = L(di_L/dt) would induce infinite voltage', 'Inductors store electric charge', 'Current cannot flow in DC', 'Resistance becomes infinite'], ans: 0, exp: 'A step jump in di_L/dt would produce an infinite induced voltage across L.' },
+      { type: 'Calc', q: 'What is τ_C for R = 2 kΩ and C = 0.5 μF?', opts: ['1.0 ms', '4.0 ms', '0.25 ms', '10 ms'], ans: 0, exp: 'τ_C = R·C = 2000 × 0.5×10⁻⁶ = 1.0 ms.' },
+      { type: 'Calc', q: 'What is τ_L for L = 200 mH and R_eq = 400 Ω?', opts: ['0.5 ms', '80 ms', '2.0 ms', '5.0 ms'], ans: 0, exp: 'τ_L = L / R_eq = 0.2 / 400 = 0.5 ms.' },
+      { type: 'MCQ', q: 'After 5τ, roughly what percentage of a first-order exponential transient is complete?', opts: ['> 99.3%', '63.2%', '36.8%', '50.0%'], ans: 0, exp: '1 − e⁻⁵ ≈ 0.9933 (99.33%).' },
+      { type: 'MCQ', q: 'Which damping ratio ζ corresponds to an underdamped series R-L-C circuit?', opts: ['ζ < 1', 'ζ = 1', 'ζ > 1', 'ζ = ∞'], ans: 0, exp: 'Underdamped response occurs when ζ < 1.' },
+      { type: 'MCQ', q: 'What is the formula for critical damping resistance R_c in a series R-L-C circuit?', opts: ['2√(L/C)', '√(L/C)', '1/(2√(LC))', 'R/(2L)'], ans: 0, exp: 'Critical damping occurs at ζ = 1, giving R_c = 2√(L/C).' },
+      { type: 'Waveform', q: 'On a square wave, what transient occurs at the rising edge (0 → Vs)?', opts: ['Step charging / current-growth transient', 'Pure sinusoidal steady state', 'Zero response', 'Constant DC only'], ans: 0, exp: 'A rising square-wave edge acts as a step turn-on transition.' },
+      { type: 'Waveform', q: 'Which R-L-C response exhibits overshoot and ringing above final steady value?', opts: ['Underdamped', 'Critically damped', 'Overdamped', 'Open-circuit'], ans: 0, exp: 'Underdamped R-L-C circuits oscillate while decaying.' },
+      { type: 'Troubleshoot', q: 'Why must DSO ground clips be connected to a common reference node?', opts: ['Ground clips share earth reference and can short live nodes', 'DSOs have no internal ground', 'To increase amplitude', 'To reverse polarity'], ans: 0, exp: 'Clipping DSO ground to different potentials can create a short circuit.' },
+      { type: 'Troubleshoot', q: 'If square-wave half-period T/2 is much less than 5τ, what happens on the DSO?', opts: ['Waveform switches before reaching steady state', 'Time constant becomes zero', 'DSO freezes permanently', 'Resistance becomes negative'], ans: 0, exp: 'The circuit switches again before reaching steady state.' },
+      { type: 'Short', q: 'Why include practical inductor winding resistance r_L in R-L calculations?', opts: ['r_L adds to external R in Req = R + r_L', 'r_L cancels inductance', 'r_L turns L into a capacitor', 'r_L is always zero'], ans: 0, exp: 'Real copper windings have resistance r_L that affects steady-state current and τ_L.' },
+      { type: 'MCQ', q: 'At t = τ_C during step charging from 0 V to Vs, v_C(τ_C) equals:', opts: ['0.632 Vs', '0.368 Vs', 'Vs', '0 V'], ans: 0, exp: 'v_C(τ_C) = Vs(1 − e⁻¹) ≈ 0.6321 Vs.' },
+      { type: 'MCQ', q: 'At t = τ_C during discharging from initial V0 to 0 V, v_C(τ_C) equals:', opts: ['0.368 V0', '0.632 V0', 'V0', '0 V'], ans: 0, exp: 'v_C(τ_C) = V0·e⁻¹ ≈ 0.3679 V0.' },
+      { type: 'Calc', q: 'What is the neper frequency α for R = 100 Ω and L = 50 mH?', opts: ['1000 s⁻¹', '500 s⁻¹', '2000 s⁻¹', '100 s⁻¹'], ans: 0, exp: 'α = R / (2L) = 100 / (2 × 0.05) = 1000 s⁻¹.' },
+      { type: 'MCQ', q: 'Which regime gives the fastest return to steady state without oscillation?', opts: ['Critically damped (ζ = 1)', 'Underdamped (ζ < 1)', 'Overdamped (ζ > 1)', 'Undamped (ζ = 0)'], ans: 0, exp: 'Critical damping (ζ = 1) settles fastest without ringing.' },
+      { type: 'MCQ', q: 'In AC transient analysis, what does switching phase angle θ affect?', opts: ['Initial magnitude of natural transient', 'Only resistor color band', 'DSO screen brightness', 'Capacitor dielectric'], ans: 0, exp: 'Switching angle θ and initial energy determine initial transient amplitude.' },
+      { type: 'MCQ', q: 'What is the damped angular frequency ω_d for an underdamped R-L-C circuit?', opts: ['ω₀√(1 − ζ²)', 'ω₀(1 + ζ²)', '1/(RC)', 'R/L'], ans: 0, exp: 'ω_d = √(ω₀² − α²) = ω₀√(1 − ζ²).' },
+      { type: 'Troubleshoot', q: 'Why does a DSO capture single transients better than a basic analog scope?', opts: ['Digitizes and stores samples in memory with trigger control', 'Uses higher mains voltage', 'Eliminates need for probes', 'Measures only DC'], ans: 0, exp: 'DSO memory and triggering allow freezing transient events.' },
+      { type: 'Short', q: 'How can current i(t) be observed on a voltage-sensing DSO channel?', opts: ['Measure voltage across resistor R since i = v_R / R', 'Touch probe tip to air', 'Short the power supply', 'Turn off CH2'], ans: 0, exp: 'Voltage across resistance R is proportional to current i(t).' }
+    ];
+
+    let vivaAnswers = {};
+
+    function renderVivaModal() {
+      const container = document.getElementById('viva-questions-container');
+      let score = 0;
+      Object.entries(vivaAnswers).forEach(([idx, sel]) => {
+        if (VIVA_BANK[idx] && VIVA_BANK[idx].ans === sel) score++;
+      });
+      document.getElementById('viva-modal-score').textContent = `${score} / ${VIVA_BANK.length}`;
+      document.getElementById('viva-score-badge').textContent = `${score}/${VIVA_BANK.length}`;
+
+      container.innerHTML = VIVA_BANK.map((item, idx) => {
+        const chosen = vivaAnswers[idx];
+        const answered = chosen !== undefined;
+        return `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-slate-900">Q${idx + 1}. ${item.q}</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-sky-100 text-sky-800 shrink-0">${item.type}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              ${item.opts.map((opt, oIdx) => {
+                let cls = 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100';
+                if (answered) {
+                  if (oIdx === item.ans) cls = 'bg-emerald-50 border-emerald-500 text-emerald-900 font-semibold';
+                  else if (oIdx === chosen) cls = 'bg-rose-50 border-rose-400 text-rose-900';
+                }
+                return `<button type="button" onclick="answerViva(${idx}, ${oIdx})" class="text-left px-3 py-1.5 rounded-lg border text-xs cursor-pointer ${cls}">${opt}</button>`;
+              }).join('')}
+            </div>
+            ${answered ? `<div class="text-xs text-slate-700 bg-white rounded-lg p-2 border border-slate-200"><span class="font-semibold text-sky-700">Explanation:</span> ${item.exp}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function answerViva(qIdx, oIdx) {
+      vivaAnswers[qIdx] = oIdx;
+      renderVivaModal();
+    }
+
+    function resetVivaQuiz() {
+      vivaAnswers = {};
+      renderVivaModal();
+    }
+
+    function populateLabReport() {
+      const m = computeCircuitMetrics();
+      document.getElementById('print-report-container').innerHTML = `
+        <div class="border-b pb-3">
+          <h1 class="text-lg font-bold text-slate-900">ELECTRICAL CIRCUIT ANALYSIS LABORATORY — EXPERIMENT REPORT</h1>
+          <p class="text-xs text-slate-600">Experiment No. 2: Study of DC and AC Transients in R-L, R-C and R-L-C Circuits Using a Digital Storage Oscilloscope</p>
+        </div>
+        <div><h3 class="font-bold text-sm">1. Aim</h3><p>To study DC and AC transient responses (charging, discharging, time constant, and damping regimes) of series R-L, R-C, and R-L-C circuits using a Digital Storage Oscilloscope.</p></div>
+        <div><h3 class="font-bold text-sm">2. Apparatus Required</h3><p>Dual-channel DSO, Function Generator / DC Supply, Decade Resistance / Inductance / Capacitance Boxes (or fixed R, L, C), switch, patch cords, and 1x/10x probes.</p></div>
+        <div><h3 class="font-bold text-sm">3. Theory &amp; Circuit Configuration</h3><p>Active configuration: <b>${state.topology}</b> | R = ${state.R} Ω, L = ${state.L_mH} mH, C = ${state.C_uF} μF, Excitation = ${state.waveform.toUpperCase()} (${state.amplitude} Vp @ ${state.frequency} Hz). Continuity laws require i_L(0⁺) = i_L(0⁻) and v_C(0⁺) = v_C(0⁻).</p></div>
+        <div><h3 class="font-bold text-sm">4. Calculations</h3><p>R_eq = ${m.Req_RL.toFixed(1)} Ω | τ_L = ${(m.tauL * 1000).toFixed(3)} ms | τ_C = ${(m.tauC * 1000).toFixed(3)} ms | ω₀ = ${m.w0.toFixed(1)} rad/s | ζ = ${m.zeta.toFixed(3)} | R_crit = ${m.rCrit.toFixed(1)} Ω | Regime = ${m.regime}.</p></div>
+        <div><h3 class="font-bold text-sm">5. Observations</h3><p>First-order rows logged: ${state.obsFirstOrder.length} | Second-order R-L-C trials logged: ${state.obsSecondOrder.length}.</p></div>
+        <div><h3 class="font-bold text-sm">6. Result &amp; Precautions</h3><p>Transient charging, discharging, time constants, and underdamped/critically damped/overdamped regimes observed on DSO. Always de-energize before rewiring and respect common DSO ground reference.</p></div>
+      `;
+    }
+
+    function openModal(id) {
+      if (id === 'theory-modal') populateTheoryModal();
+      if (id === 'viva-modal') renderVivaModal();
+      if (id === 'report-modal') populateLabReport();
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initThreeLab();
+      renderGuide();
+      renderObservations();
+      renderVivaModal();
+      onDsoSettingChange();
+      onParamChange();
+    });
+  </script>
+</body>
+</html>
