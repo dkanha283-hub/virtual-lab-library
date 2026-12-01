@@ -1,3 +1,4 @@
+import { fetchHtmlFromGitHub } from '../../lib/githubStorage'
 import { useEffect, useRef, useState } from 'react'
 import { Maximize2, Minimize2, RotateCcw, ShieldCheck, Code2 } from 'lucide-react'
 import { cn } from '../../lib/utils'
@@ -16,11 +17,64 @@ function isAppleTouchDevice(): boolean {
   )
 }
 
+
+function isAssetPathString(val: string): boolean {
+  const t = val.trim()
+  if (!t || t.startsWith('<')) return false
+  return t.startsWith('/virtual-labs/') || t.startsWith('virtual-labs/') || (/\.html?(\?.*)?$/i.test(t) && !t.includes('\n'))
+}
+
 export function SandboxedHtmlLabViewer({
   htmlCode,
   title,
   kind = '3D Model',
 }: Props) {
+  const [resolvedMarkup, setResolvedMarkup] = useState<string>(() =>
+    htmlCode && !isAssetPathString(htmlCode) ? htmlCode : ''
+  )
+  const [fetchingAsset, setFetchingAsset] = useState<boolean>(() =>
+    Boolean(htmlCode && isAssetPathString(htmlCode))
+  )
+  const [fetchError, setFetchError] = useState<string>('')
+
+  useEffect(() => {
+    let active = true
+    if (!htmlCode) {
+      setResolvedMarkup('')
+      setFetchingAsset(false)
+      return
+    }
+    if (!isAssetPathString(htmlCode)) {
+      setResolvedMarkup(htmlCode)
+      setFetchingAsset(false)
+      return
+    }
+    setFetchingAsset(true)
+    setFetchError('')
+    fetchHtmlFromGitHub(htmlCode)
+      .then((html) => {
+        if (!active) return
+        if (html) {
+          setResolvedMarkup(html)
+          setFetchError('')
+        } else {
+          setFetchError(`Could not load HTML file: ${htmlCode}`)
+        }
+      })
+      .catch((err: any) => {
+        if (!active) return
+        setFetchError(err?.message || 'Failed to fetch HTML asset from GitHub.')
+      })
+      .finally(() => {
+        if (active) setFetchingAsset(false)
+      })
+    return () => { active = false }
+  }, [htmlCode])
+
+  const effectiveHtml = isAssetPathString(htmlCode)
+    ? resolvedMarkup
+    : (htmlCode || resolvedMarkup)
+
   const containerRef = useRef<HTMLDivElement>(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
@@ -112,10 +166,36 @@ export function SandboxedHtmlLabViewer({
     }
   }, [isFullscreen])
 
-  if (!htmlCode || !htmlCode.trim()) {
+  if (fetchingAsset && (!effectiveHtml || !effectiveHtml.trim())) {
     return (
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center text-xs text-slate-400">
-        No custom HTML code provided for this {kind.toLowerCase()}.
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center text-xs text-slate-300">
+        Loading {kind.toLowerCase()} HTML from GitHub...
+      </div>
+    )
+  }
+
+  if (!effectiveHtml || !effectiveHtml.trim()) {
+    return (
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center text-xs text-slate-400 space-y-2">
+        <div>{fetchError || `No custom HTML code provided for this ${kind.toLowerCase()}.`}</div>
+        {isAssetPathString(htmlCode) && (
+          <button
+            type="button"
+            onClick={() => {
+              setFetchingAsset(true)
+              setFetchError('')
+              fetchHtmlFromGitHub(htmlCode)
+                .then((html) => {
+                  if (html) setResolvedMarkup(html)
+                  else setFetchError(`Still unavailable: ${htmlCode}`)
+                })
+                .finally(() => setFetchingAsset(false))
+            }}
+            className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold cursor-pointer"
+          >
+            Retry Loading HTML
+          </button>
+        )}
       </div>
     )
   }
@@ -182,9 +262,9 @@ export function SandboxedHtmlLabViewer({
 
       {/* Strictly Sandboxed iframe: allow-scripts ONLY */}
       <iframe
-        key={reloadKey}
+        key={`${reloadKey}-${effectiveHtml.length}`}
         title={title}
-        srcDoc={htmlCode}
+        srcDoc={effectiveHtml}
         sandbox="allow-scripts"
         allowFullScreen
         referrerPolicy="no-referrer"
