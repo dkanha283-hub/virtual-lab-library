@@ -1,5 +1,5 @@
-import { fetchDriveFileContent, getDriveWebAppUrl } from '../lib/driveBlueprint'
-import { fetchFileFromDrive } from '../lib/driveBlueprint'
+import { MathText } from '../components/MathText'
+import { fetchHtmlFromGitHub } from '../lib/githubStorage'
 import { getSavedStudentSession, isStudentAccessActive, refreshStudentSession, StudentAccount } from '../lib/studentAuth'
 import { useState, useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -57,28 +57,26 @@ export function ExperimentPage() {
     const current = experiments.find((e) => e.slug === expSlug)
     if (!current) return
 
-    const webAppUrl = getDriveWebAppUrl()
-    if (!webAppUrl) return
+    const modelPath = typeof current.customModelHtml === 'string' && current.customModelHtml.includes('/virtual-labs/')
+      ? current.customModelHtml
+      : ''
+    const simPath = typeof current.customSimulationHtml === 'string' && current.customSimulationHtml.includes('/virtual-labs/')
+      ? current.customSimulationHtml
+      : ''
 
-    const needs3d = Boolean(current.drive3dFileId && !current.customModelHtml)
-    const needsSim = Boolean(current.driveSimFileId && !current.customSimulationHtml)
-    if (!needs3d && !needsSim) return
+    if (!modelPath && !simPath) return
 
     setLoadingDriveAssets(true)
-    setDriveLoadingMsg('Loading lab assets from Google Drive Storage Room...')
+    setDriveLoadingMsg('Loading lab HTML from GitHub repository...')
 
     Promise.all([
-      needs3d && current.drive3dFileId
-        ? fetchDriveFileContent(current.drive3dFileId, webAppUrl)
-        : Promise.resolve(null),
-      needsSim && current.driveSimFileId
-        ? fetchDriveFileContent(current.driveSimFileId, webAppUrl)
-        : Promise.resolve(null),
+      modelPath ? fetchHtmlFromGitHub(modelPath) : Promise.resolve(null),
+      simPath ? fetchHtmlFromGitHub(simPath) : Promise.resolve(null),
     ])
-      .then(([res3d, resSim]) => {
+      .then(([html3d, htmlSim]) => {
         if (cancelled) return
-        if (res3d?.ok && res3d.content) setDrive3dHtml(res3d.content)
-        if (resSim?.ok && resSim.content) setDriveSimHtml(resSim.content)
+        if (html3d) setDrive3dHtml(html3d)
+        if (htmlSim) setDriveSimHtml(htmlSim)
       })
       .finally(() => {
         if (!cancelled) {
@@ -392,16 +390,20 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/70">
-                  {exp.apparatus.map((item, i) => (
-                    <tr key={i} className="text-slate-800">
-                      <td className="py-2.5 px-3 font-mono font-bold text-teal-700">{i + 1}</td>
-                      <td className="py-2.5 px-3 font-semibold">{item.name}</td>
-                      <td className="py-2.5 px-3 font-mono text-xs text-slate-600">
-                        {item.specification}
-                      </td>
-                      <td className="py-2.5 px-3 font-bold">{item.quantity}</td>
-                    </tr>
-                  ))}
+                  {exp.apparatus.map((item: any, i: number) => (
+    <tr key={i} className="border-t border-slate-200/80 dark:border-slate-800 hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+      <td className="px-3 py-2.5 text-xs font-semibold text-slate-500">{i + 1}</td>
+      <td className="px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100">
+        <MathText text={typeof item === 'string' ? item : (item.name || item.title || '')} />
+      </td>
+      <td className="px-3 py-2.5 text-xs text-slate-600 dark:text-slate-300">
+        <MathText text={typeof item === 'string' ? 'Standard Lab Grade' : (item.specification || item.spec || item.range || 'Standard')} />
+      </td>
+      <td className="px-3 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 text-right">
+        {typeof item === 'string' ? '1' : (item.quantity ?? item.qty ?? '1')}
+      </td>
+    </tr>
+  ))}
                 </tbody>
               </table>
             </div>
@@ -424,18 +426,25 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
                 Mathematical Equations
               </h2>
               <div className="space-y-3">
-                {exp.equations.map((eq, i) => (
-                  <div
-                    key={i}
-                    className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5"
-                  >
-                    <div className="text-xs font-bold text-teal-800">{eq.label}</div>
-                    <div className="font-mono text-xs sm:text-sm font-bold text-slate-900 bg-white px-3 py-2 rounded-lg border border-slate-200">
-                      {eq.formula}
-                    </div>
-                    <p className="text-[11px] text-slate-500 leading-relaxed">{eq.variables}</p>
-                  </div>
-                ))}
+                {exp.equations.map((eq: any, i: number) => (
+    <div key={i} className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+      <div className="flex items-center justify-between gap-2 mb-1">
+        <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+          {typeof eq === 'string' ? `Equation ${i + 1}` : (eq.label || eq.name || `Equation ${i + 1}`)}
+        </span>
+      </div>
+      <MathText
+        block
+        text={typeof eq === 'string' ? eq : (eq.formula || eq.latex || eq.equation || '')}
+        className="text-sm sm:text-base text-slate-900 dark:text-slate-100"
+      />
+      {typeof eq === 'object' && eq?.description && (
+        <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
+          <MathText text={eq.description} />
+        </p>
+      )}
+    </div>
+  ))}
               </div>
             </Card>
           </div>
@@ -507,7 +516,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
                   kind="Virtual Lab Simulation"
                 />
               ) : (
-                <div className="p-6 text-center rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-500">{loadingDriveAssets ? 'Loading simulator from Google Drive Storage Room...' : 'No custom HTML simulator uploaded for this experiment.'}</div>
+                <div className="p-6 text-center rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-500">{loadingDriveAssets ? 'Loading simulator from GitHub repository...' : 'No custom HTML simulator uploaded for this experiment.'}</div>
               )}
             </div>
           )}

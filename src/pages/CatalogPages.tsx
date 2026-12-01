@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Building2,
@@ -317,62 +317,214 @@ export function BookmarksPage() {
 
 /* 6. My Contributions Page (Instructor / Admin) */
 export function MyContributionsPage() {
-  const { experiments } = useLabStore()
+  const { experiments, laboratories, departments, deleteExperiment } = useLabStore()
+  const [searchQuery, setSearchQuery] = useState('')
+  const [sortBy, setSortBy] = useState<'modified' | 'created' | 'expNo'>('modified')
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
+
+  const deptMap = useMemo<Record<string, string>>(
+    () => Object.fromEntries(departments.map((d: any) => [d.id, d.name || d.shortName || d.id])),
+    [departments]
+  )
+  const labMap = useMemo<Record<string, string>>(
+    () => Object.fromEntries(laboratories.map((l: any) => [l.id, l.name || l.shortName || l.id])),
+    [laboratories]
+  )
+
+  const filteredAndSorted = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    const list = (experiments || []).filter((exp: any) => {
+      if (!q) return true
+      const branchName = String(deptMap[exp.departmentId] || exp.departmentId || '').toLowerCase()
+      const labName = String(labMap[exp.labId] || exp.labId || '').toLowerCase()
+      return (
+        String(exp.title || '').toLowerCase().includes(q) ||
+        String(exp.code || '').toLowerCase().includes(q) ||
+        String(exp.slug || '').toLowerCase().includes(q) ||
+        branchName.includes(q) ||
+        labName.includes(q)
+      )
+    })
+
+    const parseExpNo = (e: any) => {
+      const m = String(e.code || e.title || '').match(/(\d+)/)
+      return m ? parseInt(m[1], 10) : Number.MAX_SAFE_INTEGER
+    }
+
+    return [...list].sort((a: any, b: any) => {
+      let cmp = 0
+      if (sortBy === 'created') {
+        cmp = new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime()
+      } else if (sortBy === 'modified') {
+        cmp = new Date(a.updatedAt || a.createdAt || 0).getTime() - new Date(b.updatedAt || b.createdAt || 0).getTime()
+      } else {
+        cmp = parseExpNo(a) - parseExpNo(b)
+      }
+      return sortDir === 'asc' ? cmp : -cmp
+    })
+  }, [experiments, searchQuery, sortBy, sortDir, deptMap, labMap])
+
+  const groupedByBranchAndLab = useMemo(() => {
+    const groups: Record<
+      string,
+      { branchLabel: string; labs: Record<string, { labLabel: string; items: any[] }> }
+    > = {}
+
+    for (const exp of filteredAndSorted) {
+      const branchKey = exp.departmentId || 'general-branch'
+      const branchLabel = deptMap[branchKey] || 'General Branch'
+      const labKey = exp.labId || 'general-lab'
+      const labLabel = labMap[labKey] || 'General Laboratory'
+
+      if (!groups[branchKey]) {
+        groups[branchKey] = { branchLabel, labs: {} }
+      }
+      if (!groups[branchKey].labs[labKey]) {
+        groups[branchKey].labs[labKey] = { labLabel, items: [] }
+      }
+      groups[branchKey].labs[labKey].items.push(exp)
+    }
+
+    return Object.entries(groups).map(([branchKey, g]) => ({
+      branchKey,
+      branchLabel: g.branchLabel,
+      labs: Object.entries(g.labs).map(([labKey, l]) => ({
+        labKey,
+        labLabel: l.labLabel,
+        items: l.items,
+      })),
+    }))
+  }, [filteredAndSorted, deptMap, labMap])
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <SectionHeader
-        title="My Contributions & Drafts"
-        subtitle="Manage experiments, 3D configurations, and lab manuals you have authored"
-        action={
-          <Link to="/create">
-            <Button variant="primary" size="sm">
-              <Plus className="w-4 h-4" /> Create New Experiment
-            </Button>
-          </Link>
-        }
-      />
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div className="space-y-1">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          My Contributions & Drafts
+        </h1>
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          Experiments organized by Branch and Laboratory with instant search and sorting.
+        </p>
+      </div>
 
-      {experiments.length === 0 ? (
-        <EmptyState
-          icon={<FileEdit className="w-6 h-6" />}
-          title="No authored experiments yet"
-          description="Use the 5-step Create Experiment Workspace to build your first experiment."
+      <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search by experiment title, exp code, branch, or lab..."
+          className="w-full md:max-w-md px-3.5 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
         />
+
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Sort by:</label>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as 'modified' | 'created' | 'expNo')}
+            className="px-3 py-2 rounded-xl text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+          >
+            <option value="modified">Date Modified</option>
+            <option value="created">Date Created</option>
+            <option value="expNo">Experiment No.</option>
+          </select>
+
+          <button
+            type="button"
+            onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
+            className="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200"
+          >
+            {sortDir === 'asc' ? '↑ Ascending' : '↓ Descending'}
+          </button>
+        </div>
+      </div>
+
+      {groupedByBranchAndLab.length === 0 ? (
+        <div className="p-8 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-sm text-slate-500">
+          No matching experiments found.
+        </div>
       ) : (
-        <div className="space-y-3">
-          {experiments.map((exp) => (
-            <Card
-              key={exp.id}
-              className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        <div className="space-y-6">
+          {groupedByBranchAndLab.map((branchGroup) => (
+            <section
+              key={branchGroup.branchKey}
+              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-4 sm:p-5 space-y-4"
             >
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge mono tone="sky">{exp.code}</Badge>
-                  <Badge mono tone="slate">{exp.experimentNumber}</Badge>
-                  <Badge tone={exp.status === 'draft' ? 'amber' : 'teal'}>
-                    {exp.status === 'draft' ? 'Draft' : 'Published'}
-                  </Badge>
-                </div>
-                <h3 className="text-base font-bold text-slate-900">{exp.title}</h3>
-                <p className="text-xs text-slate-500">
-                  Author: {exp.authorName} • Last updated: {exp.updatedAt}
-                </p>
+              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2.5">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                  {branchGroup.branchLabel}
+                </h2>
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
+                  {branchGroup.labs.reduce((acc: number, l) => acc + l.items.length, 0)} experiments
+                </span>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <Link to={`/edit/${exp.slug}`}>
-                  <Button variant="outline" size="sm">
-                    <Edit3 className="w-3.5 h-3.5" /> Edit in Workspace
-                  </Button>
-                </Link>
-                <Link to={`/experiment/${exp.slug}`}>
-                  <Button variant="primary" size="sm">
-                    Open View
-                  </Button>
-                </Link>
+              <div className="space-y-4">
+                {branchGroup.labs.map((labGroup) => (
+                  <div
+                    key={labGroup.labKey}
+                    className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3.5 sm:p-4 space-y-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                        Lab: {labGroup.labLabel}
+                      </h3>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                        {labGroup.items.length} item{labGroup.items.length === 1 ? '' : 's'}
+                      </span>
+                    </div>
+
+                    <div className="divide-y divide-slate-200 dark:divide-slate-800">
+                      {labGroup.items.map((exp: any) => (
+                        <div
+                          key={exp.id}
+                          className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {exp.code && (
+                                <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-800 dark:text-slate-200">
+                                  {exp.code}
+                                </span>
+                              )}
+                              <Link
+                                to={`/experiment/${exp.slug}`}
+                                className="text-sm font-semibold text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400"
+                              >
+                                {exp.title}
+                              </Link>
+                            </div>
+                            <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap gap-3">
+                              <span>
+                                Created: {exp.createdAt ? new Date(exp.createdAt).toLocaleDateString() : '—'}
+                              </span>
+                              <span>
+                                Modified: {exp.updatedAt ? new Date(exp.updatedAt).toLocaleDateString() : '—'}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <Link
+                              to={`/create-experiment?edit=${exp.slug}`}
+                              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200"
+                            >
+                              Edit
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => deleteExperiment(exp.id)}
+                              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60 hover:bg-rose-100"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
-            </Card>
+            </section>
           ))}
         </div>
       )}

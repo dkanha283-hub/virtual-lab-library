@@ -11,8 +11,10 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
     "@tailwindcss/vite": "^4.0.9",
+    "@types/katex": "^0.16.8",
     "@types/three": "^0.173.0",
     "clsx": "^2.1.1",
+    "katex": "^0.19.1",
     "lucide-react": "^0.477.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

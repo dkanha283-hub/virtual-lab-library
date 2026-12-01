@@ -1,4 +1,4 @@
-import { buildExperimentFolderParts, getDriveWebAppUrl, uploadFileToDrive } from '../lib/driveBlueprint'
+import { deleteAssetFromGitHub, uploadAssetToGitHub } from '../lib/githubStorage'
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import type { Department, Laboratory, Experiment, UserRole } from '../types/lab'
 import { INITIAL_DEPARTMENTS, INITIAL_LABORATORIES, INITIAL_EXPERIMENTS } from '../data/initialData'
@@ -358,58 +358,54 @@ export function LabStoreProvider({ children }: { children: React.ReactNode }) {
     if (parentLab) await syncLabToCloud(parentLab)
 
     let finalExp = { ...exp }
-    const driveUrl = getDriveWebAppUrl()
-    const folderParts = buildExperimentFolderParts({
-      departmentName: parentDept?.name || exp.departmentId,
-      labName: parentLab?.name || exp.labId,
-      experimentCode: exp.code,
-      slug: exp.slug,
-    })
+    const branchSlug = parentDept?.name || exp.departmentId || 'general'
+    const labSlug = parentLab?.name || exp.labId || 'general'
+    const baseCode = (finalExp.code || finalExp.slug || finalExp.id).replace(/[^a-zA-Z0-9-_]+/g, '-').toLowerCase()
 
-    if (driveUrl) {
-      if (finalExp.customModelHtml && finalExp.customModelHtml.trim().startsWith('<')) {
-        const up3d = await uploadFileToDrive({
-          folderParts,
-          fileName: `${finalExp.slug || finalExp.id}-3d.html`,
-          mimeType: 'text/html',
-          content: finalExp.customModelHtml,
-          webAppUrl: driveUrl,
-        })
-        if (up3d.ok && up3d.fileId) {
-          finalExp = {
-            ...finalExp,
-            driveFolderPath: up3d.folderPath || `Virtual Lab Library Storage/${folderParts.join('/')}`,
-            drive3dFileId: up3d.fileId,
-            customModelHtml: undefined,
-          }
-          setExperiments((prev) => prev.map((e) => (e.id === finalExp.id ? finalExp : e)))
+    if (finalExp.customModelHtml && finalExp.customModelHtml.trim().startsWith('<')) {
+      const up3d = await uploadAssetToGitHub({
+        category: 'html',
+        branchName: branchSlug,
+        labName: labSlug,
+        fileName: `${baseCode}-3d.html`,
+        content: finalExp.customModelHtml,
+        isBase64: false,
+        commitMessage: `Save 3D HTML for ${finalExp.code || finalExp.slug}`,
+      })
+      if (up3d.ok && up3d.publicUrl) {
+        finalExp = {
+          ...finalExp,
+          customModelHtml: up3d.publicUrl,
+          has3dModel: true,
         }
+        setExperiments((prev) => prev.map((e) => (e.id === finalExp.id ? finalExp : e)))
       }
+    }
 
-      if (finalExp.customSimulationHtml && finalExp.customSimulationHtml.trim().startsWith('<')) {
-        const upSim = await uploadFileToDrive({
-          folderParts,
-          fileName: `${finalExp.slug || finalExp.id}-sim.html`,
-          mimeType: 'text/html',
-          content: finalExp.customSimulationHtml,
-          webAppUrl: driveUrl,
-        })
-        if (upSim.ok && upSim.fileId) {
-          finalExp = {
-            ...finalExp,
-            driveFolderPath: upSim.folderPath || `Virtual Lab Library Storage/${folderParts.join('/')}`,
-            driveSimFileId: upSim.fileId,
-            customSimulationHtml: undefined,
-          }
-          setExperiments((prev) => prev.map((e) => (e.id === finalExp.id ? finalExp : e)))
+    if (finalExp.customSimulationHtml && finalExp.customSimulationHtml.trim().startsWith('<')) {
+      const upSim = await uploadAssetToGitHub({
+        category: 'html',
+        branchName: branchSlug,
+        labName: labSlug,
+        fileName: `${baseCode}-sim.html`,
+        content: finalExp.customSimulationHtml,
+        isBase64: false,
+        commitMessage: `Save simulation HTML for ${finalExp.code || finalExp.slug}`,
+      })
+      if (upSim.ok && upSim.publicUrl) {
+        finalExp = {
+          ...finalExp,
+          customSimulationHtml: upSim.publicUrl,
+          hasSimulation: true,
         }
+        setExperiments((prev) => prev.map((e) => (e.id === finalExp.id ? finalExp : e)))
       }
     }
 
     const cleanPayload = {
       ...finalExp,
-      customModelHtml: finalExp.drive3dFileId ? undefined : finalExp.customModelHtml,
-      customSimulationHtml: finalExp.driveSimFileId ? undefined : finalExp.customSimulationHtml,
+      updatedAt: finalExp.updatedAt || new Date().toISOString(),
+      createdAt: finalExp.createdAt || new Date().toISOString(),
     }
 
     const { error } = await supabase!.from('experiments').upsert({
@@ -532,9 +528,24 @@ export function LabStoreProvider({ children }: { children: React.ReactNode }) {
     syncExperimentToCloud(exp)
   }
   const deleteExperiment = (id: string) => {
+    const target = experiments.find((e) => e.id === id)
     setDeletedIds((prev) => Array.from(new Set([...prev, id])))
     setExperiments((prev) => prev.filter((e) => e.id !== id))
-    if (supabase) { supabase!.from('experiments').delete().eq('id', id); supabase!.from('deleted_items').upsert({ id }) }
+    if (supabase) {
+      supabase!.from('experiments').delete().eq('id', id)
+      supabase!.from('deleted_items').upsert({ id })
+    }
+    if (target) {
+      const candidates = [
+        target.customModelHtml,
+        target.customSimulationHtml,
+        target.circuitDiagramImageUrl,
+        ...(Array.isArray(target.downloads) ? target.downloads.map((d: any) => d?.url) : []),
+      ].filter((u): u is string => typeof u === 'string' && u.includes('/virtual-labs/'))
+      candidates.forEach((u) => {
+        deleteAssetFromGitHub(u, `Delete asset for removed experiment ${target.code || target.id}`)
+      })
+    }
   }
 
   const resetToFactoryDefaults = () => {
