@@ -62,6 +62,26 @@ const STEPS = [
   { id: 5, label: 'Step 5: Preview & Publish', short: '5. Publish' },
 ]
 
+
+function extractGeminiLatexEquations(raw: string): Array<{ label: string; formula: string; description?: string }> {
+  if (!raw) return []
+  const found: Array<{ label: string; formula: string; description?: string }> = []
+  const seen = new Set<string>()
+  const addEq = (expr: string, idx: number) => {
+    const clean = expr.trim()
+    if (!clean || clean.length < 2 || seen.has(clean)) return
+    seen.add(clean)
+    found.push({ label: `Equation ${idx + 1}`, formula: clean })
+  }
+  const blockMatches = [...raw.matchAll(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g)]
+  blockMatches.forEach((m, i) => addEq(m[1] || m[2] || '', i))
+  if (found.length === 0) {
+    const inlineMatches = [...raw.matchAll(/\$([^$\n]+?)\$|\\\(([^)\n]+?)\\\)/g)]
+    inlineMatches.forEach((m, i) => addEq(m[1] || m[2] || '', i))
+  }
+  return found.slice(0, 12)
+}
+
 export function CreateExperimentPage() {
   const { expSlug } = useParams()
   const navigate = useNavigate()

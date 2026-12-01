@@ -123,13 +123,13 @@ Laboratory        : ${lab?.name || 'Laboratory'}
 ====================================================================
 
 1. AIM:
-${exp.aim}
+$<MathText text={exp.aim || ''} />
 
 2. LEARNING OBJECTIVES:
 ${exp.objectives.map((o, i) => `   ${i + 1}. ${o}`).join('\n')}
 
 3. ENGINEERING THEORY:
-${exp.theory}
+$<MathText text={exp.theory || ''} />
 
 4. PROCEDURE:
 ${exp.procedure.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
@@ -263,7 +263,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
           {exp.title}
         </h1>
         <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-          {exp.summary}
+          <MathText text={exp.summary || ''} />
         </p>
       </Card>
 
@@ -343,7 +343,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
                 Aim &amp; Experimental Objectives
               </h2>
               <p className="text-xs sm:text-sm text-slate-800 font-medium leading-relaxed bg-teal-50/50 p-3.5 rounded-xl border border-teal-200/70">
-                {exp.aim}
+                <MathText text={exp.aim || ''} />
               </p>
               <ul className="space-y-2 pt-1">
                 {exp.objectives.map((obj, i) => (
@@ -416,7 +416,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
                 Engineering Theory
               </h2>
               <div className="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-                {exp.theory}
+                <MathText text={exp.theory || ''} />
               </div>
             </Card>
 
@@ -494,7 +494,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
                   kind="3D Model"
                 />
               ) : (
-                <div className="p-6 text-center rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-500">No custom HTML 3D model uploaded for this experiment.</div>
+                <div className="p-6 text-center rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-500">{loadingDriveAssets ? 'Loading 3D model from GitHub repository...' : 'No custom HTML 3D model uploaded for this experiment.'}</div>
               )}
             </div>
           )}
