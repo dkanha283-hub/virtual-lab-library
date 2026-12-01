@@ -499,10 +499,38 @@ export function LabStoreProvider({ children }: { children: React.ReactNode }) {
     setDepartments((prev) => prev.map((d) => (d.id === dept.id ? dept : d)))
     syncDepartmentToCloud(dept)
   }
+  const collectAndDeleteGitHubAssets = (targets: Experiment[], reasonPrefix: string) => {
+    targets.forEach((target) => {
+      const candidates = [
+        target.customModelHtml,
+        target.customSimulationHtml,
+        target.circuitDiagramImageUrl,
+        ...(Array.isArray(target.downloads) ? target.downloads.map((d: any) => d?.url) : []),
+      ].filter((u): u is string => typeof u === 'string' && u.includes('/virtual-labs/'))
+      candidates.forEach((u) => {
+        deleteAssetFromGitHub(u, `${reasonPrefix} (${target.code || target.id})`)
+      })
+    })
+  }
+
   const deleteDepartment = (id: string) => {
-    setDeletedIds((prev) => Array.from(new Set([...prev, id])))
+    const childLabs = laboratories.filter((l) => l.departmentId === id)
+    const childLabIds = new Set(childLabs.map((l) => l.id))
+    const childExps = experiments.filter((e) => e.departmentId === id || childLabIds.has(e.labId))
+    const allRemovedIds = [id, ...childLabs.map((l) => l.id), ...childExps.map((e) => e.id)]
+
+    setDeletedIds((prev) => Array.from(new Set([...prev, ...allRemovedIds])))
     setDepartments((prev) => prev.filter((d) => d.id !== id))
-    if (supabase) { supabase!.from('departments').delete().eq('id', id); supabase!.from('deleted_items').upsert({ id }) }
+    setLaboratories((prev) => prev.filter((l) => l.departmentId !== id))
+    setExperiments((prev) => prev.filter((e) => e.departmentId !== id && !childLabIds.has(e.labId)))
+
+    if (supabase) {
+      supabase!.from('departments').delete().eq('id', id)
+      childLabs.forEach((l) => supabase!.from('laboratories').delete().eq('id', l.id))
+      childExps.forEach((e) => supabase!.from('experiments').delete().eq('id', e.id))
+      supabase!.from('deleted_items').upsert(allRemovedIds.map((itemId) => ({ id: itemId })))
+    }
+    collectAndDeleteGitHubAssets(childExps, 'Cascade delete asset for removed department')
   }
 
   const addLaboratory = (lab: Laboratory) => {
@@ -514,9 +542,19 @@ export function LabStoreProvider({ children }: { children: React.ReactNode }) {
     syncLabToCloud(lab)
   }
   const deleteLaboratory = (id: string) => {
-    setDeletedIds((prev) => Array.from(new Set([...prev, id])))
+    const childExps = experiments.filter((e) => e.labId === id)
+    const allRemovedIds = [id, ...childExps.map((e) => e.id)]
+
+    setDeletedIds((prev) => Array.from(new Set([...prev, ...allRemovedIds])))
     setLaboratories((prev) => prev.filter((l) => l.id !== id))
-    if (supabase) { supabase!.from('laboratories').delete().eq('id', id); supabase!.from('deleted_items').upsert({ id }) }
+    setExperiments((prev) => prev.filter((e) => e.labId !== id))
+
+    if (supabase) {
+      supabase!.from('laboratories').delete().eq('id', id)
+      childExps.forEach((e) => supabase!.from('experiments').delete().eq('id', e.id))
+      supabase!.from('deleted_items').upsert(allRemovedIds.map((itemId) => ({ id: itemId })))
+    }
+    collectAndDeleteGitHubAssets(childExps, 'Cascade delete asset for removed laboratory')
   }
 
   const addExperiment = (exp: Experiment) => {

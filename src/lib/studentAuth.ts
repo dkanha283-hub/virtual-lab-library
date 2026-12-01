@@ -198,3 +198,19 @@ export async function declineStudentAccount(
   if (error) return { ok: false, error: error.message }
   return { ok: true }
 }
+
+
+export async function deleteStudentAccount(studentId: string): Promise<{ ok: boolean; error?: string }> {
+  if (!supabase) return { ok: false, error: 'Supabase is not configured.' }
+  const { error } = await supabase.from('student_accounts').delete().eq('id', studentId)
+  if (error) return { ok: false, error: error.message }
+  return { ok: true }
+}
+
+export async function deleteExpiredStudentAccounts(studentIds: string[]): Promise<{ ok: boolean; deleted: number; error?: string }> {
+  if (!supabase) return { ok: false, deleted: 0, error: 'Supabase is not configured.' }
+  if (!studentIds.length) return { ok: true, deleted: 0 }
+  const { error } = await supabase.from('student_accounts').delete().in('id', studentIds)
+  if (error) return { ok: false, deleted: 0, error: error.message }
+  return { ok: true, deleted: studentIds.length }
+}

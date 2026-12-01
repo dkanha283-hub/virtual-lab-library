@@ -4,6 +4,8 @@ import { Card, Badge, Button } from '../ui/DesignSystem'
 import {
   APPROVAL_DURATIONS,
   approveStudentAccount,
+  deleteStudentAccount,
+  deleteExpiredStudentAccounts,
   declineStudentAccount,
   fetchAllStudents,
   StudentAccount,
@@ -54,6 +56,32 @@ export function StudentApprovalsPanel() {
   }
 
   const pendingCount = students.filter((s) => s.status === 'pending').length
+  const expiredStudents = students.filter(
+    (s) => s.status === 'approved' && s.expires_at && new Date(s.expires_at).getTime() <= Date.now()
+  )
+
+  const handleDeleteExpiredStudent = async (student: StudentAccount) => {
+    if (!window.confirm(`Permanently delete expired student "${student.full_name}" (${student.email})?`)) return
+    const res = await deleteStudentAccount(student.id)
+    if (res.ok) {
+      setStudents((prev) => prev.filter((item) => item.id !== student.id))
+    } else {
+      window.alert(res.error || 'Failed to delete student account.')
+    }
+  }
+
+  const handleDeleteAllExpired = async () => {
+    if (expiredStudents.length === 0) return
+    if (!window.confirm(`Permanently delete all ${expiredStudents.length} expired student account(s)?`)) return
+    const ids = expiredStudents.map((s) => s.id)
+    const res = await deleteExpiredStudentAccounts(ids)
+    if (res.ok) {
+      const idSet = new Set(ids)
+      setStudents((prev) => prev.filter((item) => !idSet.has(item.id)))
+    } else {
+      window.alert(res.error || 'Failed to delete expired student accounts.')
+    }
+  }
 
   return (
     <Card className="p-6 space-y-5 border-2 border-sky-600/25">
@@ -72,7 +100,16 @@ export function StudentApprovalsPanel() {
               )}
             </div>
             <p className="text-xs text-slate-500">
-              Approve students with a time limit (starts immediately upon approval) or decline requests.
+              Approve students with a time limit (starts immediately upon approval), decline requests, or remove expired accounts.
+              {expiredStudents.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleDeleteAllExpired}
+                  className="ml-2 inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
+                >
+                  Delete All Expired ({expiredStudents.length})
+                </button>
+              )}
             </p>
           </div>
         </div>
@@ -177,6 +214,15 @@ export function StudentApprovalsPanel() {
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     {s.status === 'approved' ? 'Renew' : 'Approve'}
                   </button>
+                  {isExpired && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteExpiredStudent(s)}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
+                    >
+                      Delete
+                    </button>
+                  )}
 
                   <button
                     type="button"
