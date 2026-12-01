@@ -95,26 +95,41 @@ export async function deleteAssetFromGitHub(
 
 export async function fetchHtmlFromGitHub(publicOrRepoPath: string): Promise<string | null> {
   if (!publicOrRepoPath) return null
-  const publicUrl = publicOrRepoPath.replace(/^public\//, '/')
+  const trimmed = publicOrRepoPath.trim()
+  if (trimmed.startsWith('<')) return trimmed
+
+  const withoutPublic = trimmed.replace(/^\/?public\//, '/')
+  const normalized = withoutPublic.startsWith('/') ? withoutPublic : '/' + withoutPublic
+  const sep = normalized.includes('?') ? '&' : '?'
+  const cacheBustUrl = normalized + sep + '_cb=' + Date.now()
+
   try {
-    const staticRes = await fetch(publicUrl, { cache: 'no-store' })
+    const staticRes = await fetch(cacheBustUrl, { cache: 'no-store' })
     const ct = staticRes.headers.get('content-type') || ''
-    if (staticRes.ok && ct.includes('text/html')) {
+    if (staticRes.ok && !ct.includes('application/json')) {
       const text = await staticRes.text()
-      if (!text.includes('id="root"')) return text
+      if (text && !text.includes('<div id="root"></div>')) {
+        return text
+      }
     }
   } catch {
-    // Fallback to live GitHub API if Vercel is still building
+    // Fall through to GitHub API if static asset is not yet deployed
   }
 
   try {
-    const clean = publicOrRepoPath.replace(/^\/+/, '')
-    const repoPath = clean.startsWith('public/') ? clean : `public/${clean}`
-    const apiRes = await fetch(`/api/github-storage?path=${encodeURIComponent(repoPath)}`)
-    const data = await apiRes.json()
-    if (data?.ok && typeof data.content === 'string') return data.content
+    const clean = normalized.replace(/^\/+/, '')
+    const repoPath = clean.startsWith('public/') ? clean : 'public/' + clean
+    const apiRes = await fetch('/api/github-storage?path=' + encodeURIComponent(repoPath) + '&_cb=' + Date.now(), {
+      cache: 'no-store',
+    })
+    if (apiRes.ok) {
+      const data = await apiRes.json().catch(() => null)
+      if (typeof data?.content === 'string') return data.content
+      if (typeof data?.html === 'string') return data.html
+    }
   } catch {
-    return null
+    // Ignore fallback error
   }
+
   return null
 }
