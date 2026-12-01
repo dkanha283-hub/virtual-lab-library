@@ -97,7 +97,7 @@ export async function fetchHtmlFromGitHub(publicOrRepoPath: string): Promise<str
   if (!publicOrRepoPath) return null
   const publicUrl = publicOrRepoPath.replace(/^public\//, '/')
   try {
-    const staticRes = await fetch(publicUrl)
+    const staticRes = await fetch(publicUrl, { cache: 'no-store' })
     const ct = staticRes.headers.get('content-type') || ''
     if (staticRes.ok && ct.includes('text/html')) {
       const text = await staticRes.text()
