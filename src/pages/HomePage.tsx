@@ -23,6 +23,8 @@ import {
   Plus,
   Layers,
   ShieldCheck,
+  Sparkles,
+  Play,
 } from 'lucide-react'
 import { useLabStore } from '../context/LabStoreContext'
 import {
@@ -220,71 +222,102 @@ export function HomePage() {
   const activeExperimentList = expTab === 'popular' ? popularExperiments : recentlyAddedExperiments
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
-      {/* SECTION A — HERO */}
-      <section className="bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#334155] rounded-[18px] p-6 sm:p-10 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
-        <div className="max-w-3xl space-y-5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-500/15 border border-blue-200/80 dark:border-blue-500/30 text-[#2563EB] dark:text-[#60A5FA] text-xs font-medium">
-            <Layers className="w-3.5 h-3.5" />
-            <span>Engineering Virtual Laboratories &amp; 3D Simulation Platform</span>
-          </div>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-11">
+      {/* SECTION A — DISTINCT SAAS HERO WITH LIVE PLATFORM METRICS */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#172554] via-[#1E3A8A] to-[#0F766E] text-white rounded-[18px] p-6 sm:p-10 shadow-[0_12px_32px_-12px_rgba(23,37,84,0.35)]">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+          <div className="lg:col-span-8 space-y-5">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/12 border border-white/20 text-blue-100 text-xs font-medium">
+              <Sparkles className="w-3.5 h-3.5 text-teal-300" />
+              <span>Interactive Engineering Labs &amp; 3D Simulations</span>
+            </div>
 
-          <div className="space-y-2.5">
-            <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight text-[#172554] dark:text-[#F8FAFC] leading-tight">
-              Explore Engineering Beyond the Classroom.
-            </h1>
-            <p className="text-sm sm:text-base text-[#64748B] dark:text-[#94A3B8] leading-relaxed max-w-2xl">
-              Discover interactive virtual laboratories, practical experiments, 3D simulations and engineering study resources in one place.
-            </p>
-          </div>
+            <div className="space-y-2.5">
+              <h1 className="text-2xl sm:text-4xl lg:text-[42px] font-semibold tracking-tight text-white leading-[1.15]">
+                Explore Engineering Beyond the Classroom.
+              </h1>
+              <p className="text-sm sm:text-base text-blue-100/90 leading-relaxed max-w-2xl">
+                Discover interactive virtual laboratories, practical experiments, 3D simulations and engineering study resources in one place.
+              </p>
+            </div>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Link to="/laboratories">
-              <Button variant="primary" size="md">
-                Explore Laboratories <ArrowRight className="w-4 h-4" />
-              </Button>
-            </Link>
-            <a href="#featured-virtual-labs">
-              <Button variant="outline" size="md">
-                <Box className="w-4 h-4 text-[#0F766E] dark:text-[#2DD4BF]" />
-                Discover Virtual Labs
-              </Button>
-            </a>
-            {isStaff && (
-              <Link to="/create">
-                <Button variant="secondary" size="md">
-                  <Plus className="w-4 h-4" /> Create Experiment
-                </Button>
-              </Link>
-            )}
-          </div>
-
-          <div className="pt-2 max-w-2xl">
-            <div className="relative flex items-center">
-              <Search className="w-4 h-4 text-[#64748B] absolute left-4 pointer-events-none" />
-              <input
-                id="global-hero-search"
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search departments, laboratories, experiments (e.g. EXP-01), apparatus, or manuals..."
-                aria-label="Search laboratories, experiments, and resources"
-                className="w-full h-12 pl-11 pr-20 rounded-[10px] bg-[#F8FAFC] dark:bg-[#0B1120] hover:bg-white dark:hover:bg-[#111827] focus:bg-white dark:focus:bg-[#111827] border border-[#CBD5E1] dark:border-[#334155] focus:border-[#2563EB] dark:focus:border-[#60A5FA] text-sm text-[#172554] dark:text-[#F8FAFC] placeholder:text-[#94A3B8] focus:outline-none focus:ring-3 focus:ring-[#2563EB]/15 transition-all"
-              />
-              {query ? (
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link to="/laboratories">
                 <button
                   type="button"
-                  onClick={() => setQuery('')}
-                  className="absolute right-3 p-1.5 rounded-[8px] text-[#64748B] hover:text-[#172554] hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
-                  aria-label="Clear search"
+                  className="inline-flex items-center gap-2 h-10 px-4 rounded-[10px] bg-white text-[#172554] hover:bg-blue-50 text-xs sm:text-sm font-semibold transition-colors cursor-pointer shadow-xs"
                 >
-                  <X className="w-4 h-4" />
+                  Explore Laboratories <ArrowRight className="w-4 h-4" />
                 </button>
-              ) : (
-                <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 rounded bg-white dark:bg-[#1E293B] border border-[#E2E8F0] dark:border-[#334155] text-[10px] font-mono text-[#64748B] absolute right-3.5 pointer-events-none">
-                  ⌘K
-                </kbd>
+              </Link>
+              <a href="#featured-virtual-labs">
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-2 h-10 px-4 rounded-[10px] bg-white/10 hover:bg-white/18 text-white border border-white/25 text-xs sm:text-sm font-medium transition-colors cursor-pointer"
+                >
+                  <Box className="w-4 h-4 text-teal-300" />
+                  Discover Virtual Labs
+                </button>
+              </a>
+              {isStaff && (
+                <Link to="/create">
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-2 h-10 px-4 rounded-[10px] bg-[#0F766E] hover:bg-[#115E59] text-white border border-teal-400/30 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" /> Create Experiment
+                  </button>
+                </Link>
               )}
+            </div>
+
+            <div className="pt-1 max-w-2xl">
+              <div className="relative flex items-center">
+                <Search className="w-4 h-4 text-slate-400 absolute left-4 pointer-events-none" />
+                <input
+                  id="global-hero-search"
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search departments, labs, experiments (EXP-01), apparatus, or manuals..."
+                  aria-label="Search laboratories, experiments, and resources"
+                  className="w-full h-11 pl-11 pr-20 rounded-[10px] bg-white text-[#172554] placeholder:text-slate-400 text-sm border border-white/30 focus:outline-none focus:ring-3 focus:ring-teal-300/50 transition-all shadow-xs"
+                />
+                {query ? (
+                  <button
+                    type="button"
+                    onClick={() => setQuery('')}
+                    className="absolute right-3 p-1.5 rounded-[8px] text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+                    aria-label="Clear search"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                ) : (
+                  <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-mono absolute right-3.5 pointer-events-none">
+                    ⌘K
+                  </kbd>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Quick Summary Strip (Real Counts Only) */}
+          <div className="lg:col-span-4 grid grid-cols-2 gap-3">
+            <div className="rounded-[14px] bg-white/10 border border-white/15 p-4 backdrop-blur-xs">
+              <div className="text-2xl font-semibold text-white">{visibleDepartments.length}</div>
+              <div className="text-xs text-blue-100/80 mt-0.5">Departments</div>
+            </div>
+            <div className="rounded-[14px] bg-white/10 border border-white/15 p-4 backdrop-blur-xs">
+              <div className="text-2xl font-semibold text-white">{visibleLabs.length}</div>
+              <div className="text-xs text-blue-100/80 mt-0.5">Laboratories</div>
+            </div>
+            <div className="rounded-[14px] bg-white/10 border border-white/15 p-4 backdrop-blur-xs">
+              <div className="text-2xl font-semibold text-white">{visibleExperiments.length}</div>
+              <div className="text-xs text-blue-100/80 mt-0.5">Experiments</div>
+            </div>
+            <div className="rounded-[14px] bg-white/10 border border-white/15 p-4 backdrop-blur-xs">
+              <div className="text-2xl font-semibold text-teal-200">{featuredVirtualLabs.length}</div>
+              <div className="text-xs text-blue-100/80 mt-0.5">3D &amp; Simulations</div>
             </div>
           </div>
         </div>
@@ -292,11 +325,11 @@ export function HomePage() {
 
       {/* LIVE SEARCH RESULTS */}
       {searchResults && (
-        <section className="bg-white dark:bg-[#111827] border border-[#2563EB]/30 rounded-[16px] p-5 sm:p-6 space-y-6">
+        <section className="bg-white dark:bg-[#111827] border-2 border-[#2563EB]/40 rounded-[16px] p-5 sm:p-6 space-y-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E2E8F0] dark:border-[#334155]">
             <div>
               <h2 className="text-base font-semibold text-[#172554] dark:text-[#F8FAFC]">
-                Results for &ldquo;{query}&rdquo;
+                Search Results for &ldquo;{query}&rdquo;
               </h2>
               <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
                 {searchResults.matchingExperiments.length} experiments • {searchResults.matchingLabs.length} labs • {searchResults.matchingDepartments.length} departments • {searchResults.matchingResources.length} resources
@@ -411,12 +444,12 @@ export function HomePage() {
               </div>
             }
           />
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
             {recentExperiments.slice(0, 2).map((exp) => (
               <Link
                 key={exp.id}
                 to={`/experiment/${exp.slug}`}
-                className="flex items-center justify-between p-4 rounded-[14px] bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#334155] hover:border-[#2563EB]/60 transition-colors"
+                className="flex items-center justify-between p-4 rounded-[14px] bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#334155] border-l-4 border-l-[#2563EB] hover:shadow-sm transition-all"
               >
                 <div className="min-w-0 pr-3 space-y-1">
                   <div className="flex items-center gap-2">
@@ -425,14 +458,14 @@ export function HomePage() {
                   </div>
                   <div className="text-sm font-semibold text-[#172554] dark:text-[#F8FAFC] truncate">{exp.title}</div>
                 </div>
-                <ArrowRight className="w-4 h-4 text-[#64748B] shrink-0" />
+                <ArrowRight className="w-4 h-4 text-[#2563EB] shrink-0" />
               </Link>
             ))}
             {recentLabs.slice(0, 2).map((lab) => (
               <Link
                 key={lab.id}
                 to={`/laboratory/${lab.slug}`}
-                className="flex items-center justify-between p-4 rounded-[14px] bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#334155] hover:border-[#0F766E]/60 transition-colors"
+                className="flex items-center justify-between p-4 rounded-[14px] bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#334155] border-l-4 border-l-[#0F766E] hover:shadow-sm transition-all"
               >
                 <div className="min-w-0 pr-3 space-y-1">
                   <div className="flex items-center gap-2">
@@ -441,7 +474,7 @@ export function HomePage() {
                   </div>
                   <div className="text-sm font-semibold text-[#172554] dark:text-[#F8FAFC] truncate">{lab.name}</div>
                 </div>
-                <ArrowRight className="w-4 h-4 text-[#64748B] shrink-0" />
+                <ArrowRight className="w-4 h-4 text-[#0F766E] shrink-0" />
               </Link>
             ))}
           </div>
@@ -465,7 +498,7 @@ export function HomePage() {
             type="button"
             onClick={() => setSelectedDeptFilter('all')}
             className={cn(
-              'px-3 py-1.5 rounded-[8px] text-xs font-medium border shrink-0 transition-colors cursor-pointer',
+              'px-3.5 py-1.5 rounded-[8px] text-xs font-medium border shrink-0 transition-colors cursor-pointer',
               selectedDeptFilter === 'all'
                 ? 'bg-[#172554] dark:bg-[#2563EB] text-white border-transparent'
                 : 'bg-white dark:bg-[#111827] text-[#64748B] dark:text-[#94A3B8] border-[#E2E8F0] dark:border-[#334155]'
@@ -479,7 +512,7 @@ export function HomePage() {
               type="button"
               onClick={() => setSelectedDeptFilter(selectedDeptFilter === dept.id ? 'all' : dept.id)}
               className={cn(
-                'px-3 py-1.5 rounded-[8px] text-xs font-medium border shrink-0 transition-colors cursor-pointer',
+                'px-3.5 py-1.5 rounded-[8px] text-xs font-medium border shrink-0 transition-colors cursor-pointer',
                 selectedDeptFilter === dept.id
                   ? 'bg-[#2563EB] text-white border-[#2563EB]'
                   : 'bg-white dark:bg-[#111827] text-[#64748B] dark:text-[#94A3B8] border-[#E2E8F0] dark:border-[#334155]'
@@ -497,10 +530,10 @@ export function HomePage() {
             const expCount = visibleExperiments.filter((e) => e.departmentId === dept.id).length
             return (
               <Link key={dept.id} to={`/department/${dept.slug}`} className="group block">
-                <Card className="p-5 h-full flex flex-col justify-between hover:border-[#2563EB]/60 dark:hover:border-[#60A5FA]/60">
+                <Card className="p-5 h-full flex flex-col justify-between hover:border-[#2563EB] dark:hover:border-[#60A5FA] hover:shadow-md">
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <div className="w-10 h-10 rounded-[10px] bg-slate-100 dark:bg-[#1E293B] group-hover:bg-blue-50 dark:group-hover:bg-blue-500/15 border border-[#E2E8F0] dark:border-[#334155] flex items-center justify-center text-[#172554] dark:text-[#F8FAFC] group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] transition-colors">
+                      <div className="w-11 h-11 rounded-[10px] bg-blue-50 dark:bg-blue-500/15 border border-blue-200/70 dark:border-blue-500/30 flex items-center justify-center text-[#2563EB] dark:text-[#60A5FA]">
                         <IconComp className="w-5 h-5" />
                       </div>
                       <Badge mono tone="slate">{dept.code}</Badge>
@@ -617,25 +650,41 @@ export function HomePage() {
               const lab = laboratories.find((l) => l.id === exp.labId)
               return (
                 <Link key={exp.id} to={`/experiment/${exp.slug}`} className="group block">
-                  <Card className="p-5 h-full flex flex-col justify-between hover:border-[#0F766E]/60 dark:hover:border-[#2DD4BF]/60">
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <Badge mono tone="teal">{exp.code}</Badge>
-                        <div className="flex items-center gap-1.5">
-                          {(exp.has3dModel || exp.customModelHtml) && <Badge tone="teal"><Box className="w-3 h-3" /> 3D</Badge>}
-                          {(exp.hasSimulation || exp.customSimulationHtml) && <Badge tone="blue"><Sliders className="w-3 h-3" /> Sim</Badge>}
-                        </div>
+                  <Card className="overflow-hidden h-full flex flex-col justify-between hover:border-[#0F766E] dark:hover:border-[#2DD4BF] hover:shadow-md">
+                    <div className="h-28 bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#134E4A] p-4 flex flex-col justify-between text-white">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="px-2 py-0.5 rounded bg-white/15 font-mono text-[11px]">{exp.code}</span>
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-teal-300">
+                          <Play className="w-3.5 h-3.5 fill-current" /> Interactive Lab
+                        </span>
                       </div>
-                      <h3 className="text-sm sm:text-base font-semibold text-[#172554] dark:text-[#F8FAFC] group-hover:text-[#0F766E] dark:group-hover:text-[#2DD4BF] transition-colors line-clamp-2">
-                        {exp.title}
-                      </h3>
-                      <p className="text-xs text-[#64748B] dark:text-[#94A3B8] line-clamp-2 leading-relaxed">{exp.summary}</p>
+                      <div className="flex items-center gap-2 text-[11px] text-slate-200">
+                        {(exp.has3dModel || exp.customModelHtml) && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-teal-500/20 text-teal-200">
+                            <Box className="w-3 h-3" /> 3D Model
+                          </span>
+                        )}
+                        {(exp.hasSimulation || exp.customSimulationHtml) && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-500/20 text-blue-200">
+                            <Sliders className="w-3 h-3" /> Simulation
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <div className="pt-4 mt-4 border-t border-[#E2E8F0] dark:border-[#334155] flex items-center justify-between text-xs text-[#64748B] dark:text-[#94A3B8]">
-                      <span className="truncate pr-2">{lab?.name || exp.experimentNumber}</span>
-                      <span className="font-medium text-[#0F766E] dark:text-[#2DD4BF] inline-flex items-center gap-1 shrink-0">
-                        Launch <ArrowRight className="w-3.5 h-3.5" />
-                      </span>
+
+                    <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
+                      <div className="space-y-1.5">
+                        <h3 className="text-sm sm:text-base font-semibold text-[#172554] dark:text-[#F8FAFC] group-hover:text-[#0F766E] dark:group-hover:text-[#2DD4BF] transition-colors line-clamp-2">
+                          {exp.title}
+                        </h3>
+                        <p className="text-xs text-[#64748B] dark:text-[#94A3B8] line-clamp-2 leading-relaxed">{exp.summary}</p>
+                      </div>
+                      <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#334155] flex items-center justify-between text-xs text-[#64748B] dark:text-[#94A3B8]">
+                        <span className="truncate pr-2">{lab?.name || exp.experimentNumber}</span>
+                        <span className="font-medium text-[#0F766E] dark:text-[#2DD4BF] inline-flex items-center gap-1 shrink-0">
+                          Launch <ArrowRight className="w-3.5 h-3.5" />
+                        </span>
+                      </div>
                     </div>
                   </Card>
                 </Link>
@@ -707,7 +756,7 @@ export function LabCard({ lab }: { lab: any }) {
 
   return (
     <Link to={`/laboratory/${lab.slug}`} className="group block">
-      <Card className="p-5 h-full flex flex-col justify-between hover:border-[#2563EB]/60 dark:hover:border-[#60A5FA]/60">
+      <Card className="p-5 h-full flex flex-col justify-between hover:border-[#0F766E] dark:hover:border-[#2DD4BF] hover:shadow-md border-t-4 border-t-[#0F766E]">
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
@@ -716,7 +765,7 @@ export function LabCard({ lab }: { lab: any }) {
             </div>
             <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">Semester {lab.semester}</span>
           </div>
-          <h3 className="text-base font-semibold text-[#172554] dark:text-[#F8FAFC] group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] transition-colors">
+          <h3 className="text-base font-semibold text-[#172554] dark:text-[#F8FAFC] group-hover:text-[#0F766E] dark:group-hover:text-[#2DD4BF] transition-colors">
             {lab.name}
           </h3>
           <p className="text-xs text-[#64748B] dark:text-[#94A3B8] leading-relaxed line-clamp-2">{lab.description}</p>
@@ -734,7 +783,7 @@ export function LabCard({ lab }: { lab: any }) {
           <span>
             <strong className="font-semibold text-[#172554] dark:text-[#F8FAFC]">{expCount}</strong> Experiments{lab.roomNumber ? ` • ${lab.roomNumber}` : ''}
           </span>
-          <span className="font-medium text-[#2563EB] dark:text-[#60A5FA] inline-flex items-center gap-1">
+          <span className="font-medium text-[#0F766E] dark:text-[#2DD4BF] inline-flex items-center gap-1">
             Open Lab <ArrowRight className="w-3.5 h-3.5" />
           </span>
         </div>
@@ -755,7 +804,7 @@ export function ExperimentCard({
   showViews?: boolean
 }) {
   return (
-    <Card className="p-5 hover:border-[#2563EB]/60 dark:hover:border-[#60A5FA]/60 flex flex-col justify-between">
+    <Card className="p-5 hover:border-[#2563EB] dark:hover:border-[#60A5FA] hover:shadow-md flex flex-col justify-between">
       <div>
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
