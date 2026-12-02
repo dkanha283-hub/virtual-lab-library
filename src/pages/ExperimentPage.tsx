@@ -1,3 +1,4 @@
+import { DiagramZoom } from '../components/ui/DiagramZoom'
 import { MathText } from '../components/MathText'
 import { fetchHtmlFromGitHub } from '../lib/githubStorage'
 import { getSavedStudentSession, isStudentAccessActive, refreshStudentSession, StudentAccount } from '../lib/studentAuth'
@@ -157,7 +158,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
     return (
       <div className="max-w-xl mx-auto px-4 py-14">
         <Card className="p-8 text-center space-y-5 border-2 border-teal-600/20">
-          <div className="w-14 h-14 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center mx-auto font-extrabold text-xl">
+          <div className="w-14 h-14 rounded-[14px] bg-teal-50 text-teal-700 flex items-center justify-center mx-auto font-extrabold text-xl">
             🔒
           </div>
           <div className="space-y-1.5">
@@ -269,7 +270,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
 
       {/* Sticky Segmented Mode Bar (Prevents Excessive Scrolling on iPad & Desktop) */}
       <div className="sticky top-16 z-30 bg-slate-50/95 backdrop-blur-md py-2">
-        <div className="bg-white border border-slate-200 rounded-2xl p-1.5 flex items-center gap-1.5 overflow-x-auto shadow-2xs">
+        <div className="bg-white border border-slate-200 rounded-[14px] p-1.5 flex items-center gap-1.5 overflow-x-auto shadow-2xs">
           <button
             onClick={() => setActiveTab('all')}
             className={cn(
@@ -462,12 +463,8 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">{exp.circuitDiagramDescription}</p>
             </div>
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col items-center">
-              <img
-                src={exp.circuitDiagramImageUrl}
-                alt={exp.title + " Circuit Diagram"}
-                className="w-full max-w-3xl max-h-[460px] object-contain rounded-xl"
-              />
+            <div className="bg-white border border-slate-200 rounded-[14px] p-4 flex flex-col items-center">
+              <DiagramZoom src={exp.circuitDiagramImageUrl} alt={`${exp.title} — Circuit Diagram`} />
             </div>
           </Card>
           )}
@@ -494,7 +491,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
                   kind="3D Model"
                 />
               ) : (
-                <div className="p-6 text-center rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-500">{loadingDriveAssets ? 'Loading 3D model from GitHub repository...' : 'No custom HTML 3D model uploaded for this experiment.'}</div>
+                <div className="p-6 text-center rounded-[14px] bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-500">{loadingDriveAssets ? 'Loading 3D model from GitHub repository...' : 'No custom HTML 3D model uploaded for this experiment.'}</div>
               )}
             </div>
           )}
@@ -516,7 +513,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
                   kind="Virtual Lab Simulation"
                 />
               ) : (
-                <div className="p-6 text-center rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-500">{loadingDriveAssets ? 'Loading simulator from GitHub repository...' : 'No custom HTML simulator uploaded for this experiment.'}</div>
+                <div className="p-6 text-center rounded-[14px] bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-500">{loadingDriveAssets ? 'Loading simulator from GitHub repository...' : 'No custom HTML simulator uploaded for this experiment.'}</div>
               )}
             </div>
           )}

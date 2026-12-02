@@ -38,7 +38,7 @@ export function AdminLoginCard({
     <div className="max-w-md mx-auto px-4 py-12">
       <Card className="p-6 sm:p-8 space-y-6 shadow-md border-slate-200">
         <div className="text-center space-y-2.5">
-          <div className="w-14 h-14 rounded-2xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center mx-auto">
+          <div className="w-14 h-14 rounded-[14px] bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center mx-auto">
             <Lock className="w-6 h-6" />
           </div>
           <div className="flex justify-center">

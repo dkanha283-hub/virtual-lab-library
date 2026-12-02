@@ -111,7 +111,7 @@ export function StudentAuthPage() {
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10 space-y-6">
       <div className="text-center space-y-2">
-        <div className="w-12 h-12 rounded-2xl bg-teal-100 text-teal-700 flex items-center justify-center mx-auto">
+        <div className="w-12 h-12 rounded-[14px] bg-teal-100 text-teal-700 flex items-center justify-center mx-auto">
           <GraduationCap className="w-6 h-6" />
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">

@@ -215,7 +215,7 @@ export function AdminPage() {
       </Card>
 
       {statusBanner && (
-        <div className="p-4 rounded-2xl bg-teal-50 border border-teal-200 text-xs sm:text-sm text-teal-900 flex items-center gap-2 font-medium">
+        <div className="p-4 rounded-[14px] bg-teal-50 border border-teal-200 text-xs sm:text-sm text-teal-900 flex items-center gap-2 font-medium">
           <CheckCircle2 className="w-4 h-4 text-teal-700 shrink-0" />
           <span>{statusBanner}</span>
         </div>
@@ -307,7 +307,7 @@ export function AdminPage() {
             Manage Departments ({departments.length})
           </h2>
 
-          <form onSubmit={handleCreateDept} className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <form onSubmit={handleCreateDept} className="space-y-3 bg-slate-50 p-4 rounded-[14px] border border-slate-200">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2">
                 <FormField label="Department Name" required>
@@ -387,7 +387,7 @@ export function AdminPage() {
             Manage Laboratories ({laboratories.length})
           </h2>
 
-          <form onSubmit={handleCreateLab} className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <form onSubmit={handleCreateLab} className="space-y-3 bg-slate-50 p-4 rounded-[14px] border border-slate-200">
             <FormField label="Department" required>
               <select
                 value={labDeptId}

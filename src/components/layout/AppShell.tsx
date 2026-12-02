@@ -1,3 +1,4 @@
+import { ThemeToggle } from '../ui/ThemeToggle'
 import React, { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -21,9 +22,7 @@ import {
   PanelLeftOpen,
   RefreshCw,
   GraduationCap,
-  Sun,
-  Moon,
-} from 'lucide-react'
+  } from 'lucide-react'
 import { useLabStore } from '../../context/LabStoreContext'
 import { cn } from '../../lib/utils'
 import { Button, Badge } from '../ui/DesignSystem'
@@ -46,22 +45,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const location = useLocation()
   const navigate = useNavigate()
 
-  const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState(false)
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
-  const [darkMode, setDarkMode] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('vll_theme') === 'dark'
-    } catch {
-      return false
-    }
+  const [desktopSidebarCollapsed, setDesktopSidebarCollapsed] = useState<boolean>(() => {
+    try { return localStorage.getItem('vll-sidebar-collapsed') === 'true' } catch { return false }
   })
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', darkMode)
-    try {
-      localStorage.setItem('vll_theme', darkMode ? 'dark' : 'light')
-    } catch {}
-  }, [darkMode])
+    try { localStorage.setItem('vll-sidebar-collapsed', String(desktopSidebarCollapsed)) } catch {}
+  }, [desktopSidebarCollapsed])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        if (location.pathname !== '/') {
+          navigate('/?focusSearch=1')
+        } else {
+          document.getElementById('global-hero-search')?.focus()
+        }
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [location.pathname, navigate])
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
+
 
   const recentLabs = recentLabIds
     .map((id) => laboratories.find((l) => l.id === id))
@@ -141,7 +148,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         {/* Recent Visited Labs */}
-        <div className="bg-slate-100/90 border border-slate-200/90 rounded-2xl p-3 space-y-2">
+        <div className="bg-slate-100/90 border border-slate-200/90 rounded-[14px] p-3 space-y-2">
           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 px-1">
             <History className="w-3.5 h-3.5 text-teal-700 shrink-0" />
             <span>Recent Visited Labs</span>
@@ -172,7 +179,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Recent Visited Experiments */}
-        <div className="bg-slate-100/90 border border-slate-200/90 rounded-2xl p-3 space-y-2">
+        <div className="bg-slate-100/90 border border-slate-200/90 rounded-[14px] p-3 space-y-2">
           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 px-1">
             <History className="w-3.5 h-3.5 text-sky-700 shrink-0" />
             <span>Recent Visited Experiments</span>
@@ -352,15 +359,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
           )}
         
-            <button
-              type="button"
-              onClick={() => setDarkMode((d) => !d)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer transition-colors"
-              title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            >
-              {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
-              <span className="hidden sm:inline">{darkMode ? 'Light' : 'Dark'}</span>
-            </button>
+            <ThemeToggle compact />
           </div>
       </header>
 
@@ -405,17 +404,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="flex-1 min-w-0 flex flex-col justify-between">
           <div className="flex-1">{children}</div>
 
-          <footer className="bg-white border-t border-slate-200 mt-16 py-6 px-4 sm:px-8 text-xs text-slate-500">
-            <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div>
-                <strong className="text-slate-800">Virtual Lab Library</strong> — Password-Protected Engineering Lab &amp; HTML 3D Platform
+          <footer className="bg-white dark:bg-[#111827] border-t border-[#E2E8F0] dark:border-[#334155] mt-16 py-8 px-4 sm:px-8 text-xs text-[#64748B] dark:text-[#94A3B8]">
+            <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="font-semibold text-[#172554] dark:text-[#F8FAFC]">Virtual Lab Library</div>
+                <p className="text-[11px]">Engineering Education, 3D Apparatus Visualization &amp; Virtual Simulation Platform</p>
               </div>
-              <div className="flex flex-wrap items-center gap-4">
-                <Link to="/departments" className="hover:text-teal-700">Departments</Link>
-                <Link to="/laboratories" className="hover:text-teal-700">Laboratories</Link>
-                <Link to="/experiments" className="hover:text-teal-700">Experiments</Link>
-                <Link to={isAdminAuthenticated ? '/admin' : '/login'} className="text-teal-700 font-semibold inline-flex items-center gap-0.5">
-                  {isAdminAuthenticated ? 'Admin Panel' : 'Admin Login'} <ChevronRight className="w-3.5 h-3.5" />
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <Link to="/departments" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA]">Departments</Link>
+                <Link to="/laboratories" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA]">Laboratories</Link>
+                <Link to="/experiments" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA]">Experiments</Link>
+                <Link to="/recent" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA]">Recent</Link>
+                <Link to="/bookmarks" className="hover:text-[#2563EB] dark:hover:text-[#60A5FA]">Saved</Link>
+                <Link to={isAdminAuthenticated ? '/admin' : '/login'} className="text-[#2563EB] dark:text-[#60A5FA] font-medium inline-flex items-center gap-0.5 hover:underline">
+                  {isAdminAuthenticated ? 'Admin Workspace' : 'Admin Login'} <ChevronRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
             </div>

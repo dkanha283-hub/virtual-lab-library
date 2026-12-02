@@ -207,7 +207,7 @@ export function SandboxedHtmlLabViewer({
         'bg-slate-950 overflow-hidden flex flex-col transition-all relative',
         isFullscreen
           ? 'fixed inset-0 z-[9999] w-screen h-[100dvh] rounded-none border-0 shadow-none overscroll-none'
-          : 'border border-slate-800 rounded-2xl shadow-xl'
+          : 'border border-slate-800 rounded-[14px] shadow-sm'
       )}
     >
       {/* Top Toolbar: hidden in fullscreen mode */}
@@ -240,7 +240,7 @@ export function SandboxedHtmlLabViewer({
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-600 text-white text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer"
             >
               <Maximize2 className="w-3.5 h-3.5" /> Fullscreen
             </button>
@@ -270,7 +270,7 @@ export function SandboxedHtmlLabViewer({
         referrerPolicy="no-referrer"
         className={cn(
           'w-full border-0 bg-slate-950',
-          isFullscreen ? 'flex-1 h-full' : 'h-[480px] sm:h-[560px]'
+          isFullscreen ? 'flex-1 h-full' : 'h-[520px] sm:h-[620px] lg:h-[680px]'
         )}
       />
     </div>

@@ -598,7 +598,7 @@ export function CreateExperimentPage() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Top Studio Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 rounded-[14px] p-5 shadow-2xs">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Link
@@ -625,7 +625,7 @@ export function CreateExperimentPage() {
       </div>
 
       {/* Stepper Progress Bar */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-2 grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+      <div className="bg-white border border-slate-200 rounded-[14px] p-2 grid grid-cols-2 sm:grid-cols-5 gap-1.5">
         {STEPS.map((s) => {
           const active = step === s.id
           const completed = step > s.id
@@ -651,14 +651,14 @@ export function CreateExperimentPage() {
 
       {/* Validation or Save Notice */}
       {validationError && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-800 flex items-center gap-2.5 font-medium">
+        <div className="p-4 rounded-[14px] bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-800 flex items-center gap-2.5 font-medium">
           <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
           <span>{validationError}</span>
         </div>
       )}
 
       {notice && (
-        <div className="p-4 rounded-2xl bg-teal-50 border border-teal-200 text-xs sm:text-sm text-teal-900 flex items-center justify-between gap-2.5 font-medium">
+        <div className="p-4 rounded-[14px] bg-teal-50 border border-teal-200 text-xs sm:text-sm text-teal-900 flex items-center justify-between gap-2.5 font-medium">
           <span className="flex items-center gap-2">
             <CheckCircle2 className="w-5 h-5 text-teal-700 shrink-0" />
             {notice}
@@ -912,7 +912,7 @@ export function CreateExperimentPage() {
           </div>
 
           {/* Dynamic Apparatus Table Editor */}
-          <div className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <div className="space-y-3 bg-slate-50 p-4 rounded-[14px] border border-slate-200">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
                 Apparatus &amp; Instruments Required
@@ -989,7 +989,7 @@ export function CreateExperimentPage() {
           </FormField>
 
           {/* Dynamic Mathematical Equations Editor */}
-          <div className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <div className="space-y-3 bg-slate-50 p-4 rounded-[14px] border border-slate-200">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
                 Mathematical Equations (SI Units)
@@ -1069,7 +1069,7 @@ export function CreateExperimentPage() {
             </FormField>
           </div>
 
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+          <div className="bg-slate-50 border border-slate-200 rounded-[14px] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="text-xs font-bold uppercase tracking-wider text-slate-700">
@@ -1153,7 +1153,7 @@ export function CreateExperimentPage() {
           </div>
 
           {/* Viva Questions Editor */}
-          <div className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <div className="space-y-3 bg-slate-50 p-4 rounded-[14px] border border-slate-200">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
                 Viva-Voce Questions &amp; Answers
@@ -1243,7 +1243,7 @@ export function CreateExperimentPage() {
 
           {/* Yes / No Toggles (From Wireframe: "Have any 3D model or not [x] Yes [ ] No") */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+            <div className="p-4 rounded-[14px] bg-slate-50 border border-slate-200 flex items-center justify-between">
               <div>
                 <div className="text-sm font-bold text-slate-900">
                   Include Interactive 3D Model?
@@ -1282,7 +1282,7 @@ export function CreateExperimentPage() {
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+            <div className="p-4 rounded-[14px] bg-slate-50 border border-slate-200 flex items-center justify-between">
               <div>
                 <div className="text-sm font-bold text-slate-900">
                   Include Virtual Lab Simulation?
@@ -1325,7 +1325,7 @@ export function CreateExperimentPage() {
           {/* Wireframe Two-Column Layout: Left Configuration Box + Right Live Preview Box */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Left Column: Validated 3D & Simulation Configuration */}
-            <div className="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-5">
+            <div className="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-[14px] p-5 space-y-5">
               <div className="text-xs font-bold uppercase tracking-wider text-teal-800">
                 Validated 3D &amp; Simulation Configuration
               </div>
@@ -1488,7 +1488,7 @@ export function CreateExperimentPage() {
             </div>
 
             {/* Right Column: Live Interactive Preview Box (Matches Wireframe "Preview [Play]" Box) */}
-            <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+            <div className="lg:col-span-7 bg-white border border-slate-200 rounded-[14px] p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2">
                   <Play className="w-4 h-4 text-teal-700" />
@@ -1619,8 +1619,8 @@ export function CreateExperimentPage() {
           {hasDocuments && (
             <div className="space-y-6">
               {/* iPad Touch File Import Box */}
-              <div className="border-2 border-dashed border-teal-600/40 bg-teal-50/30 rounded-2xl p-6 text-center space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-teal-700/10 text-teal-700 flex items-center justify-center mx-auto">
+              <div className="border-2 border-dashed border-teal-600/40 bg-teal-50/30 rounded-[14px] p-6 text-center space-y-3">
+                <div className="w-12 h-12 rounded-[14px] bg-teal-700/10 text-teal-700 flex items-center justify-center mx-auto">
                   <Upload className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
@@ -1672,7 +1672,7 @@ export function CreateExperimentPage() {
                 {downloads.map((dl) => (
                   <div
                     key={dl.id}
-                    className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="p-4 rounded-[14px] bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-teal-700 font-mono text-xs font-bold">
@@ -1755,7 +1755,7 @@ export function CreateExperimentPage() {
             </div>
 
             {/* Summary Preview Card */}
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4">
+            <div className="bg-slate-50 border border-slate-200 rounded-[14px] p-5 space-y-4">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge mono tone="sky">{code}</Badge>
                 <Badge mono tone="slate">{experimentNumber}</Badge>

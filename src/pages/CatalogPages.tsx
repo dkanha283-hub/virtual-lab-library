@@ -407,7 +407,7 @@ export function MyContributionsPage() {
         </p>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between p-4 rounded-2xl bg-white shadow-sm border border-slate-200">
+      <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between p-4 rounded-[14px] bg-white shadow-sm border border-slate-200">
         <input
           type="search"
           value={searchQuery}
@@ -439,7 +439,7 @@ export function MyContributionsPage() {
       </div>
 
       {groupedByBranchAndLab.length === 0 ? (
-        <div className="p-8 text-center rounded-2xl border border-dashed border-slate-300 text-sm text-slate-500">
+        <div className="p-8 text-center rounded-[14px] border border-dashed border-slate-300 text-sm text-slate-500">
           No matching experiments found.
         </div>
       ) : (
@@ -447,7 +447,7 @@ export function MyContributionsPage() {
           {groupedByBranchAndLab.map((branchGroup) => (
             <section
               key={branchGroup.branchKey}
-              className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4"
+              className="rounded-[14px] border border-slate-200 bg-white p-4 sm:p-5 space-y-4"
             >
               <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
                 <h2 className="text-base sm:text-lg font-bold text-slate-900">

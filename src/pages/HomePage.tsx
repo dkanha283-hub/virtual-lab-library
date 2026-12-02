@@ -1,6 +1,7 @@
-import React, { useState, useMemo } from 'react'
-import { Link } from 'react-router-dom'
-import { BookOpen,
+import React, { useState, useMemo, useEffect } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import {
+  BookOpen,
   Search,
   Zap,
   Cog,
@@ -17,12 +18,22 @@ import { BookOpen,
   Bookmark,
   Box,
   Sliders,
-  History,
-  Sparkles,
   X,
- } from 'lucide-react'
+  FolderOpen,
+  Plus,
+  Layers,
+  ShieldCheck,
+} from 'lucide-react'
 import { useLabStore } from '../context/LabStoreContext'
-import { Card, Badge, SectionHeader, EmptyState, Button } from '../components/ui/DesignSystem'
+import {
+  Card,
+  Badge,
+  SectionHeader,
+  EmptyState,
+  Button,
+  StatCard,
+  ResourceCard,
+} from '../components/ui/DesignSystem'
 import { cn } from '../lib/utils'
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -38,6 +49,18 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   HeartPulse,
 }
 
+interface AggregatedResource {
+  id: string
+  title: string
+  fileType: string
+  url: string
+  departmentName?: string
+  experimentTitle: string
+  experimentSlug: string
+  date?: string
+  size?: string
+}
+
 export function HomePage() {
   const {
     departments,
@@ -50,182 +73,254 @@ export function HomePage() {
     role,
   } = useLabStore()
 
+  const [searchParams, setSearchParams] = useSearchParams()
   const [query, setQuery] = useState('')
   const [selectedDeptFilter, setSelectedDeptFilter] = useState<string>('all')
+  const [resourceFilter, setResourceFilter] = useState<string>('ALL')
+  const [expTab, setExpTab] = useState<'popular' | 'recent'>('popular')
 
-  const visibleDepartments = departments.filter(
-    (d) => d.published || role === 'admin' || role === 'instructor'
+  useEffect(() => {
+    if (searchParams.get('focusSearch') === '1') {
+      document.getElementById('global-hero-search')?.focus()
+      const next = new URLSearchParams(searchParams)
+      next.delete('focusSearch')
+      setSearchParams(next, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
+
+  const isStaff = role === 'admin' || role === 'instructor'
+
+  const visibleDepartments = useMemo(
+    () => departments.filter((d) => d.published || isStaff),
+    [departments, isStaff]
+  )
+  const visibleLabs = useMemo(
+    () => laboratories.filter((l) => l.published || isStaff),
+    [laboratories, isStaff]
+  )
+  const visibleExperiments = useMemo(
+    () => experiments.filter((e) => (e.published && e.status === 'published') || isStaff),
+    [experiments, isStaff]
+  )
+  const draftCount = useMemo(
+    () => experiments.filter((e) => e.status === 'draft' || !e.published).length,
+    [experiments]
   )
 
-  const visibleLabs = laboratories.filter(
-    (l) => l.published || role === 'admin' || role === 'instructor'
-  )
+  const studyResources = useMemo<AggregatedResource[]>(() => {
+    const items: AggregatedResource[] = []
+    visibleExperiments.forEach((exp) => {
+      const dept = departments.find((d) => d.id === exp.departmentId)
+      const downloads = Array.isArray(exp.downloads) ? exp.downloads : []
+      downloads.forEach((dl: any, idx: number) => {
+        if (!dl?.url) return
+        const extMatch = String(dl.url).match(/\.([a-z0-9]+)(?:\?|$)/i)
+        const fileType = (dl.type || dl.format || (extMatch ? extMatch[1] : 'FILE')).toUpperCase()
+        items.push({
+          id: `${exp.id}-dl-${idx}`,
+          title: dl.title || dl.name || `${exp.title} (${fileType})`,
+          fileType,
+          url: dl.url,
+          departmentName: dept?.shortName || dept?.name,
+          experimentTitle: exp.title,
+          experimentSlug: exp.slug,
+          date: exp.createdAt ? new Date(exp.createdAt).toLocaleDateString() : undefined,
+          size: dl.size,
+        })
+      })
+      if (exp.circuitDiagramImageUrl?.trim()) {
+        items.push({
+          id: `${exp.id}-circuit`,
+          title: `Circuit Diagram — ${exp.title}`,
+          fileType: 'DIAGRAM',
+          url: exp.circuitDiagramImageUrl,
+          departmentName: dept?.shortName || dept?.name,
+          experimentTitle: exp.title,
+          experimentSlug: exp.slug,
+          date: exp.createdAt ? new Date(exp.createdAt).toLocaleDateString() : undefined,
+        })
+      }
+    })
+    return items
+  }, [visibleExperiments, departments])
 
-  const visibleExperiments = experiments.filter(
-    (e) => (e.published && e.status === 'published') || role === 'admin' || role === 'instructor'
-  )
-
-  // Intelligent Multi-Entity Search (Labs, Experiment Titles, Numbers/Codes, Topics & Apparatus/Equipment)
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return null
-
-    const matchingLabs = visibleLabs.filter(
-      (lab) =>
-        lab.name.toLowerCase().includes(q) ||
-        lab.code.toLowerCase().includes(q) ||
-        lab.description.toLowerCase().includes(q) ||
-        (lab.equipmentHighlights || []).some((eq) => eq.toLowerCase().includes(q))
-    )
-
-    const matchingExperiments = visibleExperiments.filter(
-      (exp) =>
-        exp.title.toLowerCase().includes(q) ||
-        exp.code.toLowerCase().includes(q) ||
-        exp.experimentNumber.toLowerCase().includes(q) ||
-        exp.summary.toLowerCase().includes(q) ||
-        (exp.topics || []).some((t) => t.toLowerCase().includes(q)) ||
-        exp.apparatus.some(
-          (ap) =>
-            ap.name.toLowerCase().includes(q) ||
-            ap.specification.toLowerCase().includes(q)
-        )
-    )
-
-    return { matchingLabs, matchingExperiments }
-  }, [query, visibleLabs, visibleExperiments])
+    return {
+      matchingDepartments: visibleDepartments.filter(
+        (d) => d.name.toLowerCase().includes(q) || d.shortName.toLowerCase().includes(q) || d.code.toLowerCase().includes(q)
+      ),
+      matchingLabs: visibleLabs.filter(
+        (lab) =>
+          lab.name.toLowerCase().includes(q) ||
+          lab.code.toLowerCase().includes(q) ||
+          lab.description.toLowerCase().includes(q) ||
+          (lab.equipmentHighlights || []).some((eq) => eq.toLowerCase().includes(q))
+      ),
+      matchingExperiments: visibleExperiments.filter(
+        (exp) =>
+          exp.title.toLowerCase().includes(q) ||
+          exp.code.toLowerCase().includes(q) ||
+          exp.experimentNumber.toLowerCase().includes(q) ||
+          exp.summary.toLowerCase().includes(q) ||
+          (exp.topics || []).some((t) => t.toLowerCase().includes(q)) ||
+          (exp.apparatus || []).some(
+            (ap) => ap.name.toLowerCase().includes(q) || ap.specification.toLowerCase().includes(q)
+          )
+      ),
+      matchingResources: studyResources.filter(
+        (r) =>
+          r.title.toLowerCase().includes(q) ||
+          r.fileType.toLowerCase().includes(q) ||
+          r.experimentTitle.toLowerCase().includes(q)
+      ),
+    }
+  }, [query, visibleDepartments, visibleLabs, visibleExperiments, studyResources])
 
   const featuredLabs = useMemo(
-    () =>
-      visibleLabs.filter((l) =>
-        selectedDeptFilter === 'all' ? true : l.departmentId === selectedDeptFilter
-      ),
+    () => visibleLabs.filter((l) => (selectedDeptFilter === 'all' ? true : l.departmentId === selectedDeptFilter)),
     [visibleLabs, selectedDeptFilter]
   )
-
   const recentlyAddedExperiments = useMemo(
     () =>
       [...visibleExperiments]
-        .filter((e) =>
-          selectedDeptFilter === 'all' ? true : e.departmentId === selectedDeptFilter
-        )
+        .filter((e) => (selectedDeptFilter === 'all' ? true : e.departmentId === selectedDeptFilter))
         .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')),
     [visibleExperiments, selectedDeptFilter]
   )
-
   const popularExperiments = useMemo(
     () =>
       [...visibleExperiments]
-        .filter((e) =>
-          selectedDeptFilter === 'all' ? true : e.departmentId === selectedDeptFilter
-        )
+        .filter((e) => (selectedDeptFilter === 'all' ? true : e.departmentId === selectedDeptFilter))
         .sort((a, b) => (b.viewsCount || 0) - (a.viewsCount || 0)),
     [visibleExperiments, selectedDeptFilter]
+  )
+  const featuredVirtualLabs = useMemo(
+    () =>
+      visibleExperiments.filter(
+        (e) =>
+          (selectedDeptFilter === 'all' || e.departmentId === selectedDeptFilter) &&
+          (e.has3dModel || e.hasSimulation || Boolean(e.customModelHtml) || Boolean(e.customSimulationHtml))
+      ),
+    [visibleExperiments, selectedDeptFilter]
+  )
+  const filteredResources = useMemo(
+    () => (resourceFilter === 'ALL' ? studyResources : studyResources.filter((r) => r.fileType.includes(resourceFilter))),
+    [studyResources, resourceFilter]
   )
 
   const recentLabs = recentLabIds
     .map((id) => visibleLabs.find((l) => l.id === id))
     .filter((l): l is NonNullable<typeof l> => Boolean(l))
-
   const recentExperiments = recentExperimentIds
     .map((id) => visibleExperiments.find((e) => e.id === id))
     .filter((e): e is NonNullable<typeof e> => Boolean(e))
 
+  const activeExperimentList = expTab === 'popular' ? popularExperiments : recentlyAddedExperiments
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
-      {/* 1. HERO DISCOVERY SECTION (Inspired directly by Wireframe Panel 1) */}
-      <section className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-10 shadow-2xs text-center space-y-6">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-semibold">
-          <Sparkles className="w-3.5 h-3.5 text-teal-700" />
-          <span>Centralized Engineering Laboratory &amp; Simulation Library</span>
-        </div>
+      {/* SECTION A — HERO */}
+      <section className="bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#334155] rounded-[18px] p-6 sm:p-10 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+        <div className="max-w-3xl space-y-5">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-500/15 border border-blue-200/80 dark:border-blue-500/30 text-[#2563EB] dark:text-[#60A5FA] text-xs font-medium">
+            <Layers className="w-3.5 h-3.5" />
+            <span>Engineering Virtual Laboratories &amp; 3D Simulation Platform</span>
+          </div>
 
-        <div className="max-w-2xl mx-auto space-y-2.5">
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900">
-            Virtual Lab Library
-          </h1>
-          <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-            Discover, study, visualize in 3D, and simulate accredited engineering laboratory experiments across {visibleDepartments.length} departments.
-          </p>
-        </div>
+          <div className="space-y-2.5">
+            <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight text-[#172554] dark:text-[#F8FAFC] leading-tight">
+              Explore Engineering Beyond the Classroom.
+            </h1>
+            <p className="text-sm sm:text-base text-[#64748B] dark:text-[#94A3B8] leading-relaxed max-w-2xl">
+              Discover interactive virtual laboratories, practical experiments, 3D simulations and engineering study resources in one place.
+            </p>
+          </div>
 
-        {/* Large Intelligent Pill Search Bar (Matches Wireframe Green-Bordered Search Bar) */}
-        <div className="max-w-2xl mx-auto">
-          <div className="relative flex items-center">
-            <Search className="w-5 h-5 text-teal-700 absolute left-5 pointer-events-none" />
-            <input
-              id="global-hero-search"
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search any labs, experiment names, numbers (EXP-01), topics, or equipment..."
-              className="w-full h-14 pl-13 pr-12 rounded-full bg-teal-50/40 hover:bg-teal-50/70 focus:bg-white border-2 border-teal-600/80 focus:border-teal-700 text-sm sm:text-base text-slate-900 placeholder:text-slate-500 shadow-xs focus:outline-none focus:ring-4 focus:ring-teal-600/15 transition-all"
-            />
-            {query && (
-              <button
-                onClick={() => setQuery('')}
-                className="absolute right-4 p-1.5 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-700 cursor-pointer"
-                title="Clear Search"
-              >
-                <X className="w-4 h-4" />
-              </button>
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <Link to="/laboratories">
+              <Button variant="primary" size="md">
+                Explore Laboratories <ArrowRight className="w-4 h-4" />
+              </Button>
+            </Link>
+            <a href="#featured-virtual-labs">
+              <Button variant="outline" size="md">
+                <Box className="w-4 h-4 text-[#0F766E] dark:text-[#2DD4BF]" />
+                Discover Virtual Labs
+              </Button>
+            </a>
+            {isStaff && (
+              <Link to="/create">
+                <Button variant="secondary" size="md">
+                  <Plus className="w-4 h-4" /> Create Experiment
+                </Button>
+              </Link>
             )}
           </div>
 
-          {/* Quick Search Suggestion Chips */}
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-xs text-slate-500">
-            <span className="font-medium text-slate-400 mr-1">Try searching:</span>
-            {['DC Shunt Motor', 'EEPC-2201', 'Series RLC', 'Tachometer', 'Centrifugal Pump', 'EXP-01'].map(
-              (term) => (
+          <div className="pt-2 max-w-2xl">
+            <div className="relative flex items-center">
+              <Search className="w-4 h-4 text-[#64748B] absolute left-4 pointer-events-none" />
+              <input
+                id="global-hero-search"
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search departments, laboratories, experiments (e.g. EXP-01), apparatus, or manuals..."
+                aria-label="Search laboratories, experiments, and resources"
+                className="w-full h-12 pl-11 pr-20 rounded-[10px] bg-[#F8FAFC] dark:bg-[#0B1120] hover:bg-white dark:hover:bg-[#111827] focus:bg-white dark:focus:bg-[#111827] border border-[#CBD5E1] dark:border-[#334155] focus:border-[#2563EB] dark:focus:border-[#60A5FA] text-sm text-[#172554] dark:text-[#F8FAFC] placeholder:text-[#94A3B8] focus:outline-none focus:ring-3 focus:ring-[#2563EB]/15 transition-all"
+              />
+              {query ? (
                 <button
-                  key={term}
-                  onClick={() => setQuery(term)}
-                  className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-teal-50 hover:text-teal-800 border border-slate-200 text-slate-600 font-medium transition-colors cursor-pointer"
+                  type="button"
+                  onClick={() => setQuery('')}
+                  className="absolute right-3 p-1.5 rounded-[8px] text-[#64748B] hover:text-[#172554] hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
+                  aria-label="Clear search"
                 >
-                  {term}
+                  <X className="w-4 h-4" />
                 </button>
-              )
-            )}
+              ) : (
+                <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 rounded bg-white dark:bg-[#1E293B] border border-[#E2E8F0] dark:border-[#334155] text-[10px] font-mono text-[#64748B] absolute right-3.5 pointer-events-none">
+                  ⌘K
+                </kbd>
+              )}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* LIVE SEARCH RESULTS OVERLAY SECTION (When user types in the search bar) */}
+      {/* LIVE SEARCH RESULTS */}
       {searchResults && (
-        <section className="space-y-6 bg-white border-2 border-teal-600/30 rounded-3xl p-6 sm:p-8 shadow-xs">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+        <section className="bg-white dark:bg-[#111827] border border-[#2563EB]/30 rounded-[16px] p-5 sm:p-6 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E2E8F0] dark:border-[#334155]">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">
-                Search Results for &ldquo;{query}&rdquo;
+              <h2 className="text-base font-semibold text-[#172554] dark:text-[#F8FAFC]">
+                Results for &ldquo;{query}&rdquo;
               </h2>
-              <p className="text-xs text-slate-500">
-                Found {searchResults.matchingLabs.length} laboratories and{' '}
-                {searchResults.matchingExperiments.length} experiments matching your query
+              <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
+                {searchResults.matchingExperiments.length} experiments • {searchResults.matchingLabs.length} labs • {searchResults.matchingDepartments.length} departments • {searchResults.matchingResources.length} resources
               </p>
             </div>
-            <Button variant="outline" size="sm" onClick={() => setQuery('')}>
-              Clear Search
-            </Button>
+            <Button variant="outline" size="sm" onClick={() => setQuery('')}>Clear Search</Button>
           </div>
 
-          {searchResults.matchingLabs.length === 0 &&
-          searchResults.matchingExperiments.length === 0 ? (
+          {searchResults.matchingDepartments.length === 0 &&
+          searchResults.matchingLabs.length === 0 &&
+          searchResults.matchingExperiments.length === 0 &&
+          searchResults.matchingResources.length === 0 ? (
             <EmptyState
-              icon={<Search className="w-6 h-6" />}
-              title="No matching laboratories or experiments found"
-              description={`We couldn't find any lab, experiment code, topic, or apparatus matching "${query}". Try searching for "DC Motor", "RLC", "Pump", or "EEPC".`}
-              action={
-                <Button variant="primary" size="sm" onClick={() => setQuery('')}>
-                  Reset Search Filter
-                </Button>
-              }
+              icon={<Search className="w-5 h-5" />}
+              title="No matching engineering resources"
+              description={`No departments, labs, experiments, or files matched "${query}".`}
+              action={<Button variant="outline" size="sm" onClick={() => setQuery('')}>Reset Search</Button>}
             />
           ) : (
             <div className="space-y-6">
               {searchResults.matchingExperiments.length > 0 && (
                 <div className="space-y-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Matching Experiments ({searchResults.matchingExperiments.length})
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+                    Experiments ({searchResults.matchingExperiments.length})
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {searchResults.matchingExperiments.map((exp) => (
@@ -239,15 +334,34 @@ export function HomePage() {
                   </div>
                 </div>
               )}
-
               {searchResults.matchingLabs.length > 0 && (
                 <div className="space-y-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Matching Laboratories ({searchResults.matchingLabs.length})
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+                    Laboratories ({searchResults.matchingLabs.length})
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {searchResults.matchingLabs.map((lab) => (
-                      <LabCard key={lab.id} lab={lab} />
+                    {searchResults.matchingLabs.map((lab) => <LabCard key={lab.id} lab={lab} />)}
+                  </div>
+                </div>
+              )}
+              {searchResults.matchingResources.length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+                    Study Resources ({searchResults.matchingResources.length})
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {searchResults.matchingResources.slice(0, 6).map((res) => (
+                      <ResourceCard
+                        key={res.id}
+                        title={res.title}
+                        fileType={res.fileType}
+                        department={res.departmentName}
+                        experimentTitle={res.experimentTitle}
+                        experimentSlug={res.experimentSlug}
+                        url={res.url}
+                        date={res.date}
+                        size={res.size}
+                      />
                     ))}
                   </div>
                 </div>
@@ -257,45 +371,118 @@ export function HomePage() {
         </section>
       )}
 
-      {/* 2. BROWSE BY DEPARTMENT */}
+      {/* ROLE WORKSPACE OVERVIEW */}
+      {isStaff ? (
+        <section className="space-y-4">
+          <SectionHeader
+            title="Instructor & Admin Workspace"
+            subtitle="Live platform overview from your database"
+            action={
+              <div className="flex items-center gap-2">
+                <Link to="/contributions"><Button variant="outline" size="sm">My Contributions</Button></Link>
+                <Link to="/admin">
+                  <Button variant="outline" size="sm">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#2563EB]" /> Admin Panel
+                  </Button>
+                </Link>
+              </div>
+            }
+          />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatCard label="Departments" value={visibleDepartments.length} sublabel="Active branches" icon={<Building2 className="w-4 h-4" />} tone="blue" />
+            <StatCard label="Laboratories" value={visibleLabs.length} sublabel="Configured labs" icon={<FlaskConical className="w-4 h-4" />} tone="teal" />
+            <StatCard label="Experiments" value={visibleExperiments.length} sublabel={draftCount > 0 ? `${draftCount} draft(s)` : 'All published'} icon={<BookOpen className="w-4 h-4" />} tone="slate" />
+            <StatCard label="Virtual Labs" value={featuredVirtualLabs.length} sublabel={`${studyResources.length} study asset(s)`} icon={<Box className="w-4 h-4" />} tone="amber" />
+          </div>
+        </section>
+      ) : (recentLabs.length > 0 || recentExperiments.length > 0 || bookmarkedExperimentIds.length > 0) ? (
+        <section className="space-y-4">
+          <SectionHeader
+            title="Continue Learning"
+            subtitle="Resume recently visited laboratories, experiments, and saved items"
+            action={
+              <div className="flex items-center gap-3 text-xs font-medium">
+                <Link to="/bookmarks" className="text-[#64748B] hover:text-[#2563EB] inline-flex items-center gap-1">
+                  <Bookmark className="w-3.5 h-3.5" /> Saved ({bookmarkedExperimentIds.length})
+                </Link>
+                <Link to="/recent" className="text-[#2563EB] dark:text-[#60A5FA] inline-flex items-center gap-1 hover:underline">
+                  Full History <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            }
+          />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {recentExperiments.slice(0, 2).map((exp) => (
+              <Link
+                key={exp.id}
+                to={`/experiment/${exp.slug}`}
+                className="flex items-center justify-between p-4 rounded-[14px] bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#334155] hover:border-[#2563EB]/60 transition-colors"
+              >
+                <div className="min-w-0 pr-3 space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Badge mono tone="blue">{exp.code}</Badge>
+                    <span className="text-xs text-[#64748B]">{exp.experimentNumber}</span>
+                  </div>
+                  <div className="text-sm font-semibold text-[#172554] dark:text-[#F8FAFC] truncate">{exp.title}</div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-[#64748B] shrink-0" />
+              </Link>
+            ))}
+            {recentLabs.slice(0, 2).map((lab) => (
+              <Link
+                key={lab.id}
+                to={`/laboratory/${lab.slug}`}
+                className="flex items-center justify-between p-4 rounded-[14px] bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#334155] hover:border-[#0F766E]/60 transition-colors"
+              >
+                <div className="min-w-0 pr-3 space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Badge mono tone="teal">{lab.code}</Badge>
+                    <span className="text-xs text-[#64748B]">Semester {lab.semester}</span>
+                  </div>
+                  <div className="text-sm font-semibold text-[#172554] dark:text-[#F8FAFC] truncate">{lab.name}</div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-[#64748B] shrink-0" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {/* SECTION B — DEPARTMENT EXPLORER */}
       <section className="space-y-4">
         <SectionHeader
-          title="Browse by Engineering Department"
-          subtitle="Filter discovery below or open a dedicated department portal"
+          title="Engineering Departments"
+          subtitle="Filter laboratories below by branch or open a department portal"
           action={
-            <Link
-              to="/departments"
-              className="text-xs font-bold text-teal-700 hover:text-teal-800 inline-flex items-center gap-1"
-            >
-              View All {visibleDepartments.length} Departments <ArrowRight className="w-3.5 h-3.5" />
+            <Link to="/departments" className="text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1">
+              View All ({visibleDepartments.length}) <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           }
         />
 
-        {/* Quick Filter Bar + Department Cards */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-2">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
           <button
+            type="button"
             onClick={() => setSelectedDeptFilter('all')}
             className={cn(
-              'px-3.5 py-2 rounded-xl text-xs font-semibold border shrink-0 transition-all cursor-pointer',
+              'px-3 py-1.5 rounded-[8px] text-xs font-medium border shrink-0 transition-colors cursor-pointer',
               selectedDeptFilter === 'all'
-                ? 'bg-slate-900 text-white border-slate-900'
-                : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                ? 'bg-[#172554] dark:bg-[#2563EB] text-white border-transparent'
+                : 'bg-white dark:bg-[#111827] text-[#64748B] dark:text-[#94A3B8] border-[#E2E8F0] dark:border-[#334155]'
             )}
           >
-            All Departments ({visibleDepartments.length})
+            All Departments
           </button>
           {visibleDepartments.map((dept) => (
             <button
               key={dept.id}
-              onClick={() =>
-                setSelectedDeptFilter(selectedDeptFilter === dept.id ? 'all' : dept.id)
-              }
+              type="button"
+              onClick={() => setSelectedDeptFilter(selectedDeptFilter === dept.id ? 'all' : dept.id)}
               className={cn(
-                'px-3.5 py-2 rounded-xl text-xs font-semibold border shrink-0 transition-all cursor-pointer',
+                'px-3 py-1.5 rounded-[8px] text-xs font-medium border shrink-0 transition-colors cursor-pointer',
                 selectedDeptFilter === dept.id
-                  ? 'bg-teal-700 text-white border-teal-700'
-                  : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                  ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                  : 'bg-white dark:bg-[#111827] text-[#64748B] dark:text-[#94A3B8] border-[#E2E8F0] dark:border-[#334155]'
               )}
             >
               {dept.shortName}
@@ -308,31 +495,27 @@ export function HomePage() {
             const IconComp = ICON_MAP[dept.iconName] || Zap
             const labCount = visibleLabs.filter((l) => l.departmentId === dept.id).length
             const expCount = visibleExperiments.filter((e) => e.departmentId === dept.id).length
-
             return (
-              <Link key={dept.id} to={`/department/${dept.slug}`}>
-                <Card className="p-5 h-full flex flex-col justify-between hover:border-teal-600/60 hover:shadow-md group">
+              <Link key={dept.id} to={`/department/${dept.slug}`} className="group block">
+                <Card className="p-5 h-full flex flex-col justify-between hover:border-[#2563EB]/60 dark:hover:border-[#60A5FA]/60">
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-teal-50 border border-slate-200 group-hover:border-teal-200 flex items-center justify-center text-slate-700 group-hover:text-teal-700 transition-colors">
+                      <div className="w-10 h-10 rounded-[10px] bg-slate-100 dark:bg-[#1E293B] group-hover:bg-blue-50 dark:group-hover:bg-blue-500/15 border border-[#E2E8F0] dark:border-[#334155] flex items-center justify-center text-[#172554] dark:text-[#F8FAFC] group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] transition-colors">
                         <IconComp className="w-5 h-5" />
                       </div>
                       <Badge mono tone="slate">{dept.code}</Badge>
                     </div>
-                    <h3 className="text-base font-bold text-slate-900 group-hover:text-teal-800 transition-colors">
+                    <h3 className="text-base font-semibold text-[#172554] dark:text-[#F8FAFC] group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] transition-colors">
                       {dept.name}
                     </h3>
-                    <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
-                      {dept.description}
-                    </p>
+                    <p className="text-xs text-[#64748B] dark:text-[#94A3B8] line-clamp-2 leading-relaxed">{dept.description}</p>
                   </div>
-
-                  <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                  <div className="pt-4 mt-4 border-t border-[#E2E8F0] dark:border-[#334155] flex items-center justify-between text-xs text-[#64748B] dark:text-[#94A3B8]">
                     <span>
-                      <strong className="text-slate-800">{labCount}</strong> Labs •{' '}
-                      <strong className="text-slate-800">{expCount}</strong> Experiments
+                      <strong className="font-semibold text-[#172554] dark:text-[#F8FAFC]">{labCount}</strong> Labs •{' '}
+                      <strong className="font-semibold text-[#172554] dark:text-[#F8FAFC]">{expCount}</strong> Experiments
                     </span>
-                    <span className="font-semibold text-teal-700 inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                    <span className="font-medium text-[#2563EB] dark:text-[#60A5FA] inline-flex items-center gap-1">
                       Explore <ArrowRight className="w-3.5 h-3.5" />
                     </span>
                   </div>
@@ -343,229 +526,215 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 3. FEATURED LABORATORIES */}
+      {/* SECTION C — FEATURED LABORATORIES */}
       <section className="space-y-4">
         <SectionHeader
           title="Featured Laboratories"
-          subtitle="Accredited curricular laboratories equipped with virtual 3D benches and simulators"
+          subtitle="Structured curricular laboratories equipped with virtual benches and apparatus guides"
           action={
-            <Link
-              to="/laboratories"
-              className="text-xs font-bold text-teal-700 hover:text-teal-800 inline-flex items-center gap-1"
-            >
+            <Link to="/laboratories" className="text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1">
               All Laboratories <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           }
         />
-
         {featuredLabs.length === 0 ? (
           <EmptyState
-            icon={<FlaskConical className="w-6 h-6" />}
-            title="No laboratories in this department filter yet"
-            description="Select 'All Departments' or create a new laboratory in the Admin Panel."
-            action={
-              <Button variant="outline" size="sm" onClick={() => setSelectedDeptFilter('all')}>
-                Show All Departments
-              </Button>
-            }
+            icon={<FlaskConical className="w-5 h-5" />}
+            title="No laboratories in this department filter"
+            description="Reset the department filter to browse all available laboratories."
+            action={<Button variant="outline" size="sm" onClick={() => setSelectedDeptFilter('all')}>Show All Departments</Button>}
           />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {featuredLabs.map((lab) => (
-              <LabCard key={lab.id} lab={lab} />
+            {featuredLabs.slice(0, 6).map((lab) => <LabCard key={lab.id} lab={lab} />)}
+          </div>
+        )}
+      </section>
+
+      {/* SECTION D — EXPERIMENTS */}
+      <section className="space-y-4">
+        <SectionHeader
+          title="Experiments"
+          subtitle="Practical engineering procedures with equations, observations, and viva preparation"
+          action={
+            <div className="inline-flex items-center p-0.5 rounded-[10px] border border-[#E2E8F0] dark:border-[#334155] bg-[#F1F5F9] dark:bg-[#1E293B]">
+              <button
+                type="button"
+                onClick={() => setExpTab('popular')}
+                className={cn(
+                  'px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors cursor-pointer',
+                  expTab === 'popular' ? 'bg-white dark:bg-[#111827] text-[#172554] dark:text-[#F8FAFC] shadow-2xs' : 'text-[#64748B] dark:text-[#94A3B8]'
+                )}
+              >
+                Popular
+              </button>
+              <button
+                type="button"
+                onClick={() => setExpTab('recent')}
+                className={cn(
+                  'px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors cursor-pointer',
+                  expTab === 'recent' ? 'bg-white dark:bg-[#111827] text-[#172554] dark:text-[#F8FAFC] shadow-2xs' : 'text-[#64748B] dark:text-[#94A3B8]'
+                )}
+              >
+                Recently Added
+              </button>
+            </div>
+          }
+        />
+        {activeExperimentList.length === 0 ? (
+          <EmptyState icon={<BookOpen className="w-5 h-5" />} title="No experiments found" description="No experiments match the active department filter." />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {activeExperimentList.slice(0, 6).map((exp) => (
+              <ExperimentCard
+                key={exp.id}
+                exp={exp}
+                showViews={expTab === 'popular'}
+                isBookmarked={bookmarkedExperimentIds.includes(exp.id)}
+                onToggleBookmark={() => toggleBookmarkExperiment(exp.id)}
+              />
             ))}
           </div>
         )}
       </section>
 
-      {/* 4. RECENTLY ADDED & 5. POPULAR EXPERIMENTS */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Recently Added Experiments */}
-        <section className="space-y-4">
-          <SectionHeader
-            title="Recently Added Experiments"
-            subtitle="Latest experiments published with 3D assemblies and manuals"
-          />
-          {recentlyAddedExperiments.length === 0 ? (
-            <EmptyState
-              icon={<BookOpen className="w-5 h-5" />}
-              title="No experiments found"
-              description="Create a new experiment using the Create button in the header."
-            />
-          ) : (
-            <div className="space-y-3">
-              {recentlyAddedExperiments.map((exp) => (
-                <ExperimentCard
-                  key={exp.id}
-                  exp={exp}
-                  isBookmarked={bookmarkedExperimentIds.includes(exp.id)}
-                  onToggleBookmark={() => toggleBookmarkExperiment(exp.id)}
-                />
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* Popular Experiments */}
-        <section className="space-y-4">
-          <SectionHeader
-            title="Popular Experiments"
-            subtitle="Most frequently practiced simulations by engineering students"
-          />
-          {popularExperiments.length === 0 ? (
-            <EmptyState
-              icon={<Activity className="w-5 h-5" />}
-              title="No popular experiments in this filter"
-              description="Switch back to All Departments to view top experiments."
-            />
-          ) : (
-            <div className="space-y-3">
-              {popularExperiments.map((exp) => (
-                <ExperimentCard
-                  key={exp.id}
-                  exp={exp}
-                  showViews
-                  isBookmarked={bookmarkedExperimentIds.includes(exp.id)}
-                  onToggleBookmark={() => toggleBookmarkExperiment(exp.id)}
-                />
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
-
-      {/* 6. RECENTLY VISITED LABORATORIES & EXPERIMENTS */}
-      <section className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 space-y-6">
+      {/* SECTION E — FEATURED VIRTUAL LABS */}
+      <section id="featured-virtual-labs" className="space-y-4 scroll-mt-20">
         <SectionHeader
-          title="Recently Visited Workspace History"
-          subtitle="Pick up right where you left off in your recent laboratories and experiments"
+          title="Interactive Virtual Labs & 3D Models"
+          subtitle="Browser-based 3D apparatus assemblies and live circuit/machine simulations"
           action={
-            <Link
-              to="/recent"
-              className="text-xs font-bold text-teal-700 hover:text-teal-800 inline-flex items-center gap-1"
-            >
-              Full History <ArrowRight className="w-3.5 h-3.5" />
+            <Link to="/experiments" className="text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1">
+              Browse All Experiments <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           }
         />
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Recently Visited Laboratories */}
-          <div className="space-y-2.5">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-              <History className="w-3.5 h-3.5 text-teal-700" />
-              Recently Visited Laboratories
-            </h3>
-            {recentLabs.length === 0 ? (
-              <p className="text-xs text-slate-500 py-4">No laboratories visited yet.</p>
-            ) : (
-              <div className="space-y-2">
-                {recentLabs.map((lab) => (
-                  <Link
-                    key={lab.id}
-                    to={`/laboratory/${lab.slug}`}
-                    className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 hover:bg-teal-50/50 border border-slate-200/80 transition-all"
-                  >
-                    <div className="min-w-0 pr-3">
-                      <div className="flex items-center gap-2">
-                        <Badge mono tone="teal">{lab.code}</Badge>
-                        <span className="text-xs text-slate-500">Semester {lab.semester}</span>
+        {featuredVirtualLabs.length === 0 ? (
+          <EmptyState icon={<Box className="w-5 h-5" />} title="No interactive virtual labs in this filter" description="Attach an HTML 3D model or virtual simulation to an experiment to showcase it here." />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {featuredVirtualLabs.slice(0, 6).map((exp) => {
+              const lab = laboratories.find((l) => l.id === exp.labId)
+              return (
+                <Link key={exp.id} to={`/experiment/${exp.slug}`} className="group block">
+                  <Card className="p-5 h-full flex flex-col justify-between hover:border-[#0F766E]/60 dark:hover:border-[#2DD4BF]/60">
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Badge mono tone="teal">{exp.code}</Badge>
+                        <div className="flex items-center gap-1.5">
+                          {(exp.has3dModel || exp.customModelHtml) && <Badge tone="teal"><Box className="w-3 h-3" /> 3D</Badge>}
+                          {(exp.hasSimulation || exp.customSimulationHtml) && <Badge tone="blue"><Sliders className="w-3 h-3" /> Sim</Badge>}
+                        </div>
                       </div>
-                      <div className="text-sm font-bold text-slate-900 truncate mt-1">
-                        {lab.name}
-                      </div>
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Recently Visited Experiments */}
-          <div className="space-y-2.5">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-              <History className="w-3.5 h-3.5 text-sky-700" />
-              Recently Visited Experiments
-            </h3>
-            {recentExperiments.length === 0 ? (
-              <p className="text-xs text-slate-500 py-4">No experiments visited yet.</p>
-            ) : (
-              <div className="space-y-2">
-                {recentExperiments.map((exp) => (
-                  <Link
-                    key={exp.id}
-                    to={`/experiment/${exp.slug}`}
-                    className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 hover:bg-sky-50/50 border border-slate-200/80 transition-all"
-                  >
-                    <div className="min-w-0 pr-3">
-                      <div className="flex items-center gap-2">
-                        <Badge mono tone="sky">{exp.code}</Badge>
-                        <span className="text-xs text-slate-500">{exp.experimentNumber}</span>
-                      </div>
-                      <div className="text-sm font-bold text-slate-900 truncate mt-1">
+                      <h3 className="text-sm sm:text-base font-semibold text-[#172554] dark:text-[#F8FAFC] group-hover:text-[#0F766E] dark:group-hover:text-[#2DD4BF] transition-colors line-clamp-2">
                         {exp.title}
-                      </div>
+                      </h3>
+                      <p className="text-xs text-[#64748B] dark:text-[#94A3B8] line-clamp-2 leading-relaxed">{exp.summary}</p>
                     </div>
-                    <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
-                  </Link>
+                    <div className="pt-4 mt-4 border-t border-[#E2E8F0] dark:border-[#334155] flex items-center justify-between text-xs text-[#64748B] dark:text-[#94A3B8]">
+                      <span className="truncate pr-2">{lab?.name || exp.experimentNumber}</span>
+                      <span className="font-medium text-[#0F766E] dark:text-[#2DD4BF] inline-flex items-center gap-1 shrink-0">
+                        Launch <ArrowRight className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
+                  </Card>
+                </Link>
+              )
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* SECTION F — STUDY RESOURCES */}
+      <section className="space-y-4">
+        <SectionHeader
+          title="Study Resources & Lab Manuals"
+          subtitle="Downloadable manuals, PPTs, circuit diagrams, and reference sheets linked to experiments"
+          action={
+            studyResources.length > 0 ? (
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {['ALL', 'PDF', 'PPT', 'DOC', 'DIAGRAM'].map((ft) => (
+                  <button
+                    key={ft}
+                    type="button"
+                    onClick={() => setResourceFilter(ft)}
+                    className={cn(
+                      'px-2.5 py-1 rounded-[8px] text-xs font-medium border transition-colors cursor-pointer',
+                      resourceFilter === ft
+                        ? 'bg-[#2563EB] text-white border-[#2563EB]'
+                        : 'bg-white dark:bg-[#111827] text-[#64748B] border-[#E2E8F0] dark:border-[#334155]'
+                    )}
+                  >
+                    {ft === 'ALL' ? 'All' : ft}
+                  </button>
                 ))}
               </div>
-            )}
+            ) : undefined
+          }
+        />
+        {filteredResources.length === 0 ? (
+          <EmptyState
+            icon={<FolderOpen className="w-5 h-5" />}
+            title="No study resources in this filter"
+            description="Uploaded PDFs, PPT decks, Word manuals, and circuit diagrams attached to experiments will appear here automatically."
+          />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredResources.slice(0, 6).map((res) => (
+              <ResourceCard
+                key={res.id}
+                title={res.title}
+                fileType={res.fileType}
+                department={res.departmentName}
+                experimentTitle={res.experimentTitle}
+                experimentSlug={res.experimentSlug}
+                url={res.url}
+                date={res.date}
+                size={res.size}
+              />
+            ))}
           </div>
-        </div>
+        )}
       </section>
     </div>
   )
 }
 
-/* Reusable Meaningful Laboratory Card */
 export function LabCard({ lab }: { lab: any }) {
   const { departments, experiments } = useLabStore()
   const dept = departments.find((d) => d.id === lab.departmentId)
   const expCount = experiments.filter((e) => e.labId === lab.id).length
 
   return (
-    <Link to={`/laboratory/${lab.slug}`}>
-      <Card className="p-5 h-full flex flex-col justify-between hover:border-teal-600/60 hover:shadow-md group">
+    <Link to={`/laboratory/${lab.slug}`} className="group block">
+      <Card className="p-5 h-full flex flex-col justify-between hover:border-[#2563EB]/60 dark:hover:border-[#60A5FA]/60">
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <Badge mono tone="teal">{lab.code}</Badge>
               {dept && <Badge tone="slate">{dept.shortName}</Badge>}
             </div>
-            <span className="text-xs font-medium text-slate-500">
-              Semester {lab.semester}
-            </span>
+            <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">Semester {lab.semester}</span>
           </div>
-
-          <h3 className="text-base sm:text-lg font-bold text-slate-900 group-hover:text-teal-800 transition-colors">
+          <h3 className="text-base font-semibold text-[#172554] dark:text-[#F8FAFC] group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] transition-colors">
             {lab.name}
           </h3>
-
-          <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
-            {lab.description}
-          </p>
-
-          {lab.equipmentHighlights && lab.equipmentHighlights.length > 0 && (
+          <p className="text-xs text-[#64748B] dark:text-[#94A3B8] leading-relaxed line-clamp-2">{lab.description}</p>
+          {lab.equipmentHighlights?.length > 0 && (
             <div className="pt-1 flex flex-wrap gap-1.5">
-              {lab.equipmentHighlights.map((eq: string) => (
-                <span
-                  key={eq}
-                  className="px-2 py-0.5 rounded-md bg-slate-100 text-[11px] font-medium text-slate-600"
-                >
+              {lab.equipmentHighlights.slice(0, 4).map((eq: string) => (
+                <span key={eq} className="px-2 py-0.5 rounded-[6px] bg-slate-100 dark:bg-[#1E293B] text-[11px] font-medium text-[#475569] dark:text-[#CBD5E1]">
                   {eq}
                 </span>
               ))}
             </div>
           )}
         </div>
-
-        <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+        <div className="pt-4 mt-4 border-t border-[#E2E8F0] dark:border-[#334155] flex items-center justify-between text-xs text-[#64748B] dark:text-[#94A3B8]">
           <span>
-            <strong className="text-slate-800">{expCount}</strong> Experiments • {lab.roomNumber}
+            <strong className="font-semibold text-[#172554] dark:text-[#F8FAFC]">{expCount}</strong> Experiments{lab.roomNumber ? ` • ${lab.roomNumber}` : ''}
           </span>
-          <span className="font-semibold text-teal-700 inline-flex items-center gap-1">
+          <span className="font-medium text-[#2563EB] dark:text-[#60A5FA] inline-flex items-center gap-1">
             Open Lab <ArrowRight className="w-3.5 h-3.5" />
           </span>
         </div>
@@ -574,7 +743,6 @@ export function LabCard({ lab }: { lab: any }) {
   )
 }
 
-/* Reusable Meaningful Experiment Card */
 export function ExperimentCard({
   exp,
   isBookmarked,
@@ -587,64 +755,63 @@ export function ExperimentCard({
   showViews?: boolean
 }) {
   return (
-    <Card className="p-5 hover:border-teal-600/60 hover:shadow-md transition-all">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Badge mono tone="sky">{exp.code}</Badge>
-          <Badge mono tone="slate">{exp.experimentNumber}</Badge>
-          <Badge tone={exp.difficulty === 'Advanced' ? 'amber' : 'teal'}>
-            {exp.difficulty}
-          </Badge>
-          {exp.status === 'draft' && <Badge tone="amber">Draft</Badge>}
+    <Card className="p-5 hover:border-[#2563EB]/60 dark:hover:border-[#60A5FA]/60 flex flex-col justify-between">
+      <div>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge mono tone="blue">{exp.code}</Badge>
+            <Badge mono tone="slate">{exp.experimentNumber}</Badge>
+            <Badge tone={exp.difficulty === 'Advanced' ? 'amber' : 'teal'}>{exp.difficulty}</Badge>
+            {exp.status === 'draft' && <Badge tone="amber">Draft</Badge>}
+          </div>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault()
+              onToggleBookmark()
+            }}
+            aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark experiment'}
+            className={cn(
+              'p-2 rounded-[8px] border transition-colors cursor-pointer shrink-0',
+              isBookmarked
+                ? 'bg-amber-50 border-amber-200 text-amber-600 dark:bg-amber-500/15 dark:border-amber-500/30 dark:text-amber-300'
+                : 'bg-[#F8FAFC] dark:bg-[#1E293B] border-[#E2E8F0] dark:border-[#334155] text-[#94A3B8] hover:text-[#172554] dark:hover:text-[#F8FAFC]'
+            )}
+          >
+            <Bookmark className={cn('w-4 h-4', isBookmarked && 'fill-current')} />
+          </button>
         </div>
-
-        <button
-          onClick={(e) => {
-            e.preventDefault()
-            onToggleBookmark()
-          }}
-          className={cn(
-            'p-2 rounded-xl border transition-colors cursor-pointer shrink-0',
-            isBookmarked
-              ? 'bg-amber-50 border-amber-200 text-amber-600'
-              : 'bg-slate-50 border-slate-200 text-slate-400 hover:text-slate-700'
-          )}
-          title={isBookmarked ? 'Remove Bookmark' : 'Bookmark Experiment'}
-        >
-          <Bookmark className="w-4 h-4 fill-current" />
-        </button>
+        <Link to={`/experiment/${exp.slug}`} className="block mt-3 group">
+          <h3 className="text-base font-semibold text-[#172554] dark:text-[#F8FAFC] group-hover:text-[#2563EB] dark:group-hover:text-[#60A5FA] leading-snug transition-colors">
+            {exp.title}
+          </h3>
+          <p className="text-xs text-[#64748B] dark:text-[#94A3B8] line-clamp-2 mt-1.5 leading-relaxed">{exp.summary}</p>
+        </Link>
       </div>
-
-      <Link to={`/experiment/${exp.slug}`} className="block mt-2.5 group">
-        <h3 className="text-base font-bold text-slate-900 group-hover:text-teal-800 leading-snug transition-colors">
-          {exp.title}
-        </h3>
-        <p className="text-xs text-slate-600 line-clamp-2 mt-1.5 leading-relaxed">
-          {exp.summary}
-        </p>
-
-        <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-          <div className="flex items-center gap-3">
-            {exp.has3dModel && (
-              <span className="inline-flex items-center gap-1 font-medium text-teal-700">
-                <Box className="w-3.5 h-3.5" /> 3D Model
-              </span>
-            )}
-            {exp.hasSimulation && (
-              <span className="inline-flex items-center gap-1 font-medium text-sky-700">
-                <Sliders className="w-3.5 h-3.5" /> Simulator
-              </span>
-            )}
+      <Link
+        to={`/experiment/${exp.slug}`}
+        className="mt-4 pt-3 border-t border-[#E2E8F0] dark:border-[#334155] flex flex-wrap items-center justify-between gap-2 text-xs text-[#64748B] dark:text-[#94A3B8]"
+      >
+        <div className="flex items-center gap-3">
+          {(exp.has3dModel || exp.customModelHtml) && (
+            <span className="inline-flex items-center gap-1 font-medium text-[#0F766E] dark:text-[#2DD4BF]">
+              <Box className="w-3.5 h-3.5" /> 3D
+            </span>
+          )}
+          {(exp.hasSimulation || exp.customSimulationHtml) && (
+            <span className="inline-flex items-center gap-1 font-medium text-[#2563EB] dark:text-[#60A5FA]">
+              <Sliders className="w-3.5 h-3.5" /> Sim
+            </span>
+          )}
+          {exp.estimatedMinutes && (
             <span className="inline-flex items-center gap-1">
               <Clock className="w-3.5 h-3.5" /> {exp.estimatedMinutes}m
             </span>
-          </div>
-
-          <span className="font-semibold text-teal-700 inline-flex items-center gap-1">
-            {showViews ? `${exp.viewsCount || 120} views • Open` : 'Launch Lab'}{' '}
-            <ArrowRight className="w-3.5 h-3.5" />
-          </span>
+          )}
         </div>
+        <span className="font-medium text-[#2563EB] dark:text-[#60A5FA] inline-flex items-center gap-1">
+          {showViews && exp.viewsCount ? `${exp.viewsCount} views • Open` : 'Open Lab'} <ArrowRight className="w-3.5 h-3.5" />
+        </span>
       </Link>
     </Card>
   )
