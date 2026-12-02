@@ -207,12 +207,12 @@ export function SandboxedHtmlLabViewer({
         'bg-slate-950 overflow-hidden flex flex-col transition-all relative',
         isFullscreen
           ? 'fixed inset-0 z-[9999] w-screen h-[100dvh] rounded-none border-0 shadow-none overscroll-none'
-          : 'border border-slate-800 rounded-[14px] shadow-sm'
+          : 'border border-cyan-400/25 rounded-[16px] shadow-[0_16px_45px_-16px_rgba(2,6,23,0.75)]'
       )}
     >
       {/* Top Toolbar: hidden in fullscreen mode */}
       {!isFullscreen && (
-        <div className="px-3 sm:px-4 py-2.5 sm:py-3 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="px-3 sm:px-4 py-2.5 sm:py-3 bg-[#070E20] border-b border-cyan-400/15 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-teal-500/20 text-teal-300 border border-teal-500/30 text-[11px] font-bold shrink-0">
               <Code2 className="w-3.5 h-3.5" />

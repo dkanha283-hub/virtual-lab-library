@@ -1,3 +1,4 @@
+import { EngineeringBackground } from '../visuals/EngineeringBackground'
 import { ThemeToggle } from '../ui/ThemeToggle'
 import React, { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -247,7 +248,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   )
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 relative">
+      <EngineeringBackground />
       <header className="sticky top-0 z-40 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
@@ -366,8 +368,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex-1 flex">
         <aside
           className={cn(
-            'hidden lg:block bg-white border-r border-slate-200 shrink-0 transition-all duration-200',
-            desktopSidebarCollapsed ? 'w-0 overflow-hidden border-r-0' : 'w-72'
+            'hidden lg:block bg-white/78 dark:bg-[#080E1C]/82 backdrop-blur-xl border-r border-slate-200/80 dark:border-cyan-400/15 relative z-10 shrink-0 transition-all duration-200',
+            desktopSidebarCollapsed ? 'w-0 overflow-hidden border-r-0' : 'w-64'
           )}
         >
           <div className="sticky top-16 h-[calc(100vh-4rem)]">
@@ -401,7 +403,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <main className="flex-1 min-w-0 flex flex-col justify-between">
+        <main className="flex-1 min-w-0 flex flex-col justify-between relative z-10">
           <div className="flex-1">{children}</div>
 
           <footer className="bg-white dark:bg-[#111827] border-t border-[#E2E8F0] dark:border-[#334155] mt-16 py-8 px-4 sm:px-8 text-xs text-[#64748B] dark:text-[#94A3B8]">
