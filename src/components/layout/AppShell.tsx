@@ -15,7 +15,6 @@ import {
   ShieldCheck,
   Plus,
   Search,
-  Cpu,
   Lock,
   LogOut,
   ChevronRight,
@@ -273,9 +272,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
 
           <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center shadow-xs">
-              <Cpu className="w-5 h-5" />
-            </div>
+            <img
+              src="/icons/icon-192.png"
+              alt="Virtual Lab Library"
+              className="w-9 h-9 rounded-xl shadow-md ring-1 ring-cyan-500/30 transition-transform duration-200 group-hover:scale-105"
+            />
             <div>
               <span className="font-extrabold text-base sm:text-lg tracking-tight text-slate-900">
                 Virtual Lab Library
