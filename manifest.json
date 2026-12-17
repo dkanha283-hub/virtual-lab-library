@@ -1,0 +1,24 @@
+{
+  "name": "Virtual Lab Library v2.0 \u2022 BPUT EE & EEE",
+  "short_name": "Virtual Lab",
+  "description": "Modern 3D Virtual Engineering Laboratory for BPUT B.Tech Semesters 1\u20136 EE & EEE powered by NEXORA AI DES-05.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070D19",
+  "theme_color": "#0B1120",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

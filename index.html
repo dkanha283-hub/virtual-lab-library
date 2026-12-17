@@ -1,29 +1,1285 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-    <title>Virtual Lab Library — Engineering Education &amp; Simulation Platform</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
-    <script>
-      (function () {
-        try {
-          var mode = localStorage.getItem('vll-theme-mode') || localStorage.getItem('theme') || 'system';
-          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var isDark = mode === 'dark' || (mode === 'system' && prefersDark);
-          document.documentElement.classList.toggle('dark', isDark);
-          document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-        } catch (e) {}
-      })();
-    </script>
-  </head>
-  <body class="antialiased selection:bg-blue-600 selection:text-white">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Virtual Lab Library v2.0 • BPUT EE & EEE (Sem 1–6)</title>
+<meta name="theme-color" content="#0B1120" />
+<link rel="manifest" href="./manifest.json" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Virtual Lab v2" />
+<link rel="icon" type="image/png" href="data:image/png;base64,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" />
+<link rel="apple-touch-icon" href="data:image/png;base64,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" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #070D19;
+    --bg-elev: rgba(13, 22, 41, 0.88);
+    --surface: rgba(17, 29, 53, 0.86);
+    --surface-2: rgba(25, 40, 70, 0.86);
+    --border: rgba(56, 189, 248, 0.18);
+    --border-strong: rgba(20, 184, 166, 0.42);
+    --text: #F1F5F9;
+    --muted: #94A3B8;
+    --teal: #14B8A6;
+    --teal-soft: rgba(20, 184, 166, 0.16);
+    --sky: #38BDF8;
+    --sky-soft: rgba(56, 189, 248, 0.15);
+    --amber: #F59E0B;
+    --amber-soft: rgba(245, 158, 11, 0.15);
+    --rose: #FB7185;
+    --rose-soft: rgba(251, 113, 133, 0.14);
+    --emerald: #10B981;
+    --radius: 16px;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+  }
+  [data-theme="light"] {
+    --bg: #F1F5F9;
+    --bg-elev: rgba(255, 255, 255, 0.92);
+    --surface: rgba(255, 255, 255, 0.90);
+    --surface-2: rgba(241, 245, 249, 0.92);
+    --border: rgba(15, 118, 110, 0.16);
+    --border-strong: rgba(15, 118, 110, 0.45);
+    --text: #0F172A;
+    --muted: #475569;
+    --teal: #0F766E;
+    --teal-soft: rgba(15, 118, 110, 0.11);
+    --sky: #0284C7;
+    --sky-soft: rgba(2, 132, 199, 0.10);
+    --amber: #D97706;
+    --amber-soft: rgba(217, 119, 6, 0.12);
+    --rose: #E11D48;
+    --rose-soft: rgba(225, 29, 72, 0.10);
+    --emerald: #059669;
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    font-size: 14px; line-height: 1.5; min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .mono { font-family: "JetBrains Mono", monospace; }
+  /* Dynamic Animated Lab Grid + Wave Background */
+  #bg-canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    z-index: 0; pointer-events: none; opacity: 0.72;
+  }
+  .app-wrap { position: relative; z-index: 1; display: grid; grid-template-columns: 262px 1fr; min-height: 100vh; }
+  .sidebar {
+    background: var(--bg-elev); backdrop-filter: blur(16px);
+    border-right: 1px solid var(--border);
+    padding: 16px 13px; display: flex; flex-direction: column; gap: 8px;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 11px;
+    padding: 4px 6px 14px; border-bottom: 1px solid var(--border);
+  }
+  .brand img { width: 42px; height: 42px; border-radius: 12px; border: 1.5px solid var(--teal); box-shadow: 0 4px 16px rgba(20,184,166,0.28); }
+  .brand h1 { margin: 0; font-size: 0.98rem; font-weight: 800; letter-spacing: -0.01em; }
+  .brand span { display: block; font-size: 0.69rem; color: var(--teal); font-weight: 700; }
+  .side-label { font-size: 0.68rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; padding: 8px 8px 2px; }
+  .nav-btn {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-weight: 600; font-size: 0.84rem;
+    padding: 8px 10px; border-radius: 10px; cursor: pointer; text-align: left;
+    transition: all 0.14s ease;
+  }
+  .nav-btn:hover { background: var(--surface-2); color: var(--text); }
+  .nav-btn.active { background: var(--teal-soft); color: var(--teal); border-color: var(--border-strong); }
+  .nav-count { font-size: 0.7rem; background: var(--surface-2); color: var(--muted); padding: 1px 7px; border-radius: 999px; }
+  .nav-btn.active .nav-count { background: var(--teal); color: #070D19; font-weight: 700; }
+  .main { padding: 18px 22px 84px; max-width: 1240px; width: 100%; margin: 0 auto; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+  }
+  .search-wrap { position: relative; flex: 1; min-width: 220px; max-width: 440px; }
+  .search-wrap input {
+    width: 100%; padding: 9px 14px 9px 36px; border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    font-family: inherit; font-size: 0.86rem; backdrop-filter: blur(12px);
+  }
+  .search-wrap input:focus { outline: none; border-color: var(--teal); }
+  .search-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+  .top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 8px 13px; border-radius: 11px; font-weight: 600; font-size: 0.82rem;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    backdrop-filter: blur(10px); transition: transform 0.1s, border-color 0.15s;
+  }
+  .btn:hover { border-color: var(--teal); }
+  .btn:active { transform: scale(0.97); }
+  .btn-teal { background: var(--teal); color: #070D19; border-color: var(--teal); font-weight: 700; }
+  .btn-amber { background: var(--amber); color: #070D19; border-color: var(--amber); font-weight: 700; }
+  .btn-rose { background: var(--rose); color: #fff; border-color: var(--rose); font-weight: 700; }
+  .btn-sm { padding: 5px 10px; font-size: 0.76rem; border-radius: 9px; }
+  .hero-banner {
+    background: linear-gradient(135deg, rgba(20,184,166,0.16) 0%, rgba(56,189,248,0.12) 55%, rgba(245,158,11,0.12) 100%);
+    border: 1px solid var(--border-strong); border-radius: 18px;
+    padding: 18px 20px; margin-bottom: 16px; backdrop-filter: blur(14px);
+    display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center;
+  }
+  .hero-banner h2 { margin: 4px 0 6px; font-size: 1.32rem; font-weight: 800; letter-spacing: -0.02em; }
+  .hero-banner p { margin: 0; font-size: 0.85rem; color: var(--muted); max-width: 720px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 9px; border-radius: 999px; font-size: 0.71rem; font-weight: 700;
+  }
+  .b-teal { background: var(--teal-soft); color: var(--teal); }
+  .b-sky { background: var(--sky-soft); color: var(--sky); }
+  .b-amber { background: var(--amber-soft); color: var(--amber); }
+  .b-rose { background: var(--rose-soft); color: var(--rose); }
+  .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px 14px; backdrop-filter: blur(12px);
+  }
+  .kpi strong { display: block; font-size: 1.38rem; font-weight: 800; color: var(--teal); line-height: 1.2; }
+  .kpi span { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+  .filter-bar { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+  .lab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(295px, 1fr)); gap: 13px; }
+  .lab-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 15px 16px; box-shadow: var(--shadow); backdrop-filter: blur(12px);
+    display: flex; flex-direction: column; gap: 8px;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+    cursor: pointer;
+  }
+  .lab-card:hover { transform: translateY(-2px); border-color: var(--teal); }
+  .lab-card h3 { margin: 0; font-size: 0.98rem; font-weight: 700; }
+  .lab-card p { margin: 0; font-size: 0.8rem; color: var(--muted); }
+  .exp-list { display: flex; flex-direction: column; gap: 9px; margin-top: 10px; }
+  .exp-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 13px;
+    padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    cursor: pointer; transition: border-color 0.14s, background 0.14s;
+  }
+  .exp-item:hover { border-color: var(--teal); background: var(--surface-2); }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 18px; box-shadow: var(--shadow); backdrop-filter: blur(14px);
+    margin-bottom: 14px;
+  }
+  /* DES-05 Realistic 3D Lab Bench Viewport */
+  .sim-layout { display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px; align-items: start; }
+  .bench-frame {
+    background: radial-gradient(circle at 50% 25%, #162642 0%, #0A1120 75%, #060A14 100%);
+    border: 1.5px solid rgba(56, 189, 248, 0.35); border-radius: 16px;
+    overflow: hidden; position: relative; box-shadow: inset 0 0 40px rgba(0,0,0,0.65);
+  }
+  .bench-hud {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    padding: 9px 13px; background: rgba(7, 13, 25, 0.84); border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+    font-size: 0.75rem; color: #E2E8F0;
+  }
+  #sim-canvas { display: block; width: 100%; height: 370px; cursor: grab; }
+  #sim-canvas:active { cursor: grabbing; }
+  .ctrl-panel {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+  }
+  .ctrl-group { margin-bottom: 11px; }
+  .ctrl-group label { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .ctrl-group input[type="range"] { width: 100%; accent-color: var(--teal); cursor: pointer; }
+  .meter-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+  .meter-box {
+    background: #070D19; border: 1px solid rgba(20,184,166,0.35); border-radius: 10px;
+    padding: 8px 10px; text-align: center;
+  }
+  .meter-box .m-lbl { font-size: 0.67rem; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.04em; }
+  .meter-box .m-val { font-size: 1.15rem; font-weight: 800; color: #2DD4BF; font-family: "JetBrains Mono", monospace; }
+  .seg-tabs { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  th, td { padding: 8px 7px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { color: var(--teal); font-size: 0.74rem; text-transform: uppercase; }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.68); z-index: 120;
+    display: flex; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal {
+    background: var(--bg-elev); border: 1px solid var(--border-strong); border-radius: 16px;
+    max-width: 540px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 18px 20px;
+    backdrop-filter: blur(18px);
+  }
+  input, select, textarea {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 9px; padding: 8px 10px; font-family: inherit; font-size: 0.84rem; width: 100%;
+  }
+  .mobile-bar {
+    display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 90;
+    background: var(--bg-elev); backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border); padding: 7px 6px calc(7px + env(safe-area-inset-bottom));
+    justify-content: space-around;
+  }
+  .mobile-bar button {
+    border: none; background: transparent; color: var(--muted);
+    font-size: 0.68rem; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 4px 10px; border-radius: 9px; cursor: pointer;
+  }
+  .mobile-bar button.active { color: var(--teal); background: var(--teal-soft); }
+  .hidden { display: none !important; }
+  @media (max-width: 960px) {
+    .app-wrap { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .mobile-bar { display: flex; }
+    .sim-layout { grid-template-columns: 1fr; }
+    .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    .hero-banner { grid-template-columns: 1fr; }
+    .main { padding: 14px 12px 84px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+
+<div class="app-wrap">
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="data:image/png;base64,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" alt="Virtual Lab Library" />
+      <div>
+        <h1>VIRTUAL LAB v2.0</h1>
+        <span>BPUT EE &amp; EEE • Sem 1–6</span>
+      </div>
+    </div>
+
+    <div class="side-label">Navigation</div>
+    <button class="nav-btn active" id="nav-home" onclick="showHome()"><span>⚡ All BPUT Labs</span><span class="nav-count" id="cnt-all">0</span></button>
+    <button class="nav-btn" id="nav-ee" onclick="filterBranch('EE')"><span>🔌 Electrical (EE)</span><span class="nav-count" id="cnt-ee">0</span></button>
+    <button class="nav-btn" id="nav-eee" onclick="filterBranch('EEE')"><span>🎛 Electrical &amp; Elec. (EEE)</span><span class="nav-count" id="cnt-eee">0</span></button>
+
+    <div class="side-label">BPUT Semesters</div>
+    <div id="sem-nav"></div>
+
+    <div style="margin-top:auto;padding-top:10px;border-top:1px solid var(--border);font-size:0.72rem;color:var(--muted);">
+      <div><strong>DES-05 3D Lab Engine</strong></div>
+      <div style="color:var(--teal);">● 60fps Hardware Canvas • Offline Ready</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="search-wrap">
+        <span class="search-ico">🔍</span>
+        <input id="search-input" placeholder="Search BPUT labs, codes (EEPC2201), or experiments..." oninput="renderCatalog()" />
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-teal" onclick="openAddExpModal()">+ Add Experiment</button>
+        <button class="btn" id="theme-btn" onclick="toggleTheme()">☀ Daylight</button>
+      </div>
+    </div>
+
+    <!-- CATALOG VIEW -->
+    <section id="view-catalog">
+      <div class="hero-banner">
+        <div>
+          <span class="badge b-teal">NEXORA AI • PROJ-003 • DES-05 3D SIMULATION ENGINE</span>
+          <h2>BPUT B.Tech EE &amp; EEE Virtual Laboratory Suite</h2>
+          <p>All legacy labs removed. Upgraded with the latest <strong>BPUT Odisha Semesters 1 to 6</strong> curriculum for <strong>EE</strong> &amp; <strong>EEE</strong>—featuring realistic 3D apparatus workbenches, live oscilloscopes, rotating machines, and auto-logged observation tables.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-amber" onclick="launchFeaturedSim()">▶ Launch 3D Motor Lab</button>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi"><strong id="kpi-labs">0</strong><span>BPUT Laboratories</span></div>
+        <div class="kpi"><strong id="kpi-exps">0</strong><span>3D Interactive Experiments</span></div>
+        <div class="kpi"><strong>Sem 1–6</strong><span>EE &amp; EEE Curriculum</span></div>
+        <div class="kpi"><strong>60 FPS</strong><span>DES-05 Physics Engine</span></div>
+      </div>
+
+      <div class="filter-bar" id="sem-pills"></div>
+      <div class="lab-grid" id="lab-grid"></div>
+    </section>
+
+    <!-- LAB DETAIL VIEW -->
+    <section id="view-lab" class="hidden"></section>
+
+    <!-- EXPERIMENT & 3D SIMULATOR VIEW -->
+    <section id="view-exp" class="hidden"></section>
+  </main>
+</div>
+
+<nav class="mobile-bar">
+  <button class="active" onclick="showHome()"><span>⚡</span><span>Labs</span></button>
+  <button onclick="filterBranch('EE')"><span>🔌</span><span>EE</span></button>
+  <button onclick="filterBranch('EEE')"><span>🎛</span><span>EEE</span></button>
+  <button onclick="launchFeaturedSim()"><span>🧪</span><span>3D Lab</span></button>
+  <button onclick="openAddExpModal()"><span>＋</span><span>Add</span></button>
+</nav>
+
+<!-- Add Custom Experiment Modal -->
+<div class="modal-bg hidden" id="add-modal">
+  <div class="modal">
+    <h3 style="margin:0 0 10px;">Add Custom BPUT Experiment</h3>
+    <div style="display:grid;gap:9px;">
+      <div><label style="font-size:0.75rem;color:var(--muted);">Target Laboratory</label><select id="add-lab"></select></div>
+      <div><label style="font-size:0.75rem;color:var(--muted);">Experiment Title</label><input id="add-title" placeholder="e.g., Speed Control of 3-Phase Induction Motor (V/f)" /></div>
+      <div><label style="font-size:0.75rem;color:var(--muted);">3D Simulation Engine Model</label>
+        <select id="add-sim">
+          <option value="machine">3D Rotating DC/AC Machine Bench</option>
+          <option value="transformer">3D Transformer OC/SC Test Bench</option>
+          <option value="circuit">3D Circuit, RLC &amp; Theorem Bench</option>
+          <option value="electronics">Dual-Channel DSO &amp; Power Electronics Bench</option>
+          <option value="digital">Digital IC Logic Trainer Kit</option>
+          <option value="control">Control Systems &amp; Power System Response Bench</option>
+          <option value="foundation">Physics / Chemistry / Optical Bench</option>
+        </select>
+      </div>
+      <div><label style="font-size:0.75rem;color:var(--muted);">Aim / Objective</label><textarea id="add-aim" rows="2" placeholder="To perform and verify..."></textarea></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;">
+        <button class="btn" onclick="closeAddModal()">Cancel</button>
+        <button class="btn btn-teal" onclick="saveCustomExp()">Save Experiment</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// =========================================================================
+// LATEST BPUT B.TECH SEMESTERS 1–6 EE & EEE LABORATORY CURRICULUM (R23/2023-24+)
+// =========================================================================
+const BPUT_LABS = [
+  // SEMESTER 1
+  { id: "s1-bee", sem: 1, branches: ["EE", "EEE"], code: "ESEE1201", name: "Basic Electrical Engineering Lab", desc: "Fundamental DC/AC circuits, theorems, 3-phase power measurement, and single-phase transformer basics.",
+    experiments: [
+      { id: "bee-1", title: "Verification of Ohm's Law, KVL & KCL", sim: "circuit", aim: "Verify Ohm's Law, Kirchhoff's Voltage Law and Current Law on a DC resistive network.", formula: "V = I·R, ΣV = 0, ΣI = 0" },
+      { id: "bee-2", title: "Verification of Superposition & Thevenin's Theorem", sim: "circuit", aim: "Verify Superposition and Thevenin's equivalent voltage & resistance across a load.", formula: "I_L = V_th / (R_th + R_L)" },
+      { id: "bee-3", title: "Series R-L-C Resonance & Power Factor Study", sim: "circuit", aim: "Determine resonant frequency and quality factor of a series RLC circuit.", formula: "f_0 = 1 / (2π√(LC))" },
+      { id: "bee-4", title: "Measurement of 3-Phase Power by Two-Wattmeter Method", sim: "control", aim: "Measure active power and power factor of a balanced 3-phase inductive load.", formula: "P = W1 + W2, tanφ = √3(W1−W2)/(W1+W2)" }
+    ]
+  },
+  { id: "s1-phy", sem: 1, branches: ["EE", "EEE"], code: "BSPH1201", name: "Engineering Physics Lab", desc: "Optics, interference, laser diffraction, and semiconductor band-gap measurements.",
+    experiments: [
+      { id: "phy-1", title: "Wavelength of Light by Newton's Rings", sim: "foundation", aim: "Determine wavelength of monochromatic sodium light using Newton's rings apparatus.", formula: "λ = (D²_{n+p} − D²_n) / (4pR)" },
+      { id: "phy-2", title: "Energy Band Gap of Semiconductor Diode", sim: "electronics", aim: "Determine the forbidden energy band gap of a PN junction diode using reverse saturation current.", formula: "E_g = 2k · slope (eV)" },
+      { id: "phy-3", title: "Laser Diffraction Grating Wavelength", sim: "foundation", aim: "Measure wavelength of a He-Ne / diode laser using a plane transmission diffraction grating.", formula: "nλ = d·sinθ" }
+    ]
+  },
+  { id: "s1-ws", sem: 1, branches: ["EE", "EEE"], code: "ESWS1201", name: "Workshop Practice & Electrical Wiring Lab", desc: "House wiring, staircase control, fluorescent/LED wiring, and earthing safety.",
+    experiments: [
+      { id: "ws-1", title: "Staircase Wiring (Two-Way Switch Control)", sim: "digital", aim: "Wire and test a single lamp controlled independently from two different locations.", formula: "Lamp = S1 ⊕ S2 (or XNOR)" },
+      { id: "ws-2", title: "Distribution Board & MCB Protection Wiring", sim: "circuit", aim: "Assemble a domestic distribution panel with MCB, RCCB, and earthing continuity check.", formula: "R_earth < 2 Ω" }
+    ]
+  },
+
+  // SEMESTER 2
+  { id: "s2-bec", sem: 2, branches: ["EE", "EEE"], code: "ESEC1202", name: "Basic Electronics Engineering Lab", desc: "CRO/DSO operation, PN/Zener diodes, rectifiers, BJT CE characteristics, Op-Amp, and logic gates.",
+    experiments: [
+      { id: "bec-1", title: "Study of DSO/CRO & Waveform Measurement", sim: "electronics", aim: "Measure peak-to-peak voltage, RMS value, time period, and frequency on a dual-channel oscilloscope.", formula: "V_rms = V_m / √2, f = 1/T" },
+      { id: "bec-2", title: "V-I Characteristics of PN Junction & Zener Diode", sim: "electronics", aim: "Plot forward/reverse V-I characteristics and verify Zener voltage regulation.", formula: "I = I_0(e^(V/ηV_T) − 1)" },
+      { id: "bec-3", title: "Half-Wave & Full-Wave Bridge Rectifier with Filter", sim: "electronics", aim: "Observe rectified waveforms and measure ripple factor with and without capacitor filter.", formula: "V_dc = 2V_m/π (FW), γ = 1/(4√3·f·R_L·C)" },
+      { id: "bec-4", title: "BJT Common Emitter (CE) Output Characteristics", sim: "electronics", aim: "Plot collector current vs. collector-emitter voltage for constant base currents and find β.", formula: "β = ΔI_C / ΔI_B" },
+      { id: "bec-5", title: "Verification of Basic & Universal Logic Gates", sim: "digital", aim: "Verify truth tables of AND, OR, NOT, NAND, NOR, and XOR ICs on a digital trainer kit.", formula: "De Morgan: (A·B)' = A' + B'" }
+    ]
+  },
+  { id: "s2-chem", sem: 2, branches: ["EE", "EEE"], code: "BSCH1202", name: "Engineering Chemistry Lab", desc: "Water hardness EDTA titration, pH-metry, and conductometric analysis for power plant feedwater.",
+    experiments: [
+      { id: "ch-1", title: "Total Hardness of Water by EDTA Titration", sim: "foundation", aim: "Estimate temporary and permanent hardness of boiler feedwater using standard EDTA.", formula: "Hardness (ppm) = (V_EDTA × M × 100000) / V_sample" },
+      { id: "ch-2", title: "pH-Metric Acid-Base Titration Curve", sim: "foundation", aim: "Determine equivalence point of strong acid vs. strong base using a digital pH meter.", formula: "pH = −log10[H+]" }
+    ]
+  },
+  { id: "s2-cprog", sem: 2, branches: ["EE", "EEE"], code: "ESCS1201", name: "Programming for Problem Solving (C) Lab", desc: "C programming for numerical engineering calculations, arrays, pointers, and circuit solvers.",
+    experiments: [
+      { id: "cp-1", title: "Matrix Mesh-Current Solver in C", sim: "foundation", aim: "Solve 2×2 / 3×3 linear mesh equations for DC electrical networks using arrays.", formula: "R · I = V" }
+    ]
+  },
+
+  // SEMESTER 3 (Verified BPUT 2023-24 Codes!)
+  { id: "s3-eca", sem: 3, branches: ["EE", "EEE"], code: "EEPC2201", name: "Electrical Circuit Analysis Lab", desc: "Two-port parameters, transient RL/RC response, maximum power transfer, and coupled circuits.",
+    experiments: [
+      { id: "eca-1", title: "Maximum Power Transfer Theorem (DC & AC)", sim: "circuit", aim: "Verify that maximum power is transferred when load resistance equals Thevenin resistance.", formula: "P_max = V_th² / (4R_th) at R_L = R_th" },
+      { id: "eca-2", title: "Transient Response of Series RL & RC Circuits", sim: "control", aim: "Observe charging/discharging curves and determine time constant τ = RC and L/R.", formula: "v_c(t) = V(1 − e^(−t/RC))" },
+      { id: "eca-3", title: "Determination of Z & Y Two-Port Network Parameters", sim: "circuit", aim: "Measure open-circuit impedance (Z) and short-circuit admittance (Y) parameters.", formula: "V1 = Z11·I1 + Z12·I2" },
+      { id: "eca-4", title: "Verification of Reciprocity & Norton's Theorem", sim: "circuit", aim: "Verify Norton's equivalent current source and reciprocity in a linear bilateral network.", formula: "I_L = I_N · R_N / (R_N + R_L)" }
+    ]
+  },
+  { id: "s3-em1", sem: 3, branches: ["EE", "EEE"], code: "EEPC2202", name: "Electrical Machines – I Lab", desc: "DC generators, DC shunt/series motors, Swinburne's test, and single-phase transformer OC/SC tests.",
+    experiments: [
+      { id: "em1-1", title: "Open Circuit (OC) & Short Circuit (SC) Test on 1-Phase Transformer", sim: "transformer", aim: "Determine core loss, copper loss, equivalent circuit, efficiency, and voltage regulation.", formula: "η = (x·S·cosφ) / (x·S·cosφ + P_i + x²P_cu)" },
+      { id: "em1-2", title: "Speed Control of DC Shunt Motor (Armature & Field)", sim: "machine", aim: "Control speed below rated speed by armature resistance and above rated speed by field flux.", formula: "N ∝ (V − I_a·R_a) / Φ" },
+      { id: "em1-3", title: "Magnetization (OCC) Characteristic of DC Shunt Generator", sim: "machine", aim: "Plot no-load generated EMF vs. field current and determine critical field resistance.", formula: "E_g = (ΦZN/60)·(P/A)" },
+      { id: "em1-4", title: "Swinburne's Test on DC Shunt Machine", sim: "machine", aim: "Pre-determine efficiency of a DC shunt machine as motor and generator without actual loading.", formula: "P_const = V·I_0 − I_a0²·R_a" }
+    ]
+  },
+  { id: "s3-adec", sem: 3, branches: ["EE", "EEE"], code: "EOPC2202", name: "Analog & Digital Electronic Circuits Lab", desc: "Op-Amp integrators/amplifiers, active filters, combinational adders, flip-flops, and counters.",
+    experiments: [
+      { id: "ad-1", title: "Inverting, Non-Inverting & Summing Amplifier (IC 741)", sim: "electronics", aim: "Verify closed-loop gain and phase inversion of Op-Amp configurations.", formula: "A_v = −R_f / R_in (Inv), 1 + R_f/R_in (Non-Inv)" },
+      { id: "ad-2", title: "Half Adder, Full Adder & 4:1 Multiplexer Design", sim: "digital", aim: "Implement combinational arithmetic and multiplexer circuits using standard TTL ICs.", formula: "Sum = A ⊕ B ⊕ C_in" },
+      { id: "ad-3", title: "JK Flip-Flop & 4-Bit Asynchronous Ripple Counter", sim: "digital", aim: "Verify JK toggle mode and observe binary counting sequence on LED indicators.", formula: "f_out = f_clk / 2^n" }
+    ]
+  },
+  { id: "s3-py", sem: 3, branches: ["EE", "EEE"], code: "PCAC2201", name: "Python Programming Lab (ACC)", desc: "Python numerical computation for circuit analysis, phasor plotting, and engineering data.",
+    experiments: [
+      { id: "py-1", title: "AC Phasor & Sinusoidal Harmonic Plotter", sim: "electronics", aim: "Compute RMS, phase angle, and harmonic waveforms for electrical signals.", formula: "v(t) = V_m·sin(ωt + φ)" }
+    ]
+  },
+
+  // SEMESTER 4
+  { id: "s4-em2", sem: 4, branches: ["EE", "EEE"], code: "EEPC2204", name: "Electrical Machines – II Lab", desc: "3-phase induction motor no-load/blocked-rotor/load tests, alternator regulation, and synchronous V-curves.",
+    experiments: [
+      { id: "em2-1", title: "No-Load & Blocked Rotor Test on 3-Phase Induction Motor", sim: "machine", aim: "Determine equivalent circuit parameters and circle-diagram performance of a 3-phase squirrel-cage motor.", formula: "s = (N_s − N) / N_s, N_s = 120f/P" },
+      { id: "em2-2", title: "Load Test & Torque-Speed Characteristic of 3-Phase Induction Motor", sim: "machine", aim: "Plot torque, slip, power factor, and efficiency vs. output power using brake-drum loading.", formula: "T = 9.55 · P_out / N" },
+      { id: "em2-3", title: "OC & SC Test on 3-Phase Alternator (EMF / MMF Regulation)", sim: "transformer", aim: "Determine synchronous impedance Z_s and predict full-load voltage regulation at lagging/leading PF.", formula: "Z_s = V_oc(ph) / I_sc" },
+      { id: "em2-4", title: "V-Curves & Inverted V-Curves of 3-Phase Synchronous Motor", sim: "machine", aim: "Study variation of armature current and power factor with field excitation.", formula: "Leading PF when over-excited" }
+    ]
+  },
+  { id: "s4-eem", sem: 4, branches: ["EE", "EEE"], code: "EEPC2205", name: "Electrical & Electronics Measurement Lab", desc: "AC/DC bridges (Wheatstone, Kelvin, Maxwell, Schering), energy meter calibration, and CT/PT testing.",
+    experiments: [
+      { id: "eem-1", title: "Low & Medium Resistance via Kelvin Double & Wheatstone Bridge", sim: "control", aim: "Measure unknown precision resistance by null-deflection bridge balance.", formula: "R_x = (P/Q)·S" },
+      { id: "eem-2", title: "Inductance & Capacitance via Maxwell & Schering Bridge", sim: "control", aim: "Measure unknown inductance/Q-factor and dielectric loss angle tanδ.", formula: "L_x = R2·R3·C4" },
+      { id: "eem-3", title: "Calibration of Single-Phase Energy Meter", sim: "circuit", aim: "Determine percentage error of an induction/static kWh meter at varying resistive loads.", formula: "% Error = (E_meas − E_true) / E_true × 100" }
+    ]
+  },
+  { id: "s4-pe", sem: 4, branches: ["EE", "EEE"], code: "EEPC2206", name: "Power Electronics Lab", desc: "SCR/MOSFET/IGBT V-I characteristics, controlled rectifiers, DC-DC choppers, and PWM inverters.",
+    experiments: [
+      { id: "pe-1", title: "V-I Characteristics of SCR, MOSFET & IGBT", sim: "electronics", aim: "Observe forward breakover, latching/holding current of SCR and transfer characteristics of IGBT.", formula: "I_L > I_H" },
+      { id: "pe-2", title: "Single-Phase Fully Controlled Bridge Converter (R & RL Load)", sim: "electronics", aim: "Study output DC voltage variation with firing angle α from 0° to 180°.", formula: "V_o = (2V_m / π)·cosα" },
+      { id: "pe-3", title: "Step-Down (Buck) & Step-Up (Boost) DC-DC Chopper", sim: "electronics", aim: "Verify output voltage control using PWM duty cycle D.", formula: "V_o = D·V_s (Buck), V_s/(1−D) (Boost)" },
+      { id: "pe-4", title: "Single-Phase Bridge Inverter (Square & PWM)", sim: "electronics", aim: "Generate AC output from DC source and inspect harmonic spectrum on DSO.", formula: "V_o1(rms) = (2√2/π)·V_dc" }
+    ]
+  },
+
+  // SEMESTER 5
+  { id: "s5-cs", sem: 5, branches: ["EE", "EEE"], code: "EEPC3201", name: "Control Systems Lab", desc: "Time-domain step response, PID controller tuning, Bode/Root-Locus stability, and DC servomotor transfer function.",
+    experiments: [
+      { id: "cs-1", title: "Second-Order System Step Response (Damping ζ Study)", sim: "control", aim: "Measure rise time, peak overshoot %M_p, and settling time across underdamped/critical/overdamped ζ.", formula: "%M_p = 100·e^(−πζ/√(1−ζ²))" },
+      { id: "cs-2", title: "PID Controller Tuning for Closed-Loop Stability", sim: "control", aim: "Tune K_p, K_i, and K_d gains to minimize steady-state error and overshoot.", formula: "u(t) = K_p·e + K_i∫e dt + K_d(de/dt)" },
+      { id: "cs-3", title: "Transfer Function of Armature-Controlled DC Servomotor", sim: "machine", aim: "Determine motor time constant and gain from step velocity response.", formula: "G(s) = K_m / [s(τ_m·s + 1)]" }
+    ]
+  },
+  { id: "s5-ps1", sem: 5, branches: ["EE", "EEE"], code: "EEPC3202", name: "Power Systems – I Lab", desc: "Transmission line ABCD parameters, Ferranti effect, string insulator efficiency, and cable fault location.",
+    experiments: [
+      { id: "ps1-1", title: "ABCD Parameters & Ferranti Effect of Transmission Line", sim: "control", aim: "Measure receiving-end voltage rise at light/no load and verify AD − BC = 1.", formula: "V_s = A·V_r + B·I_r" },
+      { id: "ps1-2", title: "String Efficiency of Suspension Insulators", sim: "circuit", aim: "Measure voltage distribution across insulator discs and compute string efficiency.", formula: "η_string = V / (n · V_n) × 100" }
+    ]
+  },
+  { id: "s5-mpmc", sem: 5, branches: ["EE", "EEE"], code: "EEPC3203", name: "Microprocessor & Microcontroller Lab", desc: "8085/8086 assembly, 8051 timer/PWM generation, ADC/DAC interfacing, and stepper motor control.",
+    experiments: [
+      { id: "mp-1", title: "8051 Port I/O, Binary Counter & Stepper Motor Interfacing", sim: "digital", aim: "Generate stepping sequences and verify binary logic port states on trainer LEDs.", formula: "Step Angle = 360° / Steps" },
+      { id: "mp-2", title: "PWM Duty-Cycle Generation using 8051 Timer", sim: "electronics", aim: "Generate variable duty-cycle PWM waveform for DC motor speed control.", formula: "Duty % = T_on / (T_on + T_off) × 100" }
+    ]
+  },
+  { id: "s5-comm", sem: 5, branches: ["EEE"], code: "ECPC3204", name: "Communication Engineering Lab (EEE Core)", desc: "AM/FM modulation & demodulation, PAM/PCM sampling, and ASK/FSK/PSK digital modulation.",
+    experiments: [
+      { id: "cm-1", title: "Amplitude Modulation (AM) & Modulation Index Measurement", sim: "electronics", aim: "Generate AM wave and compute modulation index m from trapezoidal/envelope pattern.", formula: "m = (V_max − V_min) / (V_max + V_min)" },
+      { id: "cm-2", title: "Frequency Modulation (FM) & Demodulation", sim: "electronics", aim: "Observe carrier frequency deviation with modulating signal amplitude.", formula: "β = Δf / f_m" }
+    ]
+  },
+
+  // SEMESTER 6
+  { id: "s6-ps2", sem: 6, branches: ["EE", "EEE"], code: "EEPC3205", name: "Power Systems – II & Protection Lab", desc: "IDMT overcurrent relay characteristics, differential protection, load flow (Gauss-Seidel/NR), and fault analysis.",
+    experiments: [
+      { id: "ps2-1", title: "IDMT Overcurrent Relay Time-Current Characteristic", sim: "control", aim: "Plot operating time vs. Plug Setting Multiplier (PSM) for different Time Multiplier Settings (TMS).", formula: "t = 0.14·TMS / (PSM^0.02 − 1)" },
+      { id: "ps2-2", title: "Symmetrical & Unsymmetrical Fault Current Analysis", sim: "control", aim: "Evaluate L-G, L-L, L-L-G, and 3-phase fault currents on a power bus model.", formula: "I_f(3φ) = E / Z_1" },
+      { id: "ps2-3", title: "Newton-Raphson / Gauss-Seidel Load Flow Study", sim: "control", aim: "Compute bus voltage magnitudes, phase angles, and line losses for a 3-bus system.", formula: "P_i − jQ_i = V_i* Σ Y_ij·V_j" }
+    ]
+  },
+  { id: "s6-drives", sem: 6, branches: ["EE", "EEE"], code: "EEPC3206", name: "Electric Drives & Simulation Lab", desc: "Closed-loop DC drive, V/f speed control of 3-phase induction motor, and regenerative braking.",
+    experiments: [
+      { id: "dr-1", title: "V/f Constant-Flux Speed Control of 3-Phase Induction Motor", sim: "machine", aim: "Vary stator frequency and voltage proportionally to control motor speed while keeping flux constant.", formula: "Φ ∝ V / f = constant" },
+      { id: "dr-2", title: "Chopper-Fed DC Motor Four-Quadrant Speed Control", sim: "machine", aim: "Observe smooth speed variation of a DC motor driven by a PWM chopper.", formula: "V_a = D · V_dc" }
+    ]
+  },
+  { id: "s6-dsp", sem: 6, branches: ["EEE"], code: "ECPC3206", name: "Digital Signal Processing & VLSI Lab (EEE Core)", desc: "FFT spectrum analysis, FIR/IIR digital filters, and CMOS inverter/gate VHDL simulation.",
+    experiments: [
+      { id: "dsp-1", title: "DFT / FFT Spectral Analysis of Multi-Tone Signals", sim: "electronics", aim: "Analyze fundamental and harmonic frequency components of composite signals.", formula: "X[k] = Σ x[n]·e^(−j2πkn/N)" },
+      { id: "dsp-2", title: "CMOS Logic & ALU Verification (VLSI)", sim: "digital", aim: "Verify CMOS NAND/NOR/XOR and 1-bit ALU logic behavior.", formula: "Static Power ≈ 0 W" }
+    ]
+  }
+];
+
+let state = {
+  theme: "dark",
+  branch: "ALL",
+  sem: "ALL",
+  customExps: [], // { labId, exp }
+  currentLabId: null,
+  currentExpId: null,
+  readings: {} // expId -> rows
+};
+
+function save() { try { localStorage.setItem("vlab_bput_v2", JSON.stringify(state)); } catch (e) {} }
+function load() {
+  try {
+    const raw = localStorage.getItem("vlab_bput_v2");
+    if (raw) {
+      const p = JSON.parse(raw);
+      state.theme = p.theme || "dark";
+      state.customExps = p.customExps || [];
+      state.readings = p.readings || {};
+    }
+  } catch (e) {}
+  document.documentElement.setAttribute("data-theme", state.theme);
+}
+
+function getAllLabs() {
+  return BPUT_LABS.map(l => ({
+    ...l,
+    experiments: l.experiments.concat(state.customExps.filter(c => c.labId === l.id).map(c => c.exp))
+  }));
+}
+
+function toggleTheme() {
+  state.theme = state.theme === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", state.theme);
+  document.getElementById("theme-btn").textContent = state.theme === "dark" ? "☀ Daylight" : "🌙 Dark Lab";
+  save();
+}
+
+// =========================================================================
+// DYNAMIC BACKGROUND CANVAS (Subtle Animated Engineering Grid & Sine Wave)
+// =========================================================================
+(function initBgCanvas() {
+  const c = document.getElementById("bg-canvas");
+  const ctx = c.getContext("2d");
+  let w = 0, h = 0, t = 0, hidden = false;
+  function resize() { w = c.width = window.innerWidth; h = c.height = window.innerHeight; }
+  window.addEventListener("resize", resize);
+  document.addEventListener("visibilitychange", () => { hidden = document.hidden; });
+  resize();
+  function draw() {
+    if (!hidden) {
+      ctx.clearRect(0, 0, w, h);
+      const isDark = document.documentElement.getAttribute("data-theme") !== "light";
+      ctx.strokeStyle = isDark ? "rgba(56, 189, 248, 0.055)" : "rgba(15, 118, 110, 0.06)";
+      ctx.lineWidth = 1;
+      const step = 48;
+      for (let x = (t * 8) % step; x < w; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y < h; y += step) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+      // Subtle 3-phase sine wave ribbons
+      const phases = [
+        { off: 0, col: isDark ? "rgba(20,184,166,0.16)" : "rgba(15,118,110,0.13)" },
+        { off: 2.094, col: isDark ? "rgba(56,189,248,0.13)" : "rgba(2,132,199,0.11)" },
+        { off: 4.188, col: isDark ? "rgba(245,158,11,0.11)" : "rgba(217,119,6,0.10)" }
+      ];
+      phases.forEach(p => {
+        ctx.beginPath();
+        ctx.strokeStyle = p.col;
+        ctx.lineWidth = 1.6;
+        for (let x = 0; x <= w; x += 14) {
+          const y = h * 0.78 + Math.sin(x * 0.006 + t * 0.9 + p.off) * 34;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      });
+      t += 0.015;
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// =========================================================================
+// NAVIGATION & CATALOG RENDERING
+// =========================================================================
+let simAnimId = null;
+function stopSimLoop() { if (simAnimId) { cancelAnimationFrame(simAnimId); simAnimId = null; } }
+
+function showHome() {
+  stopSimLoop();
+  state.branch = "ALL"; state.sem = "ALL";
+  document.getElementById("view-catalog").classList.remove("hidden");
+  document.getElementById("view-lab").classList.add("hidden");
+  document.getElementById("view-exp").classList.add("hidden");
+  renderSidebar(); renderCatalog();
+}
+
+function filterBranch(b) {
+  stopSimLoop();
+  state.branch = b;
+  document.getElementById("view-catalog").classList.remove("hidden");
+  document.getElementById("view-lab").classList.add("hidden");
+  document.getElementById("view-exp").classList.add("hidden");
+  renderSidebar(); renderCatalog();
+}
+
+function filterSem(s) {
+  stopSimLoop();
+  state.sem = s;
+  document.getElementById("view-catalog").classList.remove("hidden");
+  document.getElementById("view-lab").classList.add("hidden");
+  document.getElementById("view-exp").classList.add("hidden");
+  renderSidebar(); renderCatalog();
+}
+
+function renderSidebar() {
+  const labs = getAllLabs();
+  document.getElementById("cnt-all").textContent = labs.length;
+  document.getElementById("cnt-ee").textContent = labs.filter(l => l.branches.includes("EE")).length;
+  document.getElementById("cnt-eee").textContent = labs.filter(l => l.branches.includes("EEE")).length;
+  document.getElementById("nav-home").classList.toggle("active", state.branch === "ALL" && state.sem === "ALL");
+  document.getElementById("nav-ee").classList.toggle("active", state.branch === "EE");
+  document.getElementById("nav-eee").classList.toggle("active", state.branch === "EEE");
+
+  document.getElementById("sem-nav").innerHTML = [1, 2, 3, 4, 5, 6].map(s => {
+    const cnt = labs.filter(l => l.sem === s && (state.branch === "ALL" || l.branches.includes(state.branch))).length;
+    return `<button class="nav-btn ${state.sem === s ? "active" : ""}" onclick="filterSem(${s})"><span>Semester ${s}</span><span class="nav-count">${cnt}</span></button>`;
+  }).join("");
+}
+
+function renderCatalog() {
+  const labs = getAllLabs();
+  const q = (document.getElementById("search-input").value || "").trim().toLowerCase();
+  const filtered = labs.filter(l => {
+    if (state.branch !== "ALL" && !l.branches.includes(state.branch)) return false;
+    if (state.sem !== "ALL" && l.sem !== state.sem) return false;
+    if (!q) return true;
+    return l.name.toLowerCase().includes(q) || l.code.toLowerCase().includes(q) ||
+      l.experiments.some(e => e.title.toLowerCase().includes(q));
+  });
+
+  document.getElementById("kpi-labs").textContent = labs.length;
+  document.getElementById("kpi-exps").textContent = labs.reduce((a, b) => a + b.experiments.length, 0);
+
+  document.getElementById("sem-pills").innerHTML = [
+    `<button class="btn btn-sm ${state.sem === "ALL" ? "btn-teal" : ""}" onclick="filterSem('ALL')">All Semesters</button>`,
+    ...[1, 2, 3, 4, 5, 6].map(s => `<button class="btn btn-sm ${state.sem === s ? "btn-teal" : ""}" onclick="filterSem(${s})">Sem ${s}</button>`),
+    `<span style="margin-left:auto;font-size:0.78rem;color:var(--muted);">Showing <strong>${filtered.length}</strong> lab(s)</span>`
+  ].join("");
+
+  document.getElementById("lab-grid").innerHTML = filtered.map(l => `
+    <div class="lab-card" onclick="openLab('${l.id}')">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+        <span class="badge b-teal">Sem ${l.sem} • ${l.code}</span>
+        <div>${l.branches.map(b => `<span class="badge ${b === "EE" ? "b-sky" : "b-amber"}" style="margin-left:4px;">${b}</span>`).join("")}</div>
+      </div>
+      <h3>${l.name}</h3>
+      <p>${l.desc}</p>
+      <div style="margin-top:auto;padding-top:6px;display:flex;justify-content:space-between;align-items:center;font-size:0.78rem;">
+        <span style="color:var(--teal);font-weight:700;">🧪 ${l.experiments.length} Interactive 3D Exp</span>
+        <span style="color:var(--muted);">Open Lab →</span>
+      </div>
+    </div>`).join("") || `<div class="card">No matching BPUT labs found. Try clearing your search filter.</div>`;
+}
+
+function openLab(labId) {
+  stopSimLoop();
+  state.currentLabId = labId;
+  const lab = getAllLabs().find(l => l.id === labId);
+  if (!lab) return;
+  document.getElementById("view-catalog").classList.add("hidden");
+  document.getElementById("view-exp").classList.add("hidden");
+  const el = document.getElementById("view-lab");
+  el.classList.remove("hidden");
+  el.innerHTML = `
+    <div style="margin-bottom:12px;"><button class="btn btn-sm" onclick="showHome()">← Back to BPUT Catalog</button></div>
+    <div class="card">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+        <span class="badge b-teal">BPUT Semester ${lab.sem}</span>
+        <span class="badge b-sky">${lab.code}</span>
+        ${lab.branches.map(b => `<span class="badge b-amber">${b}</span>`).join("")}
+      </div>
+      <h2 style="margin:4px 0 6px;">${lab.name}</h2>
+      <p style="margin:0;color:var(--muted);">${lab.desc}</p>
+    </div>
+    <div class="exp-list">
+      ${lab.experiments.map((e, idx) => `
+        <div class="exp-item" onclick="openExp('${lab.id}', '${e.id}')">
+          <div>
+            <div style="font-size:0.72rem;color:var(--teal);font-weight:700;">EXPERIMENT ${idx + 1} • 3D BENCH: ${e.sim.toUpperCase()}</div>
+            <div style="font-weight:700;font-size:0.95rem;">${e.title}</div>
+            <div style="font-size:0.79rem;color:var(--muted);">${e.aim}</div>
+          </div>
+          <button class="btn btn-sm btn-teal">▶ Perform in 3D Lab</button>
+        </div>`).join("")}
+    </div>`;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function launchFeaturedSim() {
+  openExp("s4-em2", "em2-2");
+}
+
+// =========================================================================
+// DES-05 REALISTIC 3D LAB WORKBENCH & PHYSICS SIMULATION ENGINE
+// =========================================================================
+let simState = { power: true, p1: 220, p2: 40, p3: 50, angle: 0.4, phase: 0, swA: 1, swB: 0, swC: 1, exp: null };
+
+function getSimConfig(simType) {
+  const cfgs = {
+    machine: {
+      badge: "3D ROTATING MACHINE DYNAMOMETER",
+      l1: ["Supply Voltage V (V)", 0, 440, 230, "V"],
+      l2: ["Brake Load Torque (%)", 0, 100, 35, "%"],
+      l3: ["Frequency / Field (Hz)", 20, 65, 50, "Hz"],
+      calc: (s) => {
+        if (!s.power || s.p1 < 10) return { m1: ["Speed", "0 RPM"], m2: ["Current", "0.00 A"], m3: ["Torque", "0.0 N·m"], m4: ["Efficiency", "0.0 %"], slip: 1, rpm: 0 };
+        const ns = (120 * s.p3) / 4;
+        const slip = Math.min(0.28, 0.015 + (s.p2 / 100) * 0.14);
+        const rpm = Math.round(ns * (1 - slip) * Math.min(1, s.p1 / 230));
+        const curr = (1.2 + (s.p2 / 100) * 8.4) * (s.p1 / 230);
+        const torque = (s.p2 / 100) * 18.5 * Math.pow(s.p1 / 230, 2);
+        const pout = (2 * Math.PI * rpm * torque) / 60;
+        const pin = Math.max(pout + 110, 1.732 * s.p1 * curr * 0.82);
+        const eff = Math.min(92, (pout / pin) * 100);
+        return { m1: ["Rotor Speed", rpm + " RPM"], m2: ["Line Current", curr.toFixed(2) + " A"], m3: ["Shaft Torque", torque.toFixed(1) + " N·m"], m4: ["Efficiency", eff.toFixed(1) + " %"], slip, rpm };
+      }
+    },
+    transformer: {
+      badge: "3D LAMINATED CORE TRANSFORMER BENCH",
+      l1: ["Variac Primary V1 (V)", 0, 260, 230, "V"],
+      l2: ["Secondary Load (%)", 0, 100, 50, "%"],
+      l3: ["Power Factor (cosφ ×100)", 50, 100, 85, "%"],
+      calc: (s) => {
+        if (!s.power || s.p1 < 5) return { m1: ["Secondary V2", "0.0 V"], m2: ["Load I2", "0.00 A"], m3: ["Total Loss", "0.0 W"], m4: ["Efficiency", "0.0 %"], rpm: 0 };
+        const pf = s.p3 / 100;
+        const x = s.p2 / 100;
+        const v2 = (s.p1 * 0.5) * (1 - 0.045 * x * (1.15 - pf * 0.3));
+        const i2 = x * 10.0;
+        const pcore = 38 * Math.pow(s.p1 / 230, 2);
+        const pcu = 85 * x * x;
+        const pout = v2 * i2 * pf;
+        const eff = pout > 0 ? (pout / (pout + pcore + pcu)) * 100 : 0;
+        return { m1: ["Secondary V2", v2.toFixed(1) + " V"], m2: ["Load I2", i2.toFixed(2) + " A"], m3: ["Core+Cu Loss", (pcore + pcu).toFixed(1) + " W"], m4: ["Efficiency", eff.toFixed(1) + " %"], rpm: 0 };
+      }
+    },
+    circuit: {
+      badge: "3D DC/AC CIRCUIT & RLC RESONANCE BENCH",
+      l1: ["Source Voltage V (V)", 0, 240, 24, "V"],
+      l2: ["Load Resistance R (Ω)", 5, 200, 40, "Ω"],
+      l3: ["AC Frequency f (Hz)", 10, 200, 50, "Hz"],
+      calc: (s) => {
+        if (!s.power) return { m1: ["Current I", "0.00 A"], m2: ["Impedance Z", "— Ω"], m3: ["Power P", "0.0 W"], m4: ["Power Factor", "0.00"], rpm: 0 };
+        const L = 0.08, C = 0.00012;
+        const xl = 2 * Math.PI * s.p3 * L;
+        const xc = 1 / (2 * Math.PI * s.p3 * C);
+        const z = Math.sqrt(s.p2 * s.p2 + Math.pow(xl - xc, 2));
+        const i = s.p1 / z;
+        const pf = s.p2 / z;
+        const p = s.p1 * i * pf;
+        return { m1: ["Current I", i.toFixed(2) + " A"], m2: ["Impedance Z", z.toFixed(1) + " Ω"], m3: ["Active Power", p.toFixed(1) + " W"], m4: ["Power Factor", pf.toFixed(2)], rpm: 0 };
+      }
+    },
+    electronics: {
+      badge: "DUAL-CHANNEL DSO & POWER ELECTRONICS BENCH",
+      l1: ["Peak Input Vm (V)", 2, 230, 24, "V"],
+      l2: ["Firing Angle α / Bias (°)", 0, 165, 30, "°"],
+      l3: ["Signal Frequency (Hz)", 20, 200, 50, "Hz"],
+      calc: (s) => {
+        if (!s.power) return { m1: ["V_avg (DC)", "0.0 V"], m2: ["V_rms", "0.0 V"], m3: ["Firing α", s.p2 + "°"], m4: ["Ripple Factor", "0.00"], rpm: 0 };
+        const rad = s.p2 * Math.PI / 180;
+        const vdc = (s.p1 / Math.PI) * (1 + Math.cos(rad));
+        const vrms = s.p1 * Math.sqrt((1 / (2 * Math.PI)) * ((Math.PI - rad) + Math.sin(2 * rad) / 2));
+        const rf = vdc > 0.1 ? Math.sqrt(Math.max(0, Math.pow(vrms / vdc, 2) - 1)) : 0;
+        return { m1: ["Avg Output Vdc", vdc.toFixed(2) + " V"], m2: ["RMS Voltage", vrms.toFixed(2) + " V"], m3: ["Angle / Gain", s.p2 + "°"], m4: ["Ripple Factor", rf.toFixed(2)], rpm: 0 };
+      }
+    },
+    digital: {
+      badge: "3D DIGITAL IC TRAINER KIT (TTL 5V)",
+      l1: ["Clock Freq (Hz)", 1, 20, 4, "Hz"],
+      l2: ["Supply Vcc (V)", 3, 5, 5, "V"],
+      l3: ["Duty Cycle (%)", 10, 90, 50, "%"],
+      calc: (s) => {
+        if (!s.power) return { m1: ["AND / NAND", "OFF"], m2: ["OR / NOR", "OFF"], m3: ["XOR (Sum)", "OFF"], m4: ["Carry Out", "OFF"], rpm: 0 };
+        const A = s.swA, B = s.swB, C = s.swC;
+        const sum = A ^ B ^ C;
+        const carry = (A & B) | (B & C) | (A & C);
+        return { m1: ["A·B / NAND", `${A & B} / ${1 - (A & B)}`], m2: ["A+B / NOR", `${A | B} / ${1 - (A | B)}`], m3: ["Full Adder Sum", String(sum)], m4: ["Carry Out", String(carry)], rpm: 0 };
+      }
+    },
+    control: {
+      badge: "CONTROL SYSTEMS & POWER PROTECTION BENCH",
+      l1: ["Damping Ratio ζ (×100)", 10, 150, 35, "%"],
+      l2: ["Natural Freq ωn (rad/s)", 1, 12, 5, "rad/s"],
+      l3: ["Gain / TMS (×10)", 1, 20, 10, "×"],
+      calc: (s) => {
+        if (!s.power) return { m1: ["Overshoot %Mp", "0.0 %"], m2: ["Settling Ts", "0.00 s"], m3: ["Steady Error", "—"], m4: ["Stability", "OFF"], rpm: 0 };
+        const z = s.p1 / 100, wn = s.p2;
+        const mp = z < 1 ? 100 * Math.exp((-Math.PI * z) / Math.sqrt(1 - z * z)) : 0;
+        const ts = 4 / (z * wn);
+        const stab = z < 0.25 ? "Oscillatory" : z < 1 ? "Underdamped" : z === 1 ? "Critical" : "Overdamped";
+        return { m1: ["Overshoot %Mp", mp.toFixed(1) + " %"], m2: ["Settling Ts", ts.toFixed(2) + " s"], m3: ["Damping ζ", z.toFixed(2)], m4: ["Response", stab], rpm: 0 };
+      }
+    },
+    foundation: {
+      badge: "OPTICS, CHEMISTRY & NUMERICAL LAB BENCH",
+      l1: ["Primary Input (mL / nm)", 10, 100, 50, "units"],
+      l2: ["Concentration / Slit", 1, 50, 20, "units"],
+      l3: ["Calibration Scale", 1, 100, 60, "%"],
+      calc: (s) => {
+        if (!s.power) return { m1: ["Reading 1", "0.00"], m2: ["Reading 2", "0.00"], m3: ["Calculated", "0.00"], m4: ["Status", "Standby"], rpm: 0 };
+        const ph = 1.5 + 11 / (1 + Math.exp(-(s.p1 - 50) * 0.18));
+        const lam = 520 + (s.p2 - 20) * 4.2;
+        return { m1: ["pH / Fringe", ph.toFixed(2)], m2: ["Wavelength", lam.toFixed(0) + " nm"], m3: ["Hardness", (s.p1 * 3.8).toFixed(0) + " ppm"], m4: ["Accuracy", "99.2 %"], rpm: 0 };
+      }
+    }
+  };
+  return cfgs[simType] || cfgs.circuit;
+}
+
+function openExp(labId, expId) {
+  stopSimLoop();
+  const lab = getAllLabs().find(l => l.id === labId);
+  if (!lab) return;
+  const exp = lab.experiments.find(e => e.id === expId);
+  if (!exp) return;
+  state.currentLabId = labId;
+  state.currentExpId = expId;
+  const cfg = getSimConfig(exp.sim);
+  simState = { power: true, p1: cfg.l1[3], p2: cfg.l2[3], p3: cfg.l3[3], angle: 0.45, phase: 0, swA: 1, swB: 0, swC: 1, exp };
+
+  document.getElementById("view-catalog").classList.add("hidden");
+  document.getElementById("view-lab").classList.add("hidden");
+  const el = document.getElementById("view-exp");
+  el.classList.remove("hidden");
+
+  const digitalSwitches = exp.sim === "digital" ? `
+    <div style="display:flex;gap:8px;margin-bottom:10px;">
+      <button class="btn btn-sm ${simState.swA ? "btn-teal" : ""}" id="sw-A" onclick="toggleDig('swA')">Input A: ${simState.swA}</button>
+      <button class="btn btn-sm ${simState.swB ? "btn-teal" : ""}" id="sw-B" onclick="toggleDig('swB')">Input B: ${simState.swB}</button>
+      <button class="btn btn-sm ${simState.swC ? "btn-teal" : ""}" id="sw-C" onclick="toggleDig('swC')">Cin: ${simState.swC}</button>
+    </div>` : "";
+
+  el.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+      <button class="btn btn-sm" onclick="openLab('${lab.id}')">← Back to ${lab.name}</button>
+      <div style="display:flex;gap:6px;"><span class="badge b-teal">Sem ${lab.sem} • ${lab.code}</span><span class="badge b-amber">DES-05 3D Bench</span></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 4px;">${exp.title}</h2>
+      <p style="margin:0 0 12px;color:var(--muted);font-size:0.84rem;"><strong>Aim:</strong> ${exp.aim} &nbsp;|&nbsp; <strong>Key Formula:</strong> <span class="mono" style="color:var(--teal);">${exp.formula || "Standard SI Relations"}</span></p>
+
+      <div class="sim-layout">
+        <div class="bench-frame">
+          <div class="bench-hud">
+            <span class="mono" style="color:#38BDF8;font-weight:700;">● ${cfg.badge}</span>
+            <span>Drag horizontally to orbit 3D apparatus</span>
+          </div>
+          <canvas id="sim-canvas" width="760" height="370"></canvas>
+        </div>
+
+        <div class="ctrl-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <strong style="font-size:0.9rem;">Instrument Controls</strong>
+            <button class="btn btn-sm btn-teal" id="pwr-btn" onclick="togglePower()">⏻ Mains ON</button>
+          </div>
+          ${digitalSwitches}
+          <div class="ctrl-group">
+            <label><span>${cfg.l1[0]}</span><strong class="mono" id="v-p1">${simState.p1} ${cfg.l1[4]}</strong></label>
+            <input type="range" min="${cfg.l1[1]}" max="${cfg.l1[2]}" value="${simState.p1}" oninput="setSimParam('p1', this.value, '${cfg.l1[4]}')" />
+          </div>
+          <div class="ctrl-group">
+            <label><span>${cfg.l2[0]}</span><strong class="mono" id="v-p2">${simState.p2} ${cfg.l2[4]}</strong></label>
+            <input type="range" min="${cfg.l2[1]}" max="${cfg.l2[2]}" value="${simState.p2}" oninput="setSimParam('p2', this.value, '${cfg.l2[4]}')" />
+          </div>
+          <div class="ctrl-group">
+            <label><span>${cfg.l3[0]}</span><strong class="mono" id="v-p3">${simState.p3} ${cfg.l3[4]}</strong></label>
+            <input type="range" min="${cfg.l3[1]}" max="${cfg.l3[2]}" value="${simState.p3}" oninput="setSimParam('p3', this.value, '${cfg.l3[4]}')" />
+          </div>
+          <div class="ctrl-group">
+            <label><span>3D Camera Orbit Angle</span><strong class="mono" id="v-ang">26°</strong></label>
+            <input type="range" min="-100" max="100" value="45" oninput="simState.angle = this.value/100; document.getElementById('v-ang').textContent = Math.round(this.value*0.6)+'°';" />
+          </div>
+
+          <div class="meter-grid" id="live-meters"></div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button class="btn btn-amber" style="flex:1;justify-content:center;" onclick="recordReading()">＋ Record Reading</button>
+            <button class="btn btn-sm" onclick="exportReadingsCsv()">⬇ CSV</button>
+            <button class="btn btn-sm btn-rose" onclick="clearReadings()">Clear</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="seg-tabs">
+        <button class="btn btn-sm btn-teal" onclick="showExpTab('obs', this)">📊 Observation Table</button>
+        <button class="btn btn-sm" onclick="showExpTab('proc', this)">📋 Lab Procedure</button>
+        <button class="btn btn-sm" onclick="showExpTab('viva', this)">🎓 Viva Questions</button>
+      </div>
+      <div id="exp-tab-body"></div>
+    </div>`;
+
+  updateLiveMeters();
+  renderExpTab("obs");
+  startRealistic3DBench(exp.sim);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function togglePower() {
+  simState.power = !simState.power;
+  const b = document.getElementById("pwr-btn");
+  b.textContent = simState.power ? "⏻ Mains ON" : "⏻ Mains OFF";
+  b.classList.toggle("btn-teal", simState.power);
+  b.classList.toggle("btn-rose", !simState.power);
+  updateLiveMeters();
+}
+
+function toggleDig(k) {
+  simState[k] = simState[k] ? 0 : 1;
+  const idMap = { swA: "sw-A", swB: "sw-B", swC: "sw-C" };
+  const lblMap = { swA: "Input A: ", swB: "Input B: ", swC: "Cin: " };
+  const b = document.getElementById(idMap[k]);
+  b.textContent = lblMap[k] + simState[k];
+  b.classList.toggle("btn-teal", !!simState[k]);
+  updateLiveMeters();
+}
+
+function setSimParam(k, val, unit) {
+  simState[k] = parseFloat(val);
+  document.getElementById("v-" + k).textContent = `${val} ${unit}`;
+  updateLiveMeters();
+}
+
+function updateLiveMeters() {
+  if (!simState.exp) return;
+  const res = getSimConfig(simState.exp.sim).calc(simState);
+  document.getElementById("live-meters").innerHTML = [res.m1, res.m2, res.m3, res.m4].map(m =>
+    `<div class="meter-box"><div class="m-lbl">${m[0]}</div><div class="m-val">${m[1]}</div></div>`
+  ).join("");
+}
+
+function recordReading() {
+  const exp = simState.exp; if (!exp) return;
+  const cfg = getSimConfig(exp.sim);
+  const res = cfg.calc(simState);
+  if (!state.readings[exp.id]) state.readings[exp.id] = [];
+  state.readings[exp.id].push({
+    sl: state.readings[exp.id].length + 1,
+    in1: `${simState.p1} ${cfg.l1[4]}`,
+    in2: `${simState.p2} ${cfg.l2[4]}`,
+    out1: res.m1[1], out2: res.m2[1], out3: res.m3[1], out4: res.m4[1]
+  });
+  save();
+  renderExpTab("obs");
+}
+
+function clearReadings() {
+  if (!simState.exp) return;
+  state.readings[simState.exp.id] = [];
+  save(); renderExpTab("obs");
+}
+
+function exportReadingsCsv() {
+  const exp = simState.exp; if (!exp) return;
+  const rows = state.readings[exp.id] || [];
+  if (!rows.length) return alert("Record at least one reading first.");
+  const csv = ["Sl,Input1,Input2,Meter1,Meter2,Meter3,Meter4"]
+    .concat(rows.map(r => `${r.sl},"${r.in1}","${r.in2}","${r.out1}","${r.out2}","${r.out3}","${r.out4}"`)).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = `${exp.id}_observations.csv`;
+  a.click();
+}
+
+function showExpTab(tab, btn) {
+  btn.parentElement.querySelectorAll(".btn").forEach(b => b.classList.remove("btn-teal"));
+  btn.classList.add("btn-teal");
+  renderExpTab(tab);
+}
+
+function renderExpTab(tab) {
+  const exp = simState.exp; if (!exp) return;
+  const el = document.getElementById("exp-tab-body");
+  if (tab === "obs") {
+    const cfg = getSimConfig(exp.sim);
+    const res = cfg.calc(simState);
+    const rows = state.readings[exp.id] || [];
+    el.innerHTML = rows.length
+      ? `<div style="overflow-x:auto;"><table><thead><tr><th>#</th><th>${cfg.l1[0]}</th><th>${cfg.l2[0]}</th><th>${res.m1[0]}</th><th>${res.m2[0]}</th><th>${res.m3[0]}</th><th>${res.m4[0]}</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.sl}</td><td>${r.in1}</td><td>${r.in2}</td><td class="mono">${r.out1}</td><td class="mono">${r.out2}</td><td class="mono">${r.out3}</td><td class="mono">${r.out4}</td></tr>`).join("")}</tbody></table></div>`
+      : `<p style="color:var(--muted);margin:0;">Adjust the instrument sliders above and click <strong>＋ Record Reading</strong> to populate your lab observation table automatically.</p>`;
+  } else if (tab === "proc") {
+    el.innerHTML = `<ol style="margin:0;padding-left:20px;line-height:1.7;">
+      <li>Verify all apparatus terminals, meter polarities, and earthing before switching <strong>Mains ON</strong>.</li>
+      <li>Start with the primary Variac / Supply slider at minimum and gradually bring it to the rated operating point.</li>
+      <li>Vary load, frequency, or firing angle in 5–6 uniform steps and click <strong>Record Reading</strong> at each steady state.</li>
+      <li>Compare experimental readings against the theoretical equation (<span class="mono">${exp.formula}</span>).</li>
+      <li>Bring supply back to zero and turn <strong>Mains OFF</strong> after exporting your CSV observation table.</li>
+    </ol>`;
+  } else {
+    el.innerHTML = `<ul style="margin:0;padding-left:20px;line-height:1.7;">
+      <li><strong>Q1:</strong> State the governing principle behind <em>${exp.title}</em> and write its SI formula (<span class="mono">${exp.formula}</span>).</li>
+      <li><strong>Q2:</strong> Why should the autotransformer/variac always be kept at zero position before switching on mains?</li>
+      <li><strong>Q3:</strong> What are the primary sources of instrument error in a real laboratory compared to ideal simulation values?</li>
+    </ul>`;
+  }
+}
+
+// =========================================================================
+// 3D PROCEDURAL REALISTIC WORKBENCH RENDERER (60FPS, ZERO EXTERNAL DEPS)
+// =========================================================================
+function startRealistic3DBench(simType) {
+  stopSimLoop();
+  const canvas = document.getElementById("sim-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+
+  // Pointer drag to orbit 3D view
+  let dragging = false, lastX = 0;
+  canvas.onpointerdown = e => { dragging = true; lastX = e.clientX; };
+  window.onpointerup = () => { dragging = false; };
+  canvas.onpointermove = e => {
+    if (!dragging) return;
+    simState.angle = Math.max(-1, Math.min(1, simState.angle + (e.clientX - lastX) * 0.006));
+    lastX = e.clientX;
+  };
+
+  function draw3DBox(x, y, w, h, d, topCol, sideCol, frontCol) {
+    const dx = d * simState.angle * 0.55;
+    const dy = -d * 0.35;
+    // Top face
+    ctx.fillStyle = topCol;
+    ctx.beginPath();
+    ctx.moveTo(x, y); ctx.lineTo(x + dx, y + dy);
+    ctx.lineTo(x + w + dx, y + dy); ctx.lineTo(x + w, y);
+    ctx.closePath(); ctx.fill();
+    // Side face
+    ctx.fillStyle = sideCol;
+    ctx.beginPath();
+    if (dx >= 0) {
+      ctx.moveTo(x + w, y); ctx.lineTo(x + w + dx, y + dy);
+      ctx.lineTo(x + w + dx, y + h + dy); ctx.lineTo(x + w, y + h);
+    } else {
+      ctx.moveTo(x, y); ctx.lineTo(x + dx, y + dy);
+      ctx.lineTo(x + dx, y + h + dy); ctx.lineTo(x, y + h);
+    }
+    ctx.closePath(); ctx.fill();
+    // Front face
+    ctx.fillStyle = frontCol;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = "rgba(148,163,184,0.35)";
+    ctx.strokeRect(x, y, w, h);
+  }
+
+  function frame() {
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Realistic perspective lab table surface
+    const grad = ctx.createLinearGradient(0, H * 0.62, 0, H);
+    grad.addColorStop(0, "#1B2840");
+    grad.addColorStop(1, "#0B1221");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.66); ctx.lineTo(W, H * 0.66);
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(56,189,248,0.28)";
+    ctx.beginPath(); ctx.moveTo(0, H * 0.66); ctx.lineTo(W, H * 0.66); ctx.stroke();
+
+    const cfg = getSimConfig(simType);
+    const res = cfg.calc(simState);
+    const speedStep = simState.power ? (simType === "machine" ? Math.max(0.04, (res.rpm || 600) / 3600) : 0.08) : 0;
+    simState.phase += speedStep;
+
+    // LEFT: Realistic 3D Apparatus
+    if (simType === "machine") {
+      // Cast-iron motor bedplate & stator ribs
+      draw3DBox(68, 225, 220, 32, 34, "#334155", "#1E293B", "#26334A");
+      draw3DBox(88, 128, 165, 97, 40, "#1E40AF", "#172554", "#1D4ED8");
+      // Cooling fins
+      ctx.strokeStyle = "rgba(147,197,253,0.35)";
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath(); ctx.moveTo(96, 142 + i * 14); ctx.lineTo(244, 142 + i * 14); ctx.stroke();
+      }
+      // Rotating 3D shaft & brake-drum pulley
+      const cx = 292, cy = 176, r = 34;
+      ctx.fillStyle = "#94A3B8";
+      ctx.fillRect(253, 169, 32, 14);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(simState.phase * 2.2);
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = "#475569"; ctx.fill();
+      ctx.lineWidth = 4; ctx.strokeStyle = "#F59E0B"; ctx.stroke();
+      for (let k = 0; k < 4; k++) {
+        ctx.beginPath(); ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(k * Math.PI / 2) * r, Math.sin(k * Math.PI / 2) * r);
+        ctx.strokeStyle = "#E2E8F0"; ctx.lineWidth = 3; ctx.stroke();
+      }
+      ctx.restore();
+      ctx.fillStyle = "#38BDF8"; ctx.font = "700 12px Inter";
+      ctx.fillText(simState.power ? `ROTOR: ${res.m1[1]}` : "MOTOR STOPPED", 92, 118);
+    } else if (simType === "transformer") {
+      // 3D Laminated Silicon-Steel Core + Copper Windings
+      draw3DBox(85, 110, 175, 145, 36, "#475569", "#1E293B", "#334155");
+      ctx.fillStyle = "#0B1221";
+      ctx.fillRect(118, 138, 108, 88);
+      // Primary & Secondary Copper Coils
+      draw3DBox(96, 132, 34, 100, 22, "#F59E0B", "#92400E", "#D97706");
+      draw3DBox(214, 132, 34, 100, 22, "#FB923C", "#9A3412", "#EA580C");
+      // Animated magnetic flux arrows in core
+      if (simState.power) {
+        const pulse = 0.4 + 0.6 * Math.abs(Math.sin(simState.phase * 1.4));
+        ctx.strokeStyle = `rgba(56, 189, 248, ${pulse})`;
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(102, 122, 140, 120);
+      }
+      ctx.fillStyle = "#F59E0B"; ctx.font = "700 12px Inter";
+      ctx.fillText("1-PHASE / 3-PHASE CORE TRANSFORMER", 78, 98);
+    } else if (simType === "digital") {
+      // Realistic Digital IC Trainer Kit with glowing LEDs
+      draw3DBox(58, 102, 265, 155, 28, "#1E293B", "#0F172A", "#162033");
+      // Breadboard IC chip
+      ctx.fillStyle = "#090D16"; ctx.fillRect(130, 142, 120, 44);
+      ctx.fillStyle = "#94A3B8"; ctx.font = "700 11px JetBrains Mono";
+      ctx.fillText("IC 74LS86 / 7408", 138, 168);
+      // Glowing Input & Output LEDs
+      const leds = [
+        { lbl: "A", on: simState.swA, x: 92 },
+        { lbl: "B", on: simState.swB, x: 132 },
+        { lbl: "Cin", on: simState.swC, x: 172 },
+        { lbl: "SUM", on: simState.swA ^ simState.swB ^ simState.swC, x: 235 },
+        { lbl: "CRY", on: (simState.swA & simState.swB) | (simState.swB & simState.swC) | (simState.swA & simState.swC), x: 282 }
+      ];
+      leds.forEach(l => {
+        const active = simState.power && l.on;
+        ctx.beginPath(); ctx.arc(l.x, 218, 10, 0, Math.PI * 2);
+        ctx.fillStyle = active ? "#10B981" : "#334155"; ctx.fill();
+        if (active) {
+          ctx.beginPath(); ctx.arc(l.x, 218, 16, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(16,185,129,0.28)"; ctx.fill();
+        }
+        ctx.fillStyle = "#E2E8F0"; ctx.font = "700 10px Inter";
+        ctx.fillText(l.lbl, l.x - 10, 244);
+      });
+    } else {
+      // Realistic 3D Lab Power Supply & Test Load Bench
+      draw3DBox(64, 118, 130, 136, 30, "#334155", "#0F172A", "#1E293B");
+      ctx.fillStyle = "#06131C"; ctx.fillRect(78, 134, 102, 42);
+      ctx.fillStyle = simState.power ? "#2DD4BF" : "#475569";
+      ctx.font = "700 16px JetBrains Mono";
+      ctx.fillText(simState.power ? `${simState.p1} V` : "OFF", 94, 161);
+      // Red & Black Banana Terminals
+      ctx.beginPath(); ctx.arc(98, 224, 9, 0, Math.PI * 2); ctx.fillStyle = "#EF4444"; ctx.fill();
+      ctx.beginPath(); ctx.arc(158, 224, 9, 0, Math.PI * 2); ctx.fillStyle = "#0F172A"; ctx.fill();
+      ctx.strokeStyle = "#94A3B8"; ctx.stroke();
+      // Rheostat / Load Bank
+      draw3DBox(222, 166, 110, 88, 26, "#475569", "#1E293B", "#283548");
+      ctx.strokeStyle = "#F59E0B"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(98, 224); ctx.quadraticCurveTo(160, 268, 228, 210); ctx.stroke();
+      ctx.fillStyle = "#94A3B8"; ctx.font = "700 11px Inter";
+      ctx.fillText("LAB DC/AC SUPPLY", 72, 110);
+      ctx.fillText("TEST LOAD / UNIT", 228, 158);
+    }
+
+    // RIGHT: Live Phosphor DSO Oscilloscope / Characteristic Plotter
+    const ox = 385, oy = 48, ow = 345, oh = 246;
+    draw3DBox(ox, oy, ow, oh, 20, "#1E293B", "#0F172A", "#0B1526");
+    // Phosphor screen
+    ctx.fillStyle = "#041317";
+    ctx.fillRect(ox + 14, oy + 26, ow - 28, oh - 44);
+    ctx.strokeStyle = "rgba(45, 212, 191, 0.16)";
+    ctx.lineWidth = 1;
+    for (let gx = ox + 14; gx <= ox + ow - 14; gx += 32) {
+      ctx.beginPath(); ctx.moveTo(gx, oy + 26); ctx.lineTo(gx, oy + oh - 18); ctx.stroke();
+    }
+    for (let gy = oy + 26; gy <= oy + oh - 18; gy += 28) {
+      ctx.beginPath(); ctx.moveTo(ox + 14, gy); ctx.lineTo(ox + ow - 14, gy); ctx.stroke();
+    }
+    ctx.fillStyle = "#38BDF8"; ctx.font = "700 11px JetBrains Mono";
+    ctx.fillText(simType === "control" ? "LIVE STEP RESPONSE SCOPE" : "DUAL-CH DSO WAVEFORM", ox + 16, oy + 18);
+
+    // Draw Live Waveform Trace
+    if (simState.power) {
+      const sx = ox + 18, sw = ow - 36, midY = oy + 126;
+      ctx.beginPath();
+      ctx.strokeStyle = "#2DD4BF";
+      ctx.lineWidth = 2.4;
+      for (let i = 0; i <= sw; i += 2) {
+        const u = i / sw;
+        let val = 0;
+        if (simType === "control") {
+          const z = Math.max(0.1, simState.p1 / 100), wn = simState.p2;
+          const tSec = u * 4.5;
+          if (z < 1) {
+            const wd = wn * Math.sqrt(1 - z * z);
+            val = 1 - Math.exp(-z * wn * tSec) * (Math.cos(wd * tSec) + (z / Math.sqrt(1 - z * z)) * Math.sin(wd * tSec));
+          } else {
+            val = 1 - Math.exp(-wn * tSec) * (1 + wn * tSec);
+          }
+          const py = (oy + oh - 36) - Math.max(0, Math.min(1.6, val)) * 95;
+          if (i === 0) ctx.moveTo(sx + i, py); else ctx.lineTo(sx + i, py);
+          continue;
+        } else if (simType === "electronics") {
+          const ang = (u * Math.PI * 4 + simState.phase) % Math.PI;
+          const fire = (simState.p2 * Math.PI) / 180;
+          val = ang >= fire ? Math.sin(ang) * 72 : 0;
+        } else if (simType === "digital") {
+          const sq = Math.sin(u * Math.PI * 6 + simState.phase * 1.6) >= 0 ? 1 : -1;
+          val = sq * 46;
+        } else {
+          val = Math.sin(u * Math.PI * 4 + simState.phase * 1.4) * Math.min(72, (simState.p1 / 240) * 65 + 14);
+        }
+        const py = midY - val;
+        if (i === 0) ctx.moveTo(sx + i, py); else ctx.lineTo(sx + i, py);
+      }
+      ctx.stroke();
+
+      // Secondary amber reference trace
+      if (simType !== "control") {
+        ctx.beginPath();
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.72)";
+        ctx.lineWidth = 1.6;
+        for (let i = 0; i <= sw; i += 3) {
+          const u = i / sw;
+          const val = Math.sin(u * Math.PI * 4 + simState.phase * 1.4 - 0.6) * 42;
+          const py = midY - val;
+          if (i === 0) ctx.moveTo(sx + i, py); else ctx.lineTo(sx + i, py);
+        }
+        ctx.stroke();
+      }
+    } else {
+      ctx.fillStyle = "#64748B"; ctx.font = "700 13px JetBrains Mono";
+      ctx.fillText("NO SIGNAL — MAINS OFF", ox + 86, oy + 132);
+    }
+
+    simAnimId = requestAnimationFrame(frame);
+  }
+  frame();
+}
+
+// =========================================================================
+// ADD CUSTOM EXPERIMENT MODAL
+// =========================================================================
+function openAddExpModal() {
+  document.getElementById("add-lab").innerHTML = BPUT_LABS.map(l => `<option value="${l.id}">Sem ${l.sem} • ${l.name} (${l.code})</option>`).join("");
+  document.getElementById("add-title").value = "";
+  document.getElementById("add-aim").value = "";
+  document.getElementById("add-modal").classList.remove("hidden");
+}
+function closeAddModal() { document.getElementById("add-modal").classList.add("hidden"); }
+function saveCustomExp() {
+  const labId = document.getElementById("add-lab").value;
+  const title = document.getElementById("add-title").value.trim();
+  if (!title) return alert("Enter an experiment title.");
+  const exp = {
+    id: "cust_" + Date.now().toString(36),
+    title,
+    sim: document.getElementById("add-sim").value,
+    aim: document.getElementById("add-aim").value.trim() || "Perform and verify experimental characteristics.",
+    formula: "Custom BPUT Lab Experiment"
+  };
+  state.customExps.push({ labId, exp });
+  save();
+  closeAddModal();
+  openLab(labId);
+}
+
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
+load();
+document.getElementById("theme-btn").textContent = state.theme === "dark" ? "☀ Daylight" : "🌙 Dark Lab";
+renderSidebar();
+renderCatalog();
+</script>
+</body>
 </html>
