@@ -24,6 +24,8 @@ import {
 } from 'lucide-react'
 import { useLabStore } from '../context/LabStoreContext'
 import { SandboxedHtmlLabViewer } from '../components/viewer3d/SandboxedHtmlLabViewer'
+import { Universal3DLabViewer } from '../components/viewer3d/Universal3DLabViewer'
+import { UniversalLabSimulator } from '../components/viewer3d/UniversalLabSimulator'
 import { Card, Badge, Button } from '../components/ui/DesignSystem'
 import { cn } from '../lib/utils'
 
@@ -65,6 +67,8 @@ export function ExperimentPage() {
       ? current.customSimulationHtml
       : ''
 
+    setDrive3dHtml('')
+    setDriveSimHtml('')
     if (!modelPath && !simPath) return
 
     setLoadingDriveAssets(true)
@@ -127,19 +131,19 @@ Laboratory        : ${lab?.name || 'Laboratory'}
 $<MathText text={exp.aim || ''} />
 
 2. LEARNING OBJECTIVES:
-${exp.objectives.map((o, i) => `   ${i + 1}. ${o}`).join('\n')}
+${(exp.objectives || []).map((o, i) => `   ${i + 1}. ${o}`).join('\n')}
 
 3. ENGINEERING THEORY:
 $<MathText text={exp.theory || ''} />
 
 4. PROCEDURE:
-${exp.procedure.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
+${(exp.procedure || []).map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
 
 5. SAMPLE CALCULATIONS:
 ${exp.sampleCalculations}
 
 6. SAFETY PRECAUTIONS:
-${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
+${(exp.precautions || []).map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
 `
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
     const objUrl = URL.createObjectURL(blob)
@@ -329,7 +333,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
             )}
           >
             <Download className="w-3.5 h-3.5" />
-            4. Viva, Precautions &amp; Manuals ({exp.downloads.length})
+            4. Viva, Precautions &amp; Manuals ({(exp.downloads || []).length})
           </button>
         </div>
       </div>
@@ -347,7 +351,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
                 <MathText text={exp.aim || ''} />
               </p>
               <ul className="space-y-2 pt-1">
-                {exp.objectives.map((obj, i) => (
+                {(exp.objectives || []).map((obj, i) => (
                   <li key={i} className="flex items-start gap-2 text-xs sm:text-sm text-slate-600">
                     <CheckCircle2 className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
                     <span>{obj}</span>
@@ -362,7 +366,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
                 Course Learning Outcomes (COs)
               </h2>
               <ul className="space-y-2.5">
-                {exp.learningOutcomes.map((co, i) => (
+                {(exp.learningOutcomes || []).map((co, i) => (
                   <li
                     key={i}
                     className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm text-slate-700 leading-relaxed"
@@ -391,7 +395,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/70">
-                  {exp.apparatus.map((item: any, i: number) => (
+                  {(exp.apparatus || []).map((item: any, i: number) => (
     <tr key={i} className="border-t border-slate-200/80 hover:bg-slate-50/70">
       <td className="px-3 py-2.5 text-xs font-semibold text-slate-500">{i + 1}</td>
       <td className="px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-800">
@@ -427,7 +431,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
                 Mathematical Equations
               </h2>
               <div className="space-y-3">
-                {exp.equations.map((eq: any, i: number) => (
+                {(exp.equations || []).map((eq: any, i: number) => (
     <div key={i} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
       <div className="flex items-center justify-between gap-2 mb-1">
         <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
@@ -439,9 +443,9 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
         text={typeof eq === 'string' ? eq : (eq.formula || eq.latex || eq.equation || '')}
         className="text-sm sm:text-base text-slate-900"
       />
-      {typeof eq === 'object' && eq?.description && (
+      {typeof eq === 'object' && (eq?.variables || eq?.description) && (
         <p className="mt-1.5 text-xs text-slate-600">
-          <MathText text={eq.description} />
+          <MathText text={eq.variables || eq.description} />
         </p>
       )}
     </div>
@@ -484,14 +488,20 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
                   <Badge mono tone="teal">Custom GLB: {exp.customGlbUrl}</Badge>
                 )}
               </div>
-              {exp.model3dSource === 'custom_html' && (exp.customModelHtml || drive3dHtml) ? (
+              {exp.model3dSource === 'custom_html' && (drive3dHtml || (exp.customModelHtml && !exp.customModelHtml.includes('/virtual-labs/'))) ? (
                 <SandboxedHtmlLabViewer
                   htmlCode={drive3dHtml || exp.customModelHtml || ''}
                   title={exp.title}
                   kind="3D Model"
                 />
+              ) : loadingDriveAssets && exp.model3dSource === 'custom_html' ? (
+                <div className="p-6 text-center rounded-[14px] bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-500">Loading 3D model from repository...</div>
               ) : (
-                <div className="p-6 text-center rounded-[14px] bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-500">{loadingDriveAssets ? 'Loading 3D model from GitHub repository...' : 'No custom HTML 3D model uploaded for this experiment.'}</div>
+                <Universal3DLabViewer
+                  preset={exp.model3dPreset || 'rlc-workbench'}
+                  title={exp.title}
+                  code={exp.code}
+                />
               )}
             </div>
           )}
@@ -506,14 +516,20 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
               <h2 className="text-lg font-extrabold text-slate-900">
                 Virtual Laboratory Simulator, Real-Time Graphs &amp; Observation Table
               </h2>
-              {exp.simulationSource === 'custom_html' && (exp.customSimulationHtml || driveSimHtml) ? (
+              {exp.simulationSource === 'custom_html' && (driveSimHtml || (exp.customSimulationHtml && !exp.customSimulationHtml.includes('/virtual-labs/'))) ? (
                 <SandboxedHtmlLabViewer
                   htmlCode={driveSimHtml || exp.customSimulationHtml || ''}
                   title={`${exp.title} — Virtual Lab`}
                   kind="Virtual Lab Simulation"
                 />
+              ) : loadingDriveAssets && exp.simulationSource === 'custom_html' ? (
+                <div className="p-6 text-center rounded-[14px] bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-500">Loading simulator from repository...</div>
               ) : (
-                <div className="p-6 text-center rounded-[14px] bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-500">{loadingDriveAssets ? 'Loading simulator from GitHub repository...' : 'No custom HTML simulator uploaded for this experiment.'}</div>
+                <UniversalLabSimulator
+                  preset={exp.simulationPreset || 'series-rlc-resonance'}
+                  title={exp.title}
+                  code={exp.code}
+                />
               )}
             </div>
           )}
@@ -524,7 +540,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
                 Step-by-Step Experimental Procedure
               </h2>
               <ol className="space-y-2.5">
-                {exp.procedure.map((step, i) => (
+                {(exp.procedure || []).map((step, i) => (
                   <li
                     key={i}
                     className="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm text-slate-700"
@@ -568,7 +584,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
                 Safety &amp; Laboratory Precautions
               </h2>
               <ul className="space-y-2">
-                {exp.precautions.map((p, i) => (
+                {(exp.precautions || []).map((p, i) => (
                   <li
                     key={i}
                     className="p-3 rounded-xl bg-amber-50/60 border border-amber-200/80 text-xs sm:text-sm text-slate-800"
@@ -585,7 +601,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
                 Viva-Voce Questions &amp; Answers
               </h2>
               <div className="space-y-3">
-                {exp.vivaQuestions.map((vq, i) => (
+                {(exp.vivaQuestions || []).map((vq, i) => (
                   <div
                     key={vq.id}
                     className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1"
@@ -607,7 +623,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
                 Standard References
               </h2>
               <ul className="space-y-2 text-xs text-slate-600 list-disc list-inside">
-                {exp.references.map((ref, i) => (
+                {(exp.references || []).map((ref, i) => (
                   <li key={i} className="leading-relaxed">{ref}</li>
                 ))}
               </ul>
@@ -629,7 +645,7 @@ ${exp.precautions.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}
               )}
 
               <div className="space-y-2.5">
-                {exp.downloads.map((dl) => (
+                {(exp.downloads || []).map((dl) => (
                   <div
                     key={dl.id}
                     className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"

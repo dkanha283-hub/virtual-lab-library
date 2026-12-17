@@ -206,10 +206,28 @@ export function LabStoreProvider({ children }: { children: React.ReactNode }) {
             .map((row: any) => row.payload as Experiment)
             .filter((p): p is Experiment => Boolean(p && p.id && p.title))
           if (mappedExps.length > 0) {
+            const dupLegacyIds = new Set([
+              'exp-bput-23es1201-05', 'exp-bput-23es1201-08', 'exp-bput-23es1201-10',
+              'exp-bput-eepc2201-01', 'exp-bput-eepc2201-02', 'exp-bput-eepc2201-03',
+            ])
+            const localById = new Map(INITIAL_EXPERIMENTS.map((e) => [e.id, e]))
+            const upgradedCloud = mappedExps
+              .filter((e) => !dupLegacyIds.has(e.id))
+              .map((cloudExp) => {
+                const localExp = localById.get(cloudExp.id)
+                const isGenericCloud =
+                  !cloudExp.apparatus?.length ||
+                  cloudExp.apparatus.some((a) => typeof a === 'object' && a?.name?.includes('Standard Laboratory Test Bench')) ||
+                  (cloudExp.equations?.length ?? 0) <= 1
+                if (localExp && isGenericCloud) {
+                  return { ...cloudExp, ...localExp }
+                }
+                return cloudExp
+              })
             setExperiments((prev) => {
-              const ids = new Set(mappedExps.map((e) => e.id))
+              const ids = new Set(upgradedCloud.map((e) => e.id))
               const del = new Set<string>(JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETED_IDS) || "[]"))
-              return [...mappedExps, ...prev.filter((e) => !ids.has(e.id))].filter((e) => !del.has(e.id))
+              return [...upgradedCloud, ...prev.filter((e) => !ids.has(e.id) && !dupLegacyIds.has(e.id))].filter((e) => !del.has(e.id))
             })
           }
         }
