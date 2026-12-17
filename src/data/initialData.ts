@@ -906,4 +906,728 @@ Overall Pump Efficiency:
     ],
     sectionsConfig: DEFAULT_SECTIONS_CONFIG
   }
+,
+  // === Batch 1: NEXORA ENG-01 + SIM-01 Verified BPUT R23 3D Labs ===
+{
+  "id": "exp-bee-transformer-oc-sc",
+  "slug": "open-circuit-short-circuit-test-single-phase-transformer",
+  "code": "23ES1201-EXP-06",
+  "experimentNumber": "EXP-06",
+  "title": "Open-Circuit (O.C.) & Short-Circuit (S.C.) Tests on a Single-Phase Transformer",
+  "labId": "lab-ee-bee",
+  "departmentId": "dept-ee",
+  "semester": 1,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 120,
+  "published": true,
+  "status": "published",
+  "viewsCount": 0,
+  "createdAt": "2026-12-17",
+  "updatedAt": "2026-12-17",
+  "authorName": "NEXORA ENG-01 & SIM-01 (BPUT R23)",
+  "authorRole": "instructor",
+  "topics": [
+    "Single-Phase Transformer",
+    "O.C. Test",
+    "S.C. Test",
+    "Equivalent Circuit",
+    "Efficiency",
+    "Voltage Regulation"
+  ],
+  "summary": "Determine the equivalent circuit parameters (R0, Xm, Req, Xeq), core loss, full-load copper loss, efficiency, and voltage regulation of a 2 kVA, 230/115 V, 50 Hz single-phase shell-type transformer using indirect O.C. and S.C. tests.",
+  "aim": "To perform Open-Circuit (O.C.) and Short-Circuit (S.C.) tests on a 2 kVA, 230/115 V, 50 Hz single-phase transformer in order to determine its equivalent circuit parameters and predetermine its efficiency and voltage regulation at any load and power factor.",
+  "objectives": [
+    "Perform the O.C. test on the LV side (115 V rated) with HV open to measure constant iron/core loss (W0) and magnetizing branch parameters (R0, Xm).",
+    "Perform the S.C. test on the HV side at reduced voltage with LV shorted to measure rated full-load copper loss (Wsc) and series impedance parameters (Req, Xeq).",
+    "Predetermine transformer efficiency across load fractions (0% to 125%) and voltage regulation across lagging, unity, and leading power factors.",
+    "Inspect the laminated silicon-steel E-I core, concentric copper windings, and 3D wiring harness in cutaway and exploded modes."
+  ],
+  "learningOutcomes": [
+    "CO1: Explain why the O.C. test is performed on the LV side and the S.C. test on the HV side for safe, accurate metering.",
+    "CO2: Compute R0, Xm, Req, and Xeq referred to either winding from wattmeter, voltmeter, and ammeter readings.",
+    "CO3: Predict maximum efficiency load fraction and voltage regulation without actually loading the transformer."
+  ],
+  "apparatus": [
+    {
+      "name": "Single-Phase Shell-Type Transformer",
+      "specification": "2 kVA, 230/115 V, 50 Hz, Copper Winding",
+      "quantity": 1
+    },
+    {
+      "name": "Single-Phase Auto-Transformer (Variac)",
+      "specification": "0–270 V AC, 10 A, 50 Hz",
+      "quantity": 1
+    },
+    {
+      "name": "AC Moving-Iron Voltmeters",
+      "specification": "0–150 V (O.C.) & 0–30 V (S.C.)",
+      "quantity": 2
+    },
+    {
+      "name": "AC Moving-Iron Ammeters",
+      "specification": "0–2 A (O.C.) & 0–10 A (S.C.)",
+      "quantity": 2
+    },
+    {
+      "name": "LPF & UPF Dynamometer Wattmeters",
+      "specification": "150 V / 2 A (LPF) & 75 V / 10 A (UPF)",
+      "quantity": 2
+    },
+    {
+      "name": "DPST Knife Switch / MCB & Connecting Leads",
+      "specification": "230 V, 16 A rated",
+      "quantity": 1
+    }
+  ],
+  "theory": "Direct load testing of large transformers wastes power and requires bulky load banks. Indirect testing via the Open-Circuit (O.C.) and Short-Circuit (S.C.) tests accurately separates constant core losses (hysteresis + eddy current) from variable I²R copper losses while consuming less than 5% of rated kVA. In the O.C. test, rated voltage is applied to the LV winding with HV open so no-load current I0 is tiny (2–5% of rated) and wattmeter reading W0 equals core loss Pi. In the S.C. test, the LV winding is firmly shorted and a low voltage (5–10% of rated) is applied to the HV side until rated current Isc flows; because core flux is very small, core loss is negligible and wattmeter reading Wsc equals full-load copper loss Pcu.",
+  "equations": [
+    {
+      "label": "No-Load Power Factor & Shunt Branch",
+      "formula": "\\cos\\phi_0 = \\frac{W_0}{V_0 I_0}, \\quad R_0 = \\frac{V_0}{I_0 \\cos\\phi_0}, \\quad X_m = \\frac{V_0}{I_0 \\sin\\phi_0}",
+      "variables": "V0 = rated LV voltage (V), I0 = no-load current (A), W0 = core loss (W)"
+    },
+    {
+      "label": "Series Equivalent Parameters (S.C. Test)",
+      "formula": "Z_{eq} = \\frac{V_{sc}}{I_{sc}}, \\quad R_{eq} = \\frac{W_{sc}}{I_{sc}^2}, \\quad X_{eq} = \\sqrt{Z_{eq}^2 - R_{eq}^2}",
+      "variables": "Vsc = short-circuit voltage (V), Isc = rated HV current (A), Wsc = copper loss (W)"
+    },
+    {
+      "label": "Efficiency at Load Fraction x",
+      "formula": "\\eta = \\frac{x \\cdot S \\cdot \\cos\\phi}{x \\cdot S \\cdot \\cos\\phi + W_0 + x^2 W_{sc}} \\times 100\\%",
+      "variables": "S = rated VA (2000 VA), x = load fraction, cos(phi) = load power factor"
+    },
+    {
+      "label": "Approximate Voltage Regulation",
+      "formula": "\\%VR = \\frac{I_{2} (R_{eq2} \\cos\\phi \\pm X_{eq2} \\sin\\phi)}{V_2} \\times 100\\%",
+      "variables": "+ for lagging PF, - for leading PF"
+    }
+  ],
+  "circuitDiagramSvgType": "none",
+  "circuitDiagramDescription": "O.C. Test: 230V AC supply → Variac → Ammeter (0–2A) → LPF Wattmeter (M-L-C-V) → LV Winding (115V) with Voltmeter across LV and HV open. S.C. Test: Variac → Ammeter (0–10A) → UPF Wattmeter → HV Winding with LV terminals solidly shorted.",
+  "has3dModel": true,
+  "model3dSource": "custom_html",
+  "model3dPreset": "rlc-workbench",
+  "customModelHtml": "/virtual-labs/html/electrical-engineering/basic-electrical-engineering-bee-laboratory/beec101-exp06-3d.html",
+  "hasSimulation": true,
+  "simulationSource": "custom_html",
+  "simulationPreset": "series-rlc-resonance",
+  "customSimulationHtml": "/virtual-labs/html/electrical-engineering/basic-electrical-engineering-bee-laboratory/beec101-exp06-3d.html",
+  "procedure": [
+    "Ensure the Variac knob is set to ZERO position and the mains MCB is OFF before making connections.",
+    "Select O.C. Test mode and wire the LV winding (115 V) through the ammeter and LPF wattmeter, leaving the HV winding completely open.",
+    "Close the mains switch and slowly increase the Variac voltage to rated LV voltage (115 V); record V0, I0, and W0.",
+    "Return the Variac to ZERO, switch OFF mains, and switch to S.C. Test mode with the LV terminals solidly shorted.",
+    "Energize mains and carefully raise the HV Variac voltage (~12–17 V) until rated HV current (8.7 A) flows; record Vsc, Isc, and Wsc.",
+    "Compute R0, Xm, Req, Xeq, efficiency curve, and voltage regulation, then export your observation table as CSV."
+  ],
+  "sampleCalculations": "For 2 kVA, 230/115 V transformer: O.C. test at V0 = 115 V gives I0 = 0.98 A, W0 = 55.1 W → cos(phi0) = 0.489, R0 = 240 Ω, Xm = 135 Ω. S.C. test at Isc = 8.70 A gives Vsc = 16.15 V, Wsc = 64.3 W → Zeq = 1.856 Ω, Req = 0.85 Ω, Xeq = 1.65 Ω. Full-load efficiency at 0.8 PF lagging: η = (2000 × 0.8) / (1600 + 55.1 + 64.3) = 93.05%.",
+  "resultsTemplate": "The O.C. and S.C. tests were successfully performed on the 2 kVA, 230/115 V single-phase transformer. Core loss = ____ W, Full-load copper loss = ____ W, Maximum efficiency = ____ % at load fraction x = ____.",
+  "precautions": [
+    "Always keep the Variac at zero before switching the AC supply ON or OFF.",
+    "During the S.C. test, increase the Variac voltage very slowly so current never exceeds 110% of rated current.",
+    "Use a Low Power Factor (LPF) wattmeter for the O.C. test because no-load power factor is typically 0.2–0.5.",
+    "Ensure the HV terminals are properly insulated and untouched during the O.C. test."
+  ],
+  "vivaQuestions": [
+    {
+      "id": "v1",
+      "question": "Why is the O.C. test usually conducted on the LV side?",
+      "answer": "Rated LV voltage is safer and easily available, and the no-load current on the LV side is larger and easier to measure accurately with standard ammeters."
+    },
+    {
+      "id": "v2",
+      "question": "Why is core loss negligible during the Short-Circuit test?",
+      "answer": "Only 5–10% of rated voltage is applied during the S.C. test, so core flux is tiny and core loss (proportional to V²) is less than 1% of its rated value."
+    },
+    {
+      "id": "v3",
+      "question": "At what load does a transformer achieve maximum efficiency?",
+      "answer": "Maximum efficiency occurs when variable copper loss equals constant iron loss: x = sqrt(W0 / Wsc)."
+    }
+  ],
+  "references": [
+    "D. P. Kothari & I. J. Nagrath, Electric Machines, 5th Ed., McGraw Hill Education.",
+    "B. L. Theraja, A Textbook of Electrical Technology, Vol. II, S. Chand.",
+    "BPUT Odisha R23 (2023–24) Basic Electrical Engineering Laboratory (23ES1201) Syllabus."
+  ],
+  "downloads": [],
+  "sectionsConfig": [
+    {
+      "id": "aim",
+      "title": "1. Aim & Objectives",
+      "enabled": true,
+      "order": 1
+    },
+    {
+      "id": "outcomes",
+      "title": "2. Learning Outcomes",
+      "enabled": true,
+      "order": 2
+    },
+    {
+      "id": "apparatus",
+      "title": "3. Apparatus Required",
+      "enabled": true,
+      "order": 3
+    },
+    {
+      "id": "theory",
+      "title": "4. Engineering Theory",
+      "enabled": true,
+      "order": 4
+    },
+    {
+      "id": "equations",
+      "title": "5. Mathematical Equations",
+      "enabled": true,
+      "order": 5
+    },
+    {
+      "id": "circuit_diagram",
+      "title": "6. Circuit / Schematic Diagram",
+      "enabled": true,
+      "order": 6
+    },
+    {
+      "id": "model_3d",
+      "title": "7. Interactive 3D Engineering Model",
+      "enabled": true,
+      "order": 7
+    },
+    {
+      "id": "simulation",
+      "title": "8. Virtual Laboratory Simulation",
+      "enabled": true,
+      "order": 8
+    },
+    {
+      "id": "procedure",
+      "title": "9. Step-by-Step Procedure",
+      "enabled": true,
+      "order": 9
+    },
+    {
+      "id": "observations",
+      "title": "10. Live Observation Table",
+      "enabled": true,
+      "order": 10
+    },
+    {
+      "id": "calculations",
+      "title": "11. Engineering Calculations",
+      "enabled": true,
+      "order": 11
+    },
+    {
+      "id": "graphs",
+      "title": "12. Characteristic Graphs & Waveforms",
+      "enabled": true,
+      "order": 12
+    },
+    {
+      "id": "results",
+      "title": "13. Results & Engineering Conclusions",
+      "enabled": true,
+      "order": 13
+    },
+    {
+      "id": "precautions",
+      "title": "14. Safety & Lab Precautions",
+      "enabled": true,
+      "order": 14
+    },
+    {
+      "id": "viva",
+      "title": "15. Viva-Voce Questions & Answers",
+      "enabled": true,
+      "order": 15
+    },
+    {
+      "id": "references",
+      "title": "16. Standard Textbooks & References",
+      "enabled": true,
+      "order": 16
+    },
+    {
+      "id": "downloads",
+      "title": "17. Downloadable Lab Manuals & 3D Assets",
+      "enabled": true,
+      "order": 17
+    }
+  ]
+},
+{
+  "id": "exp-eca-rc-filters",
+  "slug": "frequency-response-low-pass-high-pass-rc-filters",
+  "code": "EEPC2201-EXP-05",
+  "experimentNumber": "EXP-05",
+  "title": "Frequency Response of Passive Low-Pass & High-Pass RC Filters",
+  "labId": "lab-ee-eca",
+  "departmentId": "dept-ee",
+  "semester": 3,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 120,
+  "published": true,
+  "status": "published",
+  "viewsCount": 0,
+  "createdAt": "2026-12-17",
+  "updatedAt": "2026-12-17",
+  "authorName": "NEXORA ENG-01 & SIM-01 (BPUT R23)",
+  "authorRole": "instructor",
+  "topics": [
+    "Low-Pass Filter",
+    "High-Pass Filter",
+    "Bode Plot",
+    "Cutoff Frequency",
+    "Phase Shift",
+    "ECA Lab"
+  ],
+  "summary": "Measure and plot the magnitude (dB) and phase (°) frequency response of first-order passive Low-Pass and High-Pass RC filters using a DDS Function Generator and Dual-Channel DSO, verifying the -3 dB cutoff frequency fc = 1/(2πRC) and -20 dB/decade roll-off.",
+  "aim": "To construct passive first-order Low-Pass and High-Pass RC filter circuits, measure their output voltage and phase shift across 10 Hz to 100 kHz, and plot semi-log Bode magnitude and phase curves to verify the -3 dB cutoff frequency.",
+  "objectives": [
+    "Assemble first-order RC Low-Pass (output across C) and High-Pass (output across R) networks on the lab workbench.",
+    "Measure Vin, Vout, gain in dB, and phase angle φ using dual-channel DSO time-delay cursors across 4 decades of frequency.",
+    "Verify that |H(jω)| = 0.707 (-3.01 dB) and |φ| = 45° at the theoretical cutoff frequency fc = 1 / (2πRC).",
+    "Confirm the stopband attenuation slope of ±20 dB/decade."
+  ],
+  "learningOutcomes": [
+    "CO1: Design a first-order RC filter for any specified cutoff frequency fc.",
+    "CO2: Interpret semi-log Bode magnitude and phase diagrams from experimental DSO measurements.",
+    "CO3: Distinguish passband, transition/cutoff point (-3 dB), and stopband attenuation behavior."
+  ],
+  "apparatus": [
+    {
+      "name": "DDS Function Generator",
+      "specification": "1 Hz – 1 MHz, 1–10 Vpp Sine Output",
+      "quantity": 1
+    },
+    {
+      "name": "Dual-Channel Digital Storage Oscilloscope (DSO)",
+      "specification": "100 MHz, 1 GSa/s with 10x/1x BNC Probes",
+      "quantity": 1
+    },
+    {
+      "name": "Decade Resistance Box (DRB)",
+      "specification": "100 Ω – 10 kΩ, 1% tolerance",
+      "quantity": 1
+    },
+    {
+      "name": "Decade Capacitance Box (DCB)",
+      "specification": "10 nF – 1 µF film capacitor bank",
+      "quantity": 1
+    },
+    {
+      "name": "Breadboard & BNC Coaxial Leads",
+      "specification": "Standard 50 Ω BNC-to-alligator",
+      "quantity": 2
+    }
+  ],
+  "theory": "Passive RC filters exploit the frequency-dependent capacitive reactance Xc = 1/(2πfC) to selectively pass or attenuate sinusoidal signals. In a Low-Pass RC filter, output is taken across C: at low frequencies Xc >> R so Vout ≈ Vin; at high frequencies Xc << R so the signal is shunted to ground at -20 dB/decade. Swapping R and C yields a High-Pass filter where DC and low frequencies are blocked by C while high frequencies pass to R. At the half-power (-3 dB) cutoff frequency fc = 1/(2πRC), Xc = R, output magnitude drops to 70.7% of input, and phase shift is -45° (LPF) or +45° (HPF).",
+  "equations": [
+    {
+      "label": "Cutoff (-3 dB) Frequency",
+      "formula": "f_c = \\frac{1}{2\\pi R C}",
+      "variables": "R = resistance (Ω), C = capacitance (F)"
+    },
+    {
+      "label": "Low-Pass Transfer Function & Phase",
+      "formula": "|H_{LP}(f)| = \\frac{1}{\\sqrt{1 + (f/f_c)^2}}, \\quad \\phi_{LP} = -\\arctan\\left(\\frac{f}{f_c}\\right)",
+      "variables": "f = signal frequency (Hz)"
+    },
+    {
+      "label": "High-Pass Transfer Function & Phase",
+      "formula": "|H_{HP}(f)| = \\frac{f/f_c}{\\sqrt{1 + (f/f_c)^2}}, \\quad \\phi_{HP} = 90^\\circ - \\arctan\\left(\\frac{f}{f_c}\\right)",
+      "variables": "Gain (dB) = 20 log10(Vout / Vin)"
+    }
+  ],
+  "circuitDiagramSvgType": "none",
+  "circuitDiagramDescription": "LPF: Function Generator (+) → R → Node A (CH2 probe) → C → Ground; CH1 probe at Function Generator (+). HPF: Swap R and C so output is taken across R.",
+  "has3dModel": true,
+  "model3dSource": "custom_html",
+  "model3dPreset": "rlc-workbench",
+  "customModelHtml": "/virtual-labs/html/electrical-engineering/electric-circuit-analysis-eca-laboratory/eepc2201-exp05-3d.html",
+  "hasSimulation": true,
+  "simulationSource": "custom_html",
+  "simulationPreset": "series-rlc-resonance",
+  "customSimulationHtml": "/virtual-labs/html/electrical-engineering/electric-circuit-analysis-eca-laboratory/eepc2201-exp05-3d.html",
+  "procedure": [
+    "Select Low-Pass RC topology and set R = 1 kΩ, C = 100 nF (theoretical fc = 1591.5 Hz).",
+    "Complete the circuit connections (Function Generator → Filter → DSO CH1 & CH2) and switch power ON.",
+    "Set input amplitude to a constant Vin = 5 Vpp sine wave and keep it constant throughout the sweep.",
+    "Sweep frequency logarithmically from 10 Hz to 100 kHz (or click Auto-Sweep), recording Vout, Gain (dB), and Phase (°) at key points including fc.",
+    "Switch to High-Pass RC topology, repeat the frequency sweep, and compare both Bode magnitude and phase plots.",
+    "Export your recorded observation table as CSV and verify the -3 dB cutoff point."
+  ],
+  "sampleCalculations": "With R = 1000 Ω and C = 0.1 µF: fc = 1 / (2π × 1000 × 10⁻⁷) = 1591.55 Hz. At f = fc with Vin = 5.00 Vpp: Vout = 5.00 / √2 = 3.536 Vpp, Gain = 20 log10(0.7071) = -3.01 dB, Phase = -45.0° (LPF) or +45.0° (HPF). At f = 10 fc (15.92 kHz), LPF gain = -20.04 dB.",
+  "resultsTemplate": "Theoretical cutoff frequency fc = ____ Hz. Experimental -3 dB cutoff frequency = ____ Hz (LPF) and ____ Hz (HPF). Stopband roll-off slope verified at ≈ -20 dB/decade.",
+  "precautions": [
+    "Maintain constant input voltage Vin (peak-to-peak) on CH1 at every frequency step.",
+    "Ensure common ground between the Function Generator and both DSO channels to avoid ground-loop shorts.",
+    "Use 10x DSO probe attenuation at high frequencies to minimize probe capacitive loading."
+  ],
+  "vivaQuestions": [
+    {
+      "id": "v1",
+      "question": "Why is the cutoff point called the -3 dB or half-power frequency?",
+      "answer": "At fc, output voltage is 1/√2 = 0.707 of input, so output power (proportional to V²) drops to exactly half (0.5), and 10 log10(0.5) = -3.01 dB."
+    },
+    {
+      "id": "v2",
+      "question": "What is the roll-off rate of a first-order RC filter?",
+      "answer": "20 dB per decade (or 6 dB per octave) in the stopband."
+    },
+    {
+      "id": "v3",
+      "question": "How do you increase filter steepness to -40 dB/decade?",
+      "answer": "Cascade two RC sections (with a buffer op-amp to prevent loading) or design a second-order RLC / Sallen-Key active filter."
+    }
+  ],
+  "references": [
+    "M. E. Van Valkenburg, Network Analysis, 3rd Ed., Pearson Education.",
+    "C. K. Alexander & M. N. O. Sadiku, Fundamentals of Electric Circuits, McGraw Hill.",
+    "BPUT Odisha R23 (2023–24) Electrical Circuit Analysis Lab (EEPC2201) Syllabus."
+  ],
+  "downloads": [],
+  "sectionsConfig": [
+    {
+      "id": "aim",
+      "title": "1. Aim & Objectives",
+      "enabled": true,
+      "order": 1
+    },
+    {
+      "id": "outcomes",
+      "title": "2. Learning Outcomes",
+      "enabled": true,
+      "order": 2
+    },
+    {
+      "id": "apparatus",
+      "title": "3. Apparatus Required",
+      "enabled": true,
+      "order": 3
+    },
+    {
+      "id": "theory",
+      "title": "4. Engineering Theory",
+      "enabled": true,
+      "order": 4
+    },
+    {
+      "id": "equations",
+      "title": "5. Mathematical Equations",
+      "enabled": true,
+      "order": 5
+    },
+    {
+      "id": "circuit_diagram",
+      "title": "6. Circuit / Schematic Diagram",
+      "enabled": true,
+      "order": 6
+    },
+    {
+      "id": "model_3d",
+      "title": "7. Interactive 3D Engineering Model",
+      "enabled": true,
+      "order": 7
+    },
+    {
+      "id": "simulation",
+      "title": "8. Virtual Laboratory Simulation",
+      "enabled": true,
+      "order": 8
+    },
+    {
+      "id": "procedure",
+      "title": "9. Step-by-Step Procedure",
+      "enabled": true,
+      "order": 9
+    },
+    {
+      "id": "observations",
+      "title": "10. Live Observation Table",
+      "enabled": true,
+      "order": 10
+    },
+    {
+      "id": "calculations",
+      "title": "11. Engineering Calculations",
+      "enabled": true,
+      "order": 11
+    },
+    {
+      "id": "graphs",
+      "title": "12. Characteristic Graphs & Waveforms",
+      "enabled": true,
+      "order": 12
+    },
+    {
+      "id": "results",
+      "title": "13. Results & Engineering Conclusions",
+      "enabled": true,
+      "order": 13
+    },
+    {
+      "id": "precautions",
+      "title": "14. Safety & Lab Precautions",
+      "enabled": true,
+      "order": 14
+    },
+    {
+      "id": "viva",
+      "title": "15. Viva-Voce Questions & Answers",
+      "enabled": true,
+      "order": 15
+    },
+    {
+      "id": "references",
+      "title": "16. Standard Textbooks & References",
+      "enabled": true,
+      "order": 16
+    },
+    {
+      "id": "downloads",
+      "title": "17. Downloadable Lab Manuals & 3D Assets",
+      "enabled": true,
+      "order": 17
+    }
+  ]
+},
+{
+  "id": "exp-em1-dc-shunt-gen",
+  "slug": "occ-load-characteristics-dc-shunt-generator",
+  "code": "EEPC2202-EXP-02",
+  "experimentNumber": "EXP-02",
+  "title": "Open-Circuit (OCC) & Load Characteristics of a DC Shunt Generator",
+  "labId": "lab-ee-em1",
+  "departmentId": "dept-ee",
+  "semester": 3,
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 120,
+  "published": true,
+  "status": "published",
+  "viewsCount": 0,
+  "createdAt": "2026-12-17",
+  "updatedAt": "2026-12-17",
+  "authorName": "NEXORA ENG-01 & SIM-01 (BPUT R23)",
+  "authorRole": "instructor",
+  "topics": [
+    "DC Shunt Generator",
+    "OCC",
+    "Magnetization Curve",
+    "Critical Resistance",
+    "External Characteristics",
+    "EM-I Lab"
+  ],
+  "summary": "Plot the Open-Circuit Characteristic (OCC: Eg vs If), determine critical field resistance Rfc and critical speed Nc, and obtain the Internal (Eg vs Ia) and External (Vt vs IL) load characteristics of a 220 V, 3 kW, 1500 RPM DC Shunt Generator.",
+  "aim": "To obtain the Open-Circuit Characteristic (OCC) and Internal/External Load Characteristics of a 220 V, 3 kW, 1500 RPM DC Shunt Generator at constant rated speed and determine its critical field resistance and voltage regulation.",
+  "objectives": [
+    "Plot the nonlinear magnetization curve (Eg vs If) starting from residual magnetism up to magnetic saturation at rated speed (1500 RPM).",
+    "Draw the tangent to the linear region of the OCC to determine Critical Field Resistance (Rfc).",
+    "Load the generator progressively via the resistive lamp bank and plot External (Vt vs IL) and Internal (Eg vs Ia) characteristics.",
+    "Inspect the 4-pole stator, copper commutator segments, carbon brushes, and armature in 3D cutaway and exploded views."
+  ],
+  "learningOutcomes": [
+    "CO1: Explain the four essential conditions required for self-excitation voltage build-up in a DC shunt generator.",
+    "CO2: Determine critical field resistance Rfc and critical speed Nc graphically from the OCC.",
+    "CO3: Quantify voltage drop contributions from armature resistance (IaRa), armature reaction, and reduced field current."
+  ],
+  "apparatus": [
+    {
+      "name": "DC Shunt Generator Coupled to Prime Mover",
+      "specification": "220 V DC, 3 kW, 13.6 A, 1500 RPM, Ra = 0.75 Ω",
+      "quantity": 1
+    },
+    {
+      "name": "Wire-Wound Field Rheostat",
+      "specification": "0–350 Ω, 2 A rating",
+      "quantity": 1
+    },
+    {
+      "name": "Resistive Lamp-Bank Load",
+      "specification": "230 V, 3.5 kW stepped load",
+      "quantity": 1
+    },
+    {
+      "name": "DC Moving-Coil Voltmeter & Ammeters",
+      "specification": "0–300 V, 0–2 A (If), 0–20 A (IL)",
+      "quantity": 3
+    },
+    {
+      "name": "Digital Optical Tachometer",
+      "specification": "0–3000 RPM, ±1 RPM accuracy",
+      "quantity": 1
+    }
+  ],
+  "theory": "A self-excited DC shunt generator builds up terminal voltage from residual magnetism Eres in its field poles when driven at rated speed N, provided field resistance Rf < critical field resistance Rfc and field polarity aids residual flux. The Open-Circuit Characteristic (OCC) relates generated EMF Eg to field current If at constant speed and exhibits a linear unsaturated region followed by magnetic saturation of the iron core. Under load, terminal voltage Vt droops below no-load EMF due to three cumulative effects: armature ohmic drop IaRa, demagnetizing armature reaction, and the resulting drop in shunt field current If = Vt/Rf.",
+  "equations": [
+    {
+      "label": "Generated EMF & Speed Scaling",
+      "formula": "E_g = \\frac{\\Phi Z N P}{60 A} \\propto \\Phi N",
+      "variables": "Φ = flux/pole (Wb), N = speed (RPM), Z = armature conductors"
+    },
+    {
+      "label": "Shunt Generator Terminal Voltage",
+      "formula": "V_t = E_g - I_a R_a - V_{brush} - \\Delta V_{AR}, \\quad I_a = I_L + I_f",
+      "variables": "Ra = 0.75 Ω, Vbrush = 2 V, If = Vt / Rf"
+    },
+    {
+      "label": "Voltage Regulation",
+      "formula": "\\%VR = \\frac{V_{NL} - V_{FL}}{V_{FL}} \\times 100\\%",
+      "variables": "VNL = no-load voltage, VFL = full-load terminal voltage"
+    }
+  ],
+  "circuitDiagramSvgType": "none",
+  "circuitDiagramDescription": "OCC Mode: Armature (A1–A2) connected to Voltmeter; Shunt Field (F1–F2) excited via Field Rheostat & Ammeter (0–2A) with load switch open. Load Mode: Close DPST load switch across Lamp-Bank Load with Load Ammeter (0–20A) in series.",
+  "has3dModel": true,
+  "model3dSource": "custom_html",
+  "model3dPreset": "dc-shunt-motor",
+  "customModelHtml": "/virtual-labs/html/electrical-engineering/electrical-machines-1-laboratory/eepc2202-exp02-3d.html",
+  "hasSimulation": true,
+  "simulationSource": "custom_html",
+  "simulationPreset": "dc-motor-speed-control",
+  "customSimulationHtml": "/virtual-labs/html/electrical-engineering/electrical-machines-1-laboratory/eepc2202-exp02-3d.html",
+  "procedure": [
+    "Complete the circuit connections, ensure the load bank switches are OFF, and set the field rheostat to maximum resistance.",
+    "Start the prime mover and bring generator speed to rated 1500 RPM (verify on the digital tachometer).",
+    "In OCC mode, record the residual EMF Eres at If = 0 A, then gradually decrease field rheostat resistance in steps to record Eg vs If up to ~245 V.",
+    "Adjust terminal voltage to rated 220 V at no-load, then switch to Load Test mode.",
+    "Gradually switch ON resistive load bank steps while keeping speed constant at 1500 RPM; record Vt, IL, and If at each step.",
+    "Inspect the OCC (with critical resistance tangent) and External/Internal curves, then export the observation table as CSV."
+  ],
+  "sampleCalculations": "At rated speed N = 1500 RPM: Eres = 8.5 V at If = 0 A; at If = 1.00 A, Eg = 222.3 V. At load IL = 10.0 A with If = 0.94 A: Ia = 10.94 A, IaRa = 8.21 V, Vbrush = 2.0 V, ΔVAR ≈ 3.8 V → Vt = 206.4 V, Pout = 2.06 kW.",
+  "resultsTemplate": "Residual EMF = ____ V, Critical Field Resistance Rfc = ____ Ω. Full-load terminal voltage = ____ V at IL = ____ A, giving Voltage Regulation = ____ %.",
+  "precautions": [
+    "Keep generator speed strictly constant at 1500 RPM during every reading; speed drift distorts both OCC and load curves.",
+    "During OCC ascending readings, increase field current monotonically without reversing, to avoid hysteresis loop errors.",
+    "Remove all electrical load before shutting down the prime mover."
+  ],
+  "vivaQuestions": [
+    {
+      "id": "v1",
+      "question": "Why does the OCC curve not start from the origin (0, 0)?",
+      "answer": "Because of residual magnetism retained in the ferromagnetic field poles, which induces a small residual EMF (~6–10 V) even at zero field current."
+    },
+    {
+      "id": "v2",
+      "question": "What happens if total shunt field resistance exceeds Critical Field Resistance (Rfc)?",
+      "answer": "The field resistance line lies above the OCC tangent, so the generator fails to self-excite and remains stuck near residual voltage."
+    },
+    {
+      "id": "v3",
+      "question": "Why does a DC shunt generator's terminal voltage droop faster than a separately excited generator?",
+      "answer": "Because the shunt field is connected across the armature terminals; any drop in Vt reduces field current If, which further reduces flux and generated EMF."
+    }
+  ],
+  "references": [
+    "P. S. Bimbhra, Electrical Machinery, 7th Ed., Khanna Publishers.",
+    "D. P. Kothari & I. J. Nagrath, Electric Machines, 5th Ed., McGraw Hill.",
+    "BPUT Odisha R23 (2023–24) Electrical Machines - I Laboratory (EEPC2202) Syllabus."
+  ],
+  "downloads": [],
+  "sectionsConfig": [
+    {
+      "id": "aim",
+      "title": "1. Aim & Objectives",
+      "enabled": true,
+      "order": 1
+    },
+    {
+      "id": "outcomes",
+      "title": "2. Learning Outcomes",
+      "enabled": true,
+      "order": 2
+    },
+    {
+      "id": "apparatus",
+      "title": "3. Apparatus Required",
+      "enabled": true,
+      "order": 3
+    },
+    {
+      "id": "theory",
+      "title": "4. Engineering Theory",
+      "enabled": true,
+      "order": 4
+    },
+    {
+      "id": "equations",
+      "title": "5. Mathematical Equations",
+      "enabled": true,
+      "order": 5
+    },
+    {
+      "id": "circuit_diagram",
+      "title": "6. Circuit / Schematic Diagram",
+      "enabled": true,
+      "order": 6
+    },
+    {
+      "id": "model_3d",
+      "title": "7. Interactive 3D Engineering Model",
+      "enabled": true,
+      "order": 7
+    },
+    {
+      "id": "simulation",
+      "title": "8. Virtual Laboratory Simulation",
+      "enabled": true,
+      "order": 8
+    },
+    {
+      "id": "procedure",
+      "title": "9. Step-by-Step Procedure",
+      "enabled": true,
+      "order": 9
+    },
+    {
+      "id": "observations",
+      "title": "10. Live Observation Table",
+      "enabled": true,
+      "order": 10
+    },
+    {
+      "id": "calculations",
+      "title": "11. Engineering Calculations",
+      "enabled": true,
+      "order": 11
+    },
+    {
+      "id": "graphs",
+      "title": "12. Characteristic Graphs & Waveforms",
+      "enabled": true,
+      "order": 12
+    },
+    {
+      "id": "results",
+      "title": "13. Results & Engineering Conclusions",
+      "enabled": true,
+      "order": 13
+    },
+    {
+      "id": "precautions",
+      "title": "14. Safety & Lab Precautions",
+      "enabled": true,
+      "order": 14
+    },
+    {
+      "id": "viva",
+      "title": "15. Viva-Voce Questions & Answers",
+      "enabled": true,
+      "order": 15
+    },
+    {
+      "id": "references",
+      "title": "16. Standard Textbooks & References",
+      "enabled": true,
+      "order": 16
+    },
+    {
+      "id": "downloads",
+      "title": "17. Downloadable Lab Manuals & 3D Assets",
+      "enabled": true,
+      "order": 17
+    }
+  ]
+}
 ]
