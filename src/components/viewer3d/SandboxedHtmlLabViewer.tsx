@@ -155,11 +155,13 @@ export function SandboxedHtmlLabViewer({
     const prevBodyOverscroll = document.body.style.overscrollBehavior
     const prevHtmlOverscroll = document.documentElement.style.overscrollBehavior
 
+    document.body.classList.add('vlab-fullscreen-active')
     document.body.style.overflow = 'hidden'
     document.body.style.overscrollBehavior = 'none'
     document.documentElement.style.overscrollBehavior = 'none'
 
     return () => {
+      document.body.classList.remove('vlab-fullscreen-active')
       document.body.style.overflow = prevBodyOverflow
       document.body.style.overscrollBehavior = prevBodyOverscroll
       document.documentElement.style.overscrollBehavior = prevHtmlOverscroll
@@ -206,7 +208,7 @@ export function SandboxedHtmlLabViewer({
       className={cn(
         'bg-slate-950 overflow-hidden flex flex-col transition-all relative',
         isFullscreen
-          ? 'fixed inset-0 z-[9999] w-screen h-[100dvh] rounded-none border-0 shadow-none overscroll-none'
+          ? 'fixed inset-0 z-[99999] w-screen h-[100dvh] rounded-none border-0 shadow-none overscroll-none'
           : 'border border-cyan-400/25 rounded-[16px] shadow-[0_16px_45px_-16px_rgba(2,6,23,0.75)]'
       )}
     >
@@ -253,7 +255,7 @@ export function SandboxedHtmlLabViewer({
         <button
           type="button"
           onClick={exitFullscreen}
-          className="fixed bottom-3 left-3 z-[10000] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/75 hover:bg-slate-900 text-white border border-slate-700/80 backdrop-blur-sm text-xs font-semibold shadow-lg opacity-75 hover:opacity-100 transition-opacity cursor-pointer"
+          className="fixed bottom-14 left-3 z-[100001] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/75 hover:bg-slate-900 text-white border border-slate-700/80 backdrop-blur-sm text-xs font-semibold shadow-lg opacity-75 hover:opacity-100 transition-opacity cursor-pointer"
           title="Exit Fullscreen (Esc)"
         >
           <Minimize2 className="w-3.5 h-3.5" /> Exit

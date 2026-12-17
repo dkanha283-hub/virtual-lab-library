@@ -1,0 +1,2367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EEPC3204 • Exp 06: IDMT Overcurrent Protective Relay (PSM & TMS) 3D Virtual Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #F5F6F8;
+      --bg-panel: #FFFFFF;
+      --text-primary: #172033;
+      --text-secondary: #64748B;
+      --accent: #2563EB;
+      --success: #16A34A;
+      --warning: #D97706;
+      --danger: #DC2626;
+      --border: #E5E7EB;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      overflow: hidden;
+    }
+
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    /* Precision studio sliders */
+    input[type=range] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      height: 5px;
+      background: #CBD5E1;
+      border-radius: 999px;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 15px;
+      width: 15px;
+      border-radius: 50%;
+      background: #2563EB;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+      margin-top: -5px;
+      transition: transform 0.12s ease;
+    }
+    input[type=range]::-webkit-slider-thumb:hover {
+      transform: scale(1.14);
+    }
+    input[type=range]:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Slide-out drawer transition */
+    .feature-drawer {
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .feature-drawer.closed {
+      transform: translateX(-105%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .feature-drawer.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Rail icon tooltip */
+    .rail-btn .rail-tooltip {
+      opacity: 0;
+      transform: translateX(-4px);
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .rail-btn:hover .rail-tooltip {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Clean View hides ONLY secondary chrome — NEVER hides #top-studio-bar */
+    body.clean-view #left-icon-rail,
+    body.clean-view #bottom-telemetry-bar,
+    body.clean-view #guided-step-banner {
+      display: none !important;
+    }
+
+    /* MANDATORY: Guarantee #top-studio-bar is ALWAYS visible in Clean View & Fullscreen */
+    #top-studio-bar {
+      display: flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .pulse-soft { animation: pulseSoft 1.2s infinite; }
+
+    #hover-tooltip {
+      pointer-events: none;
+      transition: opacity 0.12s ease;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-[#F5F6F8] text-[#172033]">
+
+  <!-- ========================================================================= -->
+  <!-- TOP STUDIO CONTROL BAR (#top-studio-bar) — PERMANENTLY VISIBLE ALWAYS     -->
+  <!-- ========================================================================= -->
+  <header id="top-studio-bar" class="shrink-0 bg-white border-b border-[#E5E7EB] px-2.5 sm:px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2 z-50 shadow-xs">
+    <!-- Brand Badge & Experiment Title -->
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-[#2563EB] text-white flex items-center justify-center font-bold text-[11px] tracking-tight shrink-0 shadow-xs font-mono-tech">
+        IDMT
+      </div>
+      <div class="leading-tight hidden 2xl:block">
+        <div class="text-xs font-bold text-[#172033] tracking-tight">EEPC3204 • Exp 06</div>
+        <div class="text-[10px] text-[#64748B]">IDMT Overcurrent Relay (PSM &amp; TMS)</div>
+      </div>
+    </div>
+
+    <!-- Test Power ON/OFF & Fault Inject / Reset -->
+    <div class="flex items-center gap-1.5">
+      <button id="btn-power-toggle" onclick="toggleTestPower()"
+        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition bg-[#FEF2F2] border-[#FECACA] text-[#DC2626] hover:bg-[#FEE2E2]">
+        <span id="power-led" class="w-2.5 h-2.5 rounded-full bg-[#DC2626]"></span>
+        <span id="power-label">POWER OFF</span>
+      </button>
+
+      <button id="btn-fault-toggle" onclick="toggleFaultInject()"
+        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition bg-[#FFFBEB] border-[#FDE68A] text-[#B45309] hover:bg-[#FEF3C7]">
+        <span id="fault-led" class="w-2.5 h-2.5 rounded-full bg-[#D97706]"></span>
+        <span id="fault-label">INJECT FAULT</span>
+      </button>
+    </div>
+
+    <!-- Primary Relay & Injection Controls: I_f, PS, TMS -->
+    <div class="flex flex-wrap items-center gap-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-2.5 py-1">
+      <!-- Fault Current I_f (1.0 - 20.0 A) -->
+      <div class="flex items-center gap-1.5">
+        <label for="slider-if" class="text-[11px] font-semibold text-[#334155] whitespace-nowrap">I<sub>f</sub></label>
+        <input id="slider-if" type="range" min="1.0" max="20.0" step="0.1" value="10.0" oninput="onControlChange()" class="w-20 sm:w-24" />
+        <span id="val-if" class="font-mono-tech text-[11px] font-semibold text-[#DC2626] w-12 text-right">10.0 A</span>
+      </div>
+
+      <div class="h-4 w-px bg-[#E2E8F0] hidden sm:block"></div>
+
+      <!-- Plug Setting (PS: 50%, 75%, 100%, 125%, 150%) -->
+      <div class="flex items-center gap-1">
+        <label for="select-ps" class="text-[11px] font-semibold text-[#334155] whitespace-nowrap">PS</label>
+        <select id="select-ps" onchange="onControlChange()"
+          class="font-mono-tech text-[11px] font-semibold text-[#2563EB] bg-white border border-[#CBD5E1] rounded-md px-1.5 py-0.5 focus:outline-none focus:ring-1 focus:ring-[#2563EB]">
+          <option value="50">50% (2.50A)</option>
+          <option value="75">75% (3.75A)</option>
+          <option value="100" selected>100% (5.00A)</option>
+          <option value="125">125% (6.25A)</option>
+          <option value="150">150% (7.50A)</option>
+        </select>
+      </div>
+
+      <div class="h-4 w-px bg-[#E2E8F0] hidden sm:block"></div>
+
+      <!-- Time Multiplier Setting (TMS: 0.1 - 1.0) -->
+      <div class="flex items-center gap-1.5">
+        <label for="slider-tms" class="text-[11px] font-semibold text-[#334155] whitespace-nowrap">TMS</label>
+        <input id="slider-tms" type="range" min="0.1" max="1.0" step="0.05" value="0.50" oninput="onControlChange()" class="w-16 sm:w-20" />
+        <span id="val-tms" class="font-mono-tech text-[11px] font-semibold text-[#0F766E] w-9 text-right">0.50</span>
+      </div>
+    </div>
+
+    <!-- Studio Inspection & View Controls: Cutaway, Explode, Reset View, Clean, Fullscreen -->
+    <div class="flex items-center gap-1">
+      <button id="btn-cutaway" onclick="toggleCutawayQuick()" title="Toggle Relay Housing Cutaway"
+        class="flex items-center gap-1 px-2 py-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F1F5F9] text-[11px] font-semibold text-[#334155] transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+        </svg>
+        <span>Cutaway</span>
+      </button>
+
+      <button id="btn-explode" onclick="toggleExplodeView()" title="Toggle Exploded Assembly View"
+        class="flex items-center gap-1 px-2 py-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F1F5F9] text-[11px] font-semibold text-[#334155] transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+        </svg>
+        <span>Explode</span>
+      </button>
+
+      <button onclick="resetCameraView()" title="Reset 3D Camera View"
+        class="p-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F1F5F9] text-[#334155] transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+        </svg>
+      </button>
+
+      <button id="btn-clean-view" onclick="toggleCleanView()" title="Toggle Clean View (keeps top controls visible)"
+        class="p-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F1F5F9] text-[#334155] transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>
+        </svg>
+      </button>
+
+      <button id="btn-fullscreen" onclick="toggleFullscreen3D()" title="Fullscreen Studio (keeps top controls visible)"
+        class="p-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F1F5F9] text-[#334155] transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- MAIN WORKSPACE: LEFT ICON RAIL + SLIDE-OUT DRAWERS + 3D WEBGL BENCH       -->
+  <!-- ========================================================================= -->
+  <div class="relative flex flex-1 min-h-0 overflow-hidden">
+
+    <!-- LEFT VERTICAL ICON RAIL (5 Drawers) -->
+    <aside id="left-icon-rail" class="w-12 shrink-0 bg-white border-r border-[#E5E7EB] flex flex-col items-center py-2.5 gap-2 z-40">
+      <!-- 1. Apparatus, Curve Preset & Procedure -->
+      <button id="rail-btn-apparatus" onclick="toggleDrawer('apparatus')" class="rail-btn relative w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#EFF6FF] hover:text-[#2563EB] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/>
+        </svg>
+        <span class="rail-tooltip absolute left-12 bg-[#0F172A] text-white text-[11px] font-medium px-2 py-1 rounded-md whitespace-nowrap shadow-lg z-50">
+          1. Apparatus &amp; IEC Curve
+        </span>
+      </button>
+
+      <!-- 2. Interactive Terminal Wiring -->
+      <button id="rail-btn-wiring" onclick="toggleDrawer('wiring')" class="rail-btn relative w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#EFF6FF] hover:text-[#2563EB] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <circle cx="5" cy="7" r="2.5"/><circle cx="19" cy="17" r="2.5"/><path d="M7.5 7H12c2 0 2 10 4 10h.5"/><circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="7" r="2.5"/>
+        </svg>
+        <span id="wiring-badge-dot" class="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#16A34A]"></span>
+        <span class="rail-tooltip absolute left-12 bg-[#0F172A] text-white text-[11px] font-medium px-2 py-1 rounded-md whitespace-nowrap shadow-lg z-50">
+          2. Circuit Wiring
+        </span>
+      </button>
+
+      <!-- 3. Live Current Waveform & Disc Kinematics -->
+      <button id="rail-btn-dso" onclick="toggleDrawer('dso')" class="rail-btn relative w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#EFF6FF] hover:text-[#2563EB] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="14" rx="2"/><path d="M5 12c2-6 4 6 6 0s4-6 6 0 2 2 2 0"/><path d="M8 21h8"/>
+        </svg>
+        <span class="rail-tooltip absolute left-12 bg-[#0F172A] text-white text-[11px] font-medium px-2 py-1 rounded-md whitespace-nowrap shadow-lg z-50">
+          3. Live DSO &amp; Disc Motion
+        </span>
+      </button>
+
+      <!-- 4. Log-Log Time vs. PSM Curve -->
+      <button id="rail-btn-curve" onclick="toggleDrawer('curve')" class="rail-btn relative w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#EFF6FF] hover:text-[#2563EB] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path d="M3 3v18h18"/><path d="M6 6c1.5 7 5 11 14 12"/><path d="M6 10c2 5 6 8 14 9" stroke-dasharray="3 2"/>
+        </svg>
+        <span class="rail-tooltip absolute left-12 bg-[#0F172A] text-white text-[11px] font-medium px-2 py-1 rounded-md whitespace-nowrap shadow-lg z-50">
+          4. Log-Log Time–PSM Curve
+        </span>
+      </button>
+
+      <!-- 5. Observation Table & CSV Export -->
+      <button id="rail-btn-table" onclick="toggleDrawer('table')" class="rail-btn relative w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#EFF6FF] hover:text-[#2563EB] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16M15 4v16"/>
+        </svg>
+        <span id="table-count-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#2563EB] text-white text-[9px] font-bold flex items-center justify-center">0</span>
+        <span class="rail-tooltip absolute left-12 bg-[#0F172A] text-white text-[11px] font-medium px-2 py-1 rounded-md whitespace-nowrap shadow-lg z-50">
+          5. Observation Table
+        </span>
+      </button>
+    </aside>
+
+    <!-- ======================================================================= -->
+    <!-- SLIDE-OUT FEATURE DRAWERS                                               -->
+    <!-- ======================================================================= -->
+
+    <!-- DRAWER 1: APPARATUS, IEC 60255 CURVE & PROCEDURE -->
+    <section id="drawer-apparatus" class="feature-drawer closed absolute left-12 top-0 bottom-0 w-80 sm:w-96 bg-white/95 backdrop-blur-md border-r border-[#E5E7EB] shadow-xl z-30 flex flex-col">
+      <div class="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[#2563EB]">1. Apparatus &amp; IEC 60255</h2>
+          <p class="text-[11px] text-[#64748B]">BPUT R23 EEPC3204 • Experiment 06</p>
+        </div>
+        <button onclick="closeAllDrawers()" class="p-1 rounded-md hover:bg-[#F1F5F9] text-[#64748B]">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+        <!-- IEC 60255 Curve Preset Selector -->
+        <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3 space-y-2">
+          <div class="font-bold text-[#172033] text-[11px] uppercase tracking-wide">IEC 60255 Characteristic Curve</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button id="curve-btn-SI" onclick="setCurveType('SI')" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition bg-[#2563EB] text-white border-[#2563EB]">
+              Standard Inv.
+            </button>
+            <button id="curve-btn-VI" onclick="setCurveType('VI')" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition bg-white text-[#334155] border-[#CBD5E1] hover:bg-[#F1F5F9]">
+              Very Inv.
+            </button>
+            <button id="curve-btn-EI" onclick="setCurveType('EI')" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition bg-white text-[#334155] border-[#CBD5E1] hover:bg-[#F1F5F9]">
+              Extremely Inv.
+            </button>
+          </div>
+          <div id="curve-formula-box" class="bg-white border border-[#E2E8F0] rounded-lg p-2 font-mono-tech text-[11px] text-[#1E293B]">
+            t = TMS × 0.14 / (PSM<sup>0.02</sup> − 1)
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-[11px] font-medium text-[#475569]">Timer Sim Speed</span>
+            <div class="flex gap-1">
+              <button id="speed-btn-1" onclick="setSimSpeed(1)" class="px-2 py-0.5 rounded text-[10px] font-bold bg-[#2563EB] text-white">1× Real</button>
+              <button id="speed-btn-2" onclick="setSimSpeed(2)" class="px-2 py-0.5 rounded text-[10px] font-bold bg-white border border-[#CBD5E1] text-[#334155]">2×</button>
+              <button id="speed-btn-5" onclick="setSimSpeed(5)" class="px-2 py-0.5 rounded text-[10px] font-bold bg-white border border-[#CBD5E1] text-[#334155]">5×</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Focus Camera on Apparatus -->
+        <div class="space-y-1.5">
+          <div class="font-bold text-[#172033] text-[11px] uppercase tracking-wide">Inspect 3D Bench Apparatus</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="focusEquipment('relay')" class="text-left p-2 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#2563EB] hover:bg-[#EFF6FF] transition">
+              <div class="font-semibold text-[#172033]">IDMT Relay</div>
+              <div class="text-[10px] text-[#64748B]">CDG-11 • 5A • 50Hz</div>
+            </button>
+            <button onclick="focusEquipment('injector')" class="text-left p-2 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#2563EB] hover:bg-[#EFF6FF] transition">
+              <div class="font-semibold text-[#172033]">Injection Set</div>
+              <div class="text-[10px] text-[#64748B]">0–20A Variac Source</div>
+            </button>
+            <button onclick="focusEquipment('console')" class="text-left p-2 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#2563EB] hover:bg-[#EFF6FF] transition">
+              <div class="font-semibold text-[#172033]">Timer &amp; Ammeter</div>
+              <div class="text-[10px] text-[#64748B]">ms Trip Timer + 25A</div>
+            </button>
+            <button onclick="focusEquipment('breaker')" class="text-left p-2 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#2563EB] hover:bg-[#EFF6FF] transition">
+              <div class="font-semibold text-[#172033]">CB Trip Panel</div>
+              <div class="text-[10px] text-[#64748B]">24V DC Trip Coil &amp; Lamps</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Rated Specifications -->
+        <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3 space-y-1.5">
+          <div class="font-bold text-[#172033] text-[11px] uppercase tracking-wide">Relay Specifications</div>
+          <div class="grid grid-cols-2 gap-y-1 text-[11px]">
+            <span class="text-[#64748B]">Rated Current (I<sub>n</sub>):</span><span class="font-mono-tech font-semibold text-right">5.0 A AC, 50 Hz</span>
+            <span class="text-[#64748B]">Plug Settings (PS):</span><span class="font-mono-tech font-semibold text-right">50% – 150%</span>
+            <span class="text-[#64748B]">TMS Range:</span><span class="font-mono-tech font-semibold text-right">0.10 – 1.00</span>
+            <span class="text-[#64748B]">Operating Element:</span><span class="font-mono-tech font-semibold text-right">Shaded-Pole Disc</span>
+            <span class="text-[#64748B]">Pick-up Threshold:</span><span class="font-mono-tech font-semibold text-right">PSM &gt; 1.05</span>
+          </div>
+        </div>
+
+        <!-- Guided Procedure -->
+        <div class="space-y-1.5">
+          <div class="font-bold text-[#172033] text-[11px] uppercase tracking-wide">Laboratory Procedure</div>
+          <ol class="list-decimal list-inside space-y-1.5 text-[11px] text-[#334155] leading-relaxed">
+            <li>Verify all 6 secondary injection &amp; trip-circuit leads in <b>Drawer 2</b> (pre-wired or wire manually).</li>
+            <li>Select Plug Setting <b>PS</b> (e.g., 100% = 5.0 A) and Time Multiplier <b>TMS</b> (e.g., 0.50).</li>
+            <li>Switch <b>POWER ON</b>, adjust Fault Current <b>I<sub>f</sub></b> so PSM &gt; 1.05 (e.g., 10.0 A → PSM = 2.0).</li>
+            <li>Click <b>INJECT FAULT</b> and observe the aluminum disc rotate until contacts close and the trip flag drops.</li>
+            <li>Click <b>+ Record</b> to log the operating time and plot it on the <b>Log-Log Time–PSM Curve</b>.</li>
+            <li>Click <b>RESET RELAY</b>, vary I<sub>f</sub> or TMS, and repeat for 5+ readings to verify IEC 60255 inverse curves.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- DRAWER 2: INTERACTIVE TERMINAL-TO-TERMINAL CIRCUIT WIRING -->
+    <section id="drawer-wiring" class="feature-drawer closed absolute left-12 top-0 bottom-0 w-80 sm:w-96 bg-white/95 backdrop-blur-md border-r border-[#E5E7EB] shadow-xl z-30 flex flex-col">
+      <div class="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[#2563EB]">2. Circuit Wiring Harness</h2>
+          <p class="text-[11px] text-[#64748B]">Secondary Injection &amp; Trip Timing Loop</p>
+        </div>
+        <button onclick="closeAllDrawers()" class="p-1 rounded-md hover:bg-[#F1F5F9] text-[#64748B]">✕</button>
+      </div>
+
+      <div class="p-3 border-b border-[#E5E7EB] bg-[#F8FAFC] flex flex-wrap items-center gap-1.5">
+        <button onclick="autoCompleteWiring()" class="px-2.5 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[11px] font-semibold transition">
+          Auto-Wire All
+        </button>
+        <button onclick="clearAllWires()" class="px-2.5 py-1.5 rounded-lg bg-white border border-[#CBD5E1] hover:bg-[#FEE2E2] hover:text-[#DC2626] text-[#334155] text-[11px] font-semibold transition">
+          Clear Wires
+        </button>
+        <button id="btn-toggle-wires" onclick="toggle3DWiresVisibility()" class="px-2.5 py-1.5 rounded-lg bg-white border border-[#CBD5E1] hover:bg-[#F1F5F9] text-[#334155] text-[11px] font-semibold transition ml-auto">
+          Hide 3D Cables
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+        <div id="wiring-status-box" class="p-2.5 rounded-lg border text-[11px] font-medium bg-[#F0FDF4] border-[#BBF7D0] text-[#15803D]">
+          All 6 test leads verified. Circuit ready for secondary current injection.
+        </div>
+
+        <p class="text-[11px] text-[#64748B]">
+          Click any connection row below to toggle or highlight its 3D cable on the bench, or click brass terminals directly in the 3D scene when manually wiring.
+        </p>
+
+        <div id="wiring-list-container" class="space-y-1.5"></div>
+      </div>
+    </section>
+
+    <!-- DRAWER 3: LIVE DSO CURRENT WAVEFORM & DISC KINEMATICS -->
+    <section id="drawer-dso" class="feature-drawer closed absolute left-12 top-0 bottom-0 w-80 sm:w-[420px] bg-white/95 backdrop-blur-md border-r border-[#E5E7EB] shadow-xl z-30 flex flex-col">
+      <div class="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[#2563EB]">3. Live DSO &amp; Disc Motion</h2>
+          <p class="text-[11px] text-[#64748B]">50 Hz Secondary Fault Current vs. Pick-up Level</p>
+        </div>
+        <button onclick="closeAllDrawers()" class="p-1 rounded-md hover:bg-[#F1F5F9] text-[#64748B]">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+        <div class="bg-[#0B1120] rounded-xl p-2 border border-[#1E293B] shadow-inner">
+          <div class="flex items-center justify-between text-[10px] font-mono-tech text-[#94A3B8] px-1 pb-1">
+            <span>CH1: I<sub>fault</sub>(t) 50Hz</span>
+            <span class="text-[#F59E0B]">REF: ±√2·I<sub>pickup</sub></span>
+            <span class="text-[#22C55E]">CH2: Trip Coil</span>
+          </div>
+          <canvas id="dso-canvas" class="w-full h-48 rounded-lg block"></canvas>
+        </div>
+
+        <!-- Induction Disc Travel Progress -->
+        <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[11px] text-[#172033]">Induction Disc Angular Travel</span>
+            <span id="disc-progress-pct" class="font-mono-tech text-[11px] font-bold text-[#2563EB]">0.0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-[#E2E8F0] rounded-full overflow-hidden">
+            <div id="disc-progress-bar" class="h-full bg-gradient-to-r from-[#2563EB] to-[#DC2626] transition-all duration-75" style="width: 0%"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1 font-mono-tech text-[11px]">
+            <div class="bg-white border border-[#E2E8F0] rounded-lg p-2">
+              <div class="text-[10px] text-[#64748B]">Operating Torque</div>
+              <div id="dso-torque-val" class="font-bold text-[#172033]">0.00 p.u.</div>
+            </div>
+            <div class="bg-white border border-[#E2E8F0] rounded-lg p-2">
+              <div class="text-[10px] text-[#64748B]">Backstop Angle</div>
+              <div id="dso-angle-val" class="font-bold text-[#0F766E]">90.0°</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DRAWER 4: LOG-LOG TIME VS. PSM CHARACTERISTIC CURVE -->
+    <section id="drawer-curve" class="feature-drawer closed absolute left-12 top-0 bottom-0 w-80 sm:w-[460px] bg-white/95 backdrop-blur-md border-r border-[#E5E7EB] shadow-xl z-30 flex flex-col">
+      <div class="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[#2563EB]">4. Time–PSM Log-Log Curve</h2>
+          <p class="text-[11px] text-[#64748B]">IEC 60255 Family of TMS Curves &amp; Recorded Points</p>
+        </div>
+        <button onclick="closeAllDrawers()" class="p-1 rounded-md hover:bg-[#F1F5F9] text-[#64748B]">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+        <div class="bg-[#0B1120] rounded-xl p-2.5 border border-[#1E293B]">
+          <canvas id="curve-canvas" class="w-full h-72 rounded-lg block"></canvas>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 font-mono-tech text-[11px]">
+          <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-2">
+            <div class="text-[10px] text-[#64748B]">Current PSM</div>
+            <div id="curve-psm-val" class="font-bold text-[#2563EB]">2.00</div>
+          </div>
+          <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-2">
+            <div class="text-[10px] text-[#64748B]">Calc. Time t</div>
+            <div id="curve-tcalc-val" class="font-bold text-[#0F766E]">5.015 s</div>
+          </div>
+          <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-2">
+            <div class="text-[10px] text-[#64748B]">Logged Pts</div>
+            <div id="curve-pts-val" class="font-bold text-[#DC2626]">0</div>
+          </div>
+        </div>
+
+        <div class="text-[11px] text-[#475569] leading-relaxed bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-2.5">
+          <b>Observation Insight:</b> Increasing <b>TMS</b> shifts the entire IDMT curve vertically upward proportionally (t ∝ TMS). At high PSM (&gt;10), the slope flattens toward a definite minimum time, protecting feeder lines while preserving downstream selectivity.
+        </div>
+      </div>
+    </section>
+
+    <!-- DRAWER 5: OBSERVATION TABLE & CSV EXPORT -->
+    <section id="drawer-table" class="feature-drawer closed absolute left-12 top-0 bottom-0 w-80 sm:w-[520px] bg-white/95 backdrop-blur-md border-r border-[#E5E7EB] shadow-xl z-30 flex flex-col">
+      <div class="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[#2563EB]">5. Observation Table</h2>
+          <p class="text-[11px] text-[#64748B]">Measured vs. Theoretical IEC 60255 Trip Times</p>
+        </div>
+        <button onclick="closeAllDrawers()" class="p-1 rounded-md hover:bg-[#F1F5F9] text-[#64748B]">✕</button>
+      </div>
+
+      <div class="p-3 border-b border-[#E5E7EB] bg-[#F8FAFC] flex items-center gap-2">
+        <button onclick="recordObservation()" class="px-3 py-1.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-[11px] font-bold transition">
+          + Record Reading
+        </button>
+        <button onclick="exportObservationsCSV()" class="px-2.5 py-1.5 rounded-lg bg-white border border-[#CBD5E1] hover:bg-[#F1F5F9] text-[#334155] text-[11px] font-semibold transition">
+          Export CSV
+        </button>
+        <button onclick="clearObservations()" class="px-2.5 py-1.5 rounded-lg bg-white border border-[#CBD5E1] hover:bg-[#FEE2E2] hover:text-[#DC2626] text-[#334155] text-[11px] font-semibold transition ml-auto">
+          Clear
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-auto p-3">
+        <table class="w-full text-left border-collapse font-mono-tech text-[10.5px]">
+          <thead>
+            <tr class="border-b border-[#CBD5E1] text-[#475569] bg-[#F8FAFC]">
+              <th class="py-1.5 px-1.5">#</th>
+              <th class="py-1.5 px-1.5">Curve</th>
+              <th class="py-1.5 px-1.5">PS</th>
+              <th class="py-1.5 px-1.5">I<sub>f</sub>(A)</th>
+              <th class="py-1.5 px-1.5">PSM</th>
+              <th class="py-1.5 px-1.5">TMS</th>
+              <th class="py-1.5 px-1.5">t<sub>calc</sub>(s)</th>
+              <th class="py-1.5 px-1.5">t<sub>meas</sub>(s)</th>
+            </tr>
+          </thead>
+          <tbody id="obs-table-body" class="divide-y divide-[#E2E8F0]">
+            <tr>
+              <td colspan="8" class="py-8 text-center text-[#94A3B8] font-sans text-xs">
+                No readings recorded yet. Inject a fault, wait for relay trip, and click <b>+ Record</b>.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- 3D WEBGL VIEWPORT                                                       -->
+    <!-- ======================================================================= -->
+    <main id="viewport-container" class="relative flex-1 min-w-0 h-full bg-[#0F172A] overflow-hidden select-none">
+      <canvas id="webgl-canvas" class="w-full h-full block outline-none"></canvas>
+
+      <!-- Floating Guided Step Banner -->
+      <div id="guided-step-banner" class="absolute top-3 left-1/2 -translate-x-1/2 bg-[#0F172A]/85 backdrop-blur-md border border-slate-700/80 text-slate-100 px-3.5 py-1.5 rounded-full text-[11px] font-medium flex items-center gap-2 shadow-lg max-w-[92%] truncate pointer-events-none z-20">
+        <span id="step-dot" class="w-2 h-2 rounded-full bg-[#F59E0B] shrink-0"></span>
+        <span id="step-text" class="truncate">Step 1: Switch POWER ON, set I_f, PS &amp; TMS, then click INJECT FAULT to time the IDMT relay.</span>
+      </div>
+
+      <!-- Raycaster 3D Hover Tooltip -->
+      <div id="hover-tooltip" class="hidden fixed bg-[#0F172A]/92 text-white text-[11px] font-medium px-2.5 py-1.5 rounded-lg border border-slate-600/80 shadow-xl z-50"></div>
+
+      <!-- Bottom-Left Live Telemetry Strip -->
+      <div id="bottom-telemetry-bar" class="absolute bottom-3 left-3 bg-[#0F172A]/88 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 py-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-tech text-[11px] text-slate-200 shadow-lg z-20">
+        <span>I<sub>pick</sub>: <b id="tel-ipick" class="text-[#38BDF8]">5.00A</b></span>
+        <span>I<sub>f</sub>: <b id="tel-if" class="text-[#F87171]">10.0A</b></span>
+        <span>PSM: <b id="tel-psm" class="text-[#A78BFA]">2.00</b></span>
+        <span>TMS: <b id="tel-tms" class="text-[#2DD4BF]">0.50</b></span>
+        <span>t<sub>calc</sub>: <b id="tel-tcalc" class="text-[#FBBF24]">5.015s</b></span>
+        <span>Timer: <b id="tel-timer" class="text-[#4ADE80]">0.000s</b></span>
+        <span id="tel-status-badge" class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-200 text-[10px] font-bold">STANDBY</span>
+      </div>
+
+      <!-- Bottom-Right Quick Actions (+ Record & Zoom) -->
+      <div class="absolute bottom-3 right-3 flex items-center gap-1.5 z-20">
+        <button id="btn-quick-record" onclick="recordObservation()"
+          class="px-3 py-1.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold shadow-lg transition flex items-center gap-1">
+          <span>+ Record</span>
+        </button>
+        <div class="flex items-center bg-[#0F172A]/88 backdrop-blur-md border border-slate-700/80 rounded-lg overflow-hidden shadow-lg">
+          <button onclick="nudgeZoom(0.84)" title="Zoom In" class="w-8 h-8 text-slate-200 hover:bg-slate-700/70 font-bold text-sm transition">+</button>
+          <div class="w-px h-4 bg-slate-700"></div>
+          <button onclick="nudgeZoom(1.18)" title="Zoom Out" class="w-8 h-8 text-slate-200 hover:bg-slate-700/70 font-bold text-sm transition">−</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. GLOBAL SIMULATION STATE & IEC 60255 PHYSICS ENGINE
+    // =========================================================================
+    const I_RATED = 5.0; // Standard 5A CT secondary rated relay current
+
+    const CURVE_SPECS = {
+      SI: { name: 'Standard Inverse', short: 'SI', k: 0.14, alpha: 0.02, formula: 't = TMS × 0.14 / (PSM<sup>0.02</sup> − 1)' },
+      VI: { name: 'Very Inverse',     short: 'VI', k: 13.5, alpha: 1.0,  formula: 't = TMS × 13.5 / (PSM − 1)' },
+      EI: { name: 'Extremely Inverse',short: 'EI', k: 80.0, alpha: 2.0,  formula: 't = TMS × 80.0 / (PSM<sup>2</sup> − 1)' }
+    };
+
+    const state = {
+      powerOn: false,
+      faultInjected: false,
+      tripped: false,
+      faultCurrent: 10.0,     // 1.0 to 20.0 A
+      plugSettingPct: 100,    // 50, 75, 100, 125, 150
+      tms: 0.50,              // 0.10 to 1.00
+      curveType: 'SI',        // SI | VI | EI
+      simSpeed: 1,            // 1, 2, 5
+      elapsedSec: 0.0,
+      measuredTripSec: null,
+      discProgress: 0.0,      // 0.0 (backstop) -> 1.0 (contact closed)
+      discSpinAngle: 0.0,
+      flagDropProgress: 0.0,  // 0.0 (reset) -> 1.0 (dropped)
+      cutaway: false,
+      exploded: false,
+      explodeProgress: 0.0,
+      cleanView: false,
+      show3DWires: true,
+      activeDrawer: null,
+      selectedTerminalId: null,
+      observations: [],
+      wireConnections: [
+        { id: 'w1', from: 'INJ_P', to: 'AMM_P', label: 'Injector I_OUT+ → Ammeter (+)', color: 0xdc2626, connected: true },
+        { id: 'w2', from: 'AMM_N', to: 'REL_1', label: 'Ammeter (−) → Relay Coil T1',   color: 0xea580c, connected: true },
+        { id: 'w3', from: 'REL_2', to: 'INJ_N', label: 'Relay Coil T2 → Injector I_OUT−', color: 0x1e293b, connected: true },
+        { id: 'w4', from: 'REL_C1', to: 'TMR_STOP', label: 'Relay NO Contact 1 → Timer STOP / CB Trip', color: 0x2563eb, connected: true },
+        { id: 'w5', from: 'REL_C2', to: 'CB_DC', label: 'Relay NO Contact 2 → 24V DC Trip Bus', color: 0xeab308, connected: true },
+        { id: 'w6', from: 'INJ_TRIG', to: 'TMR_START', label: 'Injector Fault Sync → Timer START', color: 0x16a34a, connected: true }
+      ]
+    };
+
+    function getPickupCurrent() {
+      return I_RATED * (state.plugSettingPct / 100);
+    }
+
+    function getPSM() {
+      return state.faultCurrent / getPickupCurrent();
+    }
+
+    function calcOperatingTime(psm, tms, curveKey) {
+      const spec = CURVE_SPECS[curveKey || state.curveType];
+      if (psm <= 1.05) return Infinity;
+      const denom = Math.pow(psm, spec.alpha) - 1.0;
+      if (denom <= 1e-6) return Infinity;
+      return tms * (spec.k / denom);
+    }
+
+    function isWiringComplete() {
+      return state.wireConnections.every(w => w.connected);
+    }
+
+    // =========================================================================
+    // 2. THREE.JS SCENE, CAMERA, LIGHTING & STUDIO WORKBENCH
+    // =========================================================================
+    const viewportEl = document.getElementById('viewport-container');
+    const webglCanvas = document.getElementById('webgl-canvas');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f1a34);
+    scene.fog = new THREE.Fog(0x0f1a34, 14, 34);
+
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+    const DEFAULT_CAM_POS = new THREE.Vector3(0.1, 3.65, 6.95);
+    const DEFAULT_CAM_TARGET = new THREE.Vector3(0.0, 0.75, 0.0);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ canvas: webglCanvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.target.copy(DEFAULT_CAM_TARGET);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 2.0;
+    controls.maxDistance = 13.5;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.update();
+
+    // Lighting Setup
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.85);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+    keyLight.position.set(4.5, 8.5, 5.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 22;
+    keyLight.shadow.camera.left = -6.5;
+    keyLight.shadow.camera.right = 6.5;
+    keyLight.shadow.camera.top = 5.5;
+    keyLight.shadow.camera.bottom = -5.5;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.48);
+    rimLight.position.set(-5.5, 5.0, -4.5);
+    scene.add(rimLight);
+
+    // Subtle Studio Floor Grid
+    const floorGrid = new THREE.GridHelper(32, 32, 0x263c68, 0x18284a);
+    floorGrid.position.y = -1.12;
+    scene.add(floorGrid);
+
+    const floorPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(40, 40),
+      new THREE.MeshStandardMaterial({ color: 0x0d172e, roughness: 0.92, metalness: 0.05 })
+    );
+    floorPlane.rotation.x = -Math.PI / 2;
+    floorPlane.position.y = -1.13;
+    floorPlane.receiveShadow = true;
+    scene.add(floorPlane);
+
+    // =========================================================================
+    // 3. PROCEDURAL CANVAS TEXTURES (NAMEPLATES, DIALS, LIVE METERS)
+    // =========================================================================
+    function createNameplateTexture(title, subtitle, accentColor) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 160;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(0, 0, 512, 160);
+      ctx.strokeStyle = accentColor || '#38BDF8';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(8, 8, 496, 144);
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = 'bold 34px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, 256, 68);
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '600 22px JetBrains Mono, monospace';
+      ctx.fillText(subtitle, 256, 118);
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createVariacDialTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1E293B';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.beginPath();
+      ctx.arc(256, 256, 232, 0, Math.PI * 2);
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fill();
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = '#334155';
+      ctx.stroke();
+
+      // Scale ticks 0 to 20 A
+      for (let i = 0; i <= 20; i++) {
+        const ang = (Math.PI * 0.75) + (i / 20) * (Math.PI * 1.5);
+        const rIn = (i % 5 === 0) ? 168 : 185;
+        const rOut = 212;
+        ctx.beginPath();
+        ctx.moveTo(256 + Math.cos(ang) * rIn, 256 + Math.sin(ang) * rIn);
+        ctx.lineTo(256 + Math.cos(ang) * rOut, 256 + Math.sin(ang) * rOut);
+        ctx.strokeStyle = i >= 15 ? '#DC2626' : '#0F172A';
+        ctx.lineWidth = (i % 5 === 0) ? 6 : 3;
+        ctx.stroke();
+
+        if (i % 5 === 0) {
+          ctx.fillStyle = i >= 15 ? '#DC2626' : '#0F172A';
+          ctx.font = 'bold 28px JetBrains Mono, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(i), 256 + Math.cos(ang) * 136, 256 + Math.sin(ang) * 136);
+        }
+      }
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 24px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('SECONDARY AMPS', 256, 395);
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createTMSDialTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 192;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#F1F5F9';
+      ctx.fillRect(0, 0, 512, 192);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(4, 4, 504, 184);
+
+      ctx.fillStyle = '#0F172A';
+      ctx.font = 'bold 24px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('TIME MULTIPLIER SETTING (TMS)', 256, 36);
+
+      for (let i = 1; i <= 10; i++) {
+        const x = 44 + ((i - 1) / 9) * 424;
+        ctx.beginPath();
+        ctx.moveTo(x, 76);
+        ctx.lineTo(x, i % 2 === 0 ? 124 : 112);
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = i % 2 === 0 ? 5 : 3;
+        ctx.stroke();
+        ctx.fillStyle = '#0F172A';
+        ctx.font = 'bold 22px JetBrains Mono, monospace';
+        ctx.fillText((i / 10).toFixed(1), x, 158);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createDiscSurfaceTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createRadialGradient(256, 256, 30, 256, 256, 250);
+      grad.addColorStop(0, '#E2E8F0');
+      grad.addColorStop(0.55, '#CBD5E1');
+      grad.addColorStop(0.85, '#94A3B8');
+      grad.addColorStop(1, '#CBD5E1');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Brushed concentric rings + radial stroboscopic marks so rotation is unmistakably clear
+      ctx.strokeStyle = 'rgba(15,23,42,0.22)';
+      for (let r = 65; r <= 235; r += 26) {
+        ctx.beginPath();
+        ctx.arc(256, 256, r, 0, Math.PI * 2);
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(256 + Math.cos(a) * 145, 256 + Math.sin(a) * 145);
+        ctx.lineTo(256 + Math.cos(a) * 238, 256 + Math.sin(a) * 238);
+        ctx.strokeStyle = i === 0 ? '#DC2626' : '#334155';
+        ctx.lineWidth = i === 0 ? 12 : 5;
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    // Live Analog AC Ammeter Canvas
+    const ammeterCanvas = document.createElement('canvas');
+    ammeterCanvas.width = 384; ammeterCanvas.height = 280;
+    const ammeterCtx = ammeterCanvas.getContext('2d');
+    const ammeterTex = new THREE.CanvasTexture(ammeterCanvas);
+    ammeterTex.anisotropy = 4;
+
+    function updateAmmeterCanvas(amps) {
+      const ctx = ammeterCtx;
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillRect(0, 0, 384, 280);
+      ctx.strokeStyle = '#1E293B';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(6, 6, 372, 268);
+
+      ctx.fillStyle = '#0F172A';
+      ctx.font = 'bold 20px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('AC AMMETER (0–25 A)', 192, 38);
+
+      const cx = 192, cy = 225, rad = 148;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      for (let i = 0; i <= 25; i++) {
+        const ang = Math.PI * 1.15 + (i / 25) * (Math.PI * 0.70);
+        const isMajor = i % 5 === 0;
+        const r1 = isMajor ? rad - 22 : rad - 12;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+        ctx.lineTo(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad);
+        ctx.strokeStyle = i >= 15 ? '#DC2626' : '#0F172A';
+        ctx.lineWidth = isMajor ? 4 : 2;
+        ctx.stroke();
+        if (isMajor) {
+          ctx.fillStyle = i >= 15 ? '#DC2626' : '#0F172A';
+          ctx.font = 'bold 18px JetBrains Mono, monospace';
+          ctx.fillText(String(i), cx + Math.cos(ang) * (rad - 38), cy + Math.sin(ang) * (rad - 38) + 6);
+        }
+      }
+
+      // Needle
+      const clamped = Math.max(0, Math.min(25, amps));
+      const needleAng = Math.PI * 1.15 + (clamped / 25) * (Math.PI * 0.70);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(needleAng) * (rad - 10), cy + Math.sin(needleAng) * (rad - 10));
+      ctx.strokeStyle = '#DC2626';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+      ctx.fillStyle = '#0F172A';
+      ctx.fill();
+
+      ctx.fillStyle = '#2563EB';
+      ctx.font = 'bold 22px JetBrains Mono, monospace';
+      ctx.fillText(clamped.toFixed(1) + ' A', 192, 260);
+      ammeterTex.needsUpdate = true;
+    }
+
+    // Live Digital Millisecond Trip Timer Canvas
+    const timerCanvas = document.createElement('canvas');
+    timerCanvas.width = 384; timerCanvas.height = 280;
+    const timerCtx = timerCanvas.getContext('2d');
+    const timerTex = new THREE.CanvasTexture(timerCanvas);
+    timerTex.anisotropy = 4;
+
+    function updateTimerCanvas(sec, statusLabel, tripped) {
+      const ctx = timerCtx;
+      ctx.fillStyle = '#090D16';
+      ctx.fillRect(0, 0, 384, 280);
+      ctx.strokeStyle = tripped ? '#EF4444' : '#334155';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(6, 6, 372, 268);
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = 'bold 18px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('DIGITAL MILLISECOND TRIP TIMER', 192, 42);
+
+      // LED Box
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(28, 66, 328, 108);
+      ctx.strokeStyle = '#1E293B';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(28, 66, 328, 108);
+
+      ctx.fillStyle = tripped ? '#F87171' : (state.faultInjected ? '#4ADE80' : '#38BDF8');
+      ctx.font = 'bold 54px JetBrains Mono, monospace';
+      ctx.fillText(sec.toFixed(3) + ' s', 192, 138);
+
+      const msVal = Math.round(sec * 1000);
+      ctx.fillStyle = '#CBD5E1';
+      ctx.font = 'bold 22px JetBrains Mono, monospace';
+      ctx.fillText(msVal + ' ms', 192, 212);
+
+      ctx.fillStyle = tripped ? '#EF4444' : (state.faultInjected ? '#22C55E' : '#64748B');
+      ctx.font = 'bold 18px Inter, sans-serif';
+      ctx.fillText(statusLabel, 192, 250);
+      timerTex.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // 4. BUILD 3D LABORATORY WORKBENCH & APPARATUS
+    // =========================================================================
+    const interactiveObjects = []; // { mesh, title, desc, focusKey }
+    const explodeParts = [];       // { obj, basePos: Vector3, offset: Vector3 }
+    const terminalRegistry = {};   // id -> { mesh, worldPos }
+
+    function registerHover(mesh, title, desc, focusKey) {
+      mesh.userData.hoverInfo = { title, desc, focusKey };
+      interactiveObjects.push(mesh);
+    }
+
+    function registerExplode(obj, dx, dy, dz) {
+      explodeParts.push({ obj, basePos: obj.position.clone(), offset: new THREE.Vector3(dx, dy, dz) });
+    }
+
+    function createTerminalPost(id, parent, x, y, z, colorHex, label) {
+      const grp = new THREE.Group();
+      grp.position.set(x, y, z);
+      const collar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.055, 0.062, 0.05, 16),
+        new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.4, metalness: 0.2 })
+      );
+      collar.rotation.x = Math.PI / 2;
+      grp.add(collar);
+      const brass = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.032, 0.032, 0.09, 16),
+        new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.25, metalness: 0.85 })
+      );
+      brass.rotation.x = Math.PI / 2;
+      brass.position.z = 0.035;
+      grp.add(brass);
+      parent.add(grp);
+      brass.userData.terminalId = id;
+      registerHover(brass, label, 'Click terminal to connect/disconnect test lead', null);
+      terminalRegistry[id] = { group: grp, mesh: brass, label };
+      return grp;
+    }
+
+    // --- 4.1 LAB WORKBENCH ---
+    const benchGroup = new THREE.Group();
+    scene.add(benchGroup);
+
+    const benchTop = new THREE.Mesh(
+      new THREE.BoxGeometry(8.8, 0.16, 3.8),
+      new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.55, metalness: 0.15 })
+    );
+    benchTop.position.set(0, -0.08, 0);
+    benchTop.receiveShadow = true;
+    benchTop.castShadow = true;
+    benchGroup.add(benchTop);
+
+    const esdMat = new THREE.Mesh(
+      new THREE.BoxGeometry(8.3, 0.02, 3.35),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.82, metalness: 0.05 })
+    );
+    esdMat.position.set(0, 0.01, 0);
+    esdMat.receiveShadow = true;
+    benchGroup.add(esdMat);
+
+    const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.55 });
+    [[-4.0, -1.6], [4.0, -1.6], [-4.0, 1.6], [4.0, 1.6]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.0, 0.16), legMat);
+      leg.position.set(lx, -0.62, lz);
+      leg.castShadow = true;
+      benchGroup.add(leg);
+    });
+
+    // --- 4.2 SECONDARY CURRENT INJECTION TEST SET (LEFT) ---
+    const injectorGroup = new THREE.Group();
+    injectorGroup.position.set(-2.55, 0.02, 0.15);
+    scene.add(injectorGroup);
+
+    const injChassis = new THREE.Mesh(
+      new THREE.BoxGeometry(1.95, 1.38, 1.35),
+      new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.42, metalness: 0.45 })
+    );
+    injChassis.position.y = 0.69;
+    injChassis.castShadow = true;
+    injChassis.receiveShadow = true;
+    injectorGroup.add(injChassis);
+    registerHover(injChassis, 'Secondary Current Injection Test Set', 'Variable 0–20 A AC 50 Hz source with Variac & fault trigger', 'injector');
+
+    const injFaceplate = new THREE.Mesh(
+      new THREE.BoxGeometry(1.82, 1.24, 0.04),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.35 })
+    );
+    injFaceplate.position.set(0, 0.69, 0.68);
+    injectorGroup.add(injFaceplate);
+
+    const injNameplate = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.62, 0.28),
+      new THREE.MeshBasicMaterial({ map: createNameplateTexture('CURRENT INJECTION SET', '0–20A AC • 50Hz • VARIAC', '#38BDF8') })
+    );
+    injNameplate.position.set(0, 1.13, 0.705);
+    injectorGroup.add(injNameplate);
+
+    // Variac Dial & Rotating Knob
+    const variacDial = new THREE.Mesh(
+      new THREE.CircleGeometry(0.35, 32),
+      new THREE.MeshBasicMaterial({ map: createVariacDialTexture() })
+    );
+    variacDial.position.set(-0.36, 0.58, 0.706);
+    injectorGroup.add(variacDial);
+
+    const variacKnobGroup = new THREE.Group();
+    variacKnobGroup.position.set(-0.36, 0.58, 0.75);
+    const variacKnobBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.21, 0.14, 24),
+      new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.35, metalness: 0.5 })
+    );
+    variacKnobBody.rotation.x = Math.PI / 2;
+    variacKnobGroup.add(variacKnobBody);
+    const variacPointer = new THREE.Mesh(
+      new THREE.BoxGeometry(0.03, 0.18, 0.04),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3, emissive: 0x7f1d1d, emissiveIntensity: 0.4 })
+    );
+    variacPointer.position.set(0, 0.09, 0.065);
+    variacKnobGroup.add(variacPointer);
+    injectorGroup.add(variacKnobGroup);
+    registerHover(variacKnobBody, 'Variac Current Control Knob', 'Adjusts injected secondary fault current I_f (1.0–20.0 A)', 'injector');
+
+    // Injector Power & Fault LEDs
+    const injPowerLedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d, emissiveIntensity: 0.3 });
+    const injPowerLed = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 16), injPowerLedMat);
+    injPowerLed.position.set(0.35, 0.78, 0.71);
+    injectorGroup.add(injPowerLed);
+
+    const injFaultLedMat = new THREE.MeshStandardMaterial({ color: 0x475569, emissive: 0x000000, emissiveIntensity: 0.0 });
+    const injFaultLed = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 16), injFaultLedMat);
+    injFaultLed.position.set(0.62, 0.78, 0.71);
+    injectorGroup.add(injFaultLed);
+
+    // Injector Output Terminals
+    createTerminalPost('INJ_P', injectorGroup, 0.25, 0.30, 0.70, 0xdc2626, 'Injector I_OUT (+)');
+    createTerminalPost('INJ_N', injectorGroup, 0.52, 0.30, 0.70, 0x1e293b, 'Injector I_OUT (−)');
+    createTerminalPost('INJ_TRIG', injectorGroup, 0.76, 0.30, 0.70, 0x16a34a, 'Injector Timer Trigger');
+
+    // --- 4.3 ELECTROMECHANICAL INDUCTION-DISC IDMT RELAY (CENTERPIECE) ---
+    const relayGroup = new THREE.Group();
+    relayGroup.position.set(0.05, 0.02, 0.20);
+    scene.add(relayGroup);
+
+    // Pedestal base
+    const relayBase = new THREE.Mesh(
+      new THREE.BoxGeometry(1.65, 0.14, 1.38),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.6 })
+    );
+    relayBase.position.y = 0.07;
+    relayBase.castShadow = true;
+    relayGroup.add(relayBase);
+
+    // Drawout Metal Housing (Back, Left, Right, Top, Bottom walls)
+    const housingMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.38, metalness: 0.65 });
+    const housingGroup = new THREE.Group();
+    relayGroup.add(housingGroup);
+
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(1.48, 1.78, 0.08), housingMat);
+    backWall.position.set(0, 1.03, -0.56);
+    backWall.castShadow = true;
+    housingGroup.add(backWall);
+
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.78, 1.18), housingMat);
+    leftWall.position.set(-0.70, 1.03, 0);
+    leftWall.castShadow = true;
+    housingGroup.add(leftWall);
+    registerExplode(leftWall, -0.55, 0, 0);
+
+    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.78, 1.18), housingMat);
+    rightWall.position.set(0.70, 1.03, 0);
+    rightWall.castShadow = true;
+    housingGroup.add(rightWall);
+    registerExplode(rightWall, 0.55, 0, 0);
+
+    const topWall = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.08, 1.18), housingMat);
+    topWall.position.set(0, 1.88, 0);
+    topWall.castShadow = true;
+    housingGroup.add(topWall);
+    registerExplode(topWall, 0, 0.45, 0);
+
+    // Transparent Front Glass Cover + Bezel Frame
+    const frontCoverGroup = new THREE.Group();
+    frontCoverGroup.position.set(0, 1.03, 0.60);
+    relayGroup.add(frontCoverGroup);
+    registerExplode(frontCoverGroup, 0, 0, 0.95);
+
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xdbeafe,
+      transparent: true,
+      opacity: 0.22,
+      roughness: 0.08,
+      metalness: 0.05,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
+      depthWrite: false
+    });
+    const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(1.36, 1.66, 0.03), glassMat);
+    frontCoverGroup.add(frontGlass);
+    registerHover(frontGlass, 'IDMT Overcurrent Relay (CDG-11)', 'Electromechanical induction-disc relay with transparent inspection window', 'relay');
+
+    // Front metallic frame strips
+    const bezelMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.32, metalness: 0.78 });
+    const bezelTop = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.08, 0.07), bezelMat); bezelTop.position.y = 0.85; frontCoverGroup.add(bezelTop);
+    const bezelBot = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.08, 0.07), bezelMat); bezelBot.position.y = -0.85; frontCoverGroup.add(bezelBot);
+    const bezelL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.78, 0.07), bezelMat); bezelL.position.x = -0.70; frontCoverGroup.add(bezelL);
+    const bezelR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.78, 0.07), bezelMat); bezelR.position.x = 0.70; frontCoverGroup.add(bezelR);
+
+    // Relay Nameplate at top inside bezel
+    const relayNameplate = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.26, 0.22),
+      new THREE.MeshBasicMaterial({ map: createNameplateTexture('CDG-11 IDMT RELAY', '5A • 50Hz • IEC 60255', '#F59E0B') })
+    );
+    relayNameplate.position.set(0, 1.72, 0.56);
+    relayGroup.add(relayNameplate);
+
+    // --- PLUG-SETTING BRIDGE (PS TAP BLOCK: 50%, 75%, 100%, 125%, 150%) ---
+    const psBridgeGroup = new THREE.Group();
+    psBridgeGroup.position.set(0, 1.44, 0.32);
+    relayGroup.add(psBridgeGroup);
+    registerExplode(psBridgeGroup, 0, 0.30, 0.25);
+
+    const psBar = new THREE.Mesh(
+      new THREE.BoxGeometry(1.12, 0.18, 0.16),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.2 })
+    );
+    psBridgeGroup.add(psBar);
+    registerHover(psBar, 'Plug-Setting Bridge (PS Tap Block)', 'Selects current coil tap: 50%, 75%, 100%, 125%, or 150% of 5 A', 'relay');
+
+    const psTaps = [50, 75, 100, 125, 150];
+    const psTapX = {};
+    psTaps.forEach((pct, idx) => {
+      const tx = -0.40 + idx * 0.20;
+      psTapX[pct] = tx;
+      const socket = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.036, 0.036, 0.05, 16),
+        new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.3, metalness: 0.85 })
+      );
+      socket.rotation.x = Math.PI / 2;
+      socket.position.set(tx, 0, 0.08);
+      psBridgeGroup.add(socket);
+    });
+
+    // Movable Brass Plug Pin
+    const psPlugPin = new THREE.Group();
+    const pinHandle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.048, 0.042, 0.16, 16),
+      new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3, metalness: 0.2 })
+    );
+    pinHandle.rotation.x = Math.PI / 2;
+    pinHandle.position.z = 0.16;
+    psPlugPin.add(pinHandle);
+    const pinTip = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.025, 0.025, 0.09, 12),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.2, metalness: 0.9 })
+    );
+    pinTip.rotation.x = Math.PI / 2;
+    pinTip.position.z = 0.09;
+    psPlugPin.add(pinTip);
+    psPlugPin.position.set(psTapX[100], 0, 0);
+    psBridgeGroup.add(psPlugPin);
+
+    // --- SHADED-POLE ELECTROMAGNET & COPPER WINDINGS ---
+    const magnetGroup = new THREE.Group();
+    magnetGroup.position.set(0, 1.05, -0.14);
+    relayGroup.add(magnetGroup);
+    registerExplode(magnetGroup, 0, 0.16, -0.35);
+
+    const coreMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.45, metalness: 0.78 });
+    const copperMat = new THREE.MeshStandardMaterial({ color: 0xc26a2d, roughness: 0.3, metalness: 0.82, emissive: 0x000000, emissiveIntensity: 0 });
+
+    // Upper E-core
+    const upperCore = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.34, 0.38), coreMat);
+    upperCore.position.set(0, 0.16, 0);
+    magnetGroup.add(upperCore);
+    registerHover(upperCore, 'Shaded-Pole Electromagnet', 'Laminated silicon-steel core carrying tapped primary current coil', 'relay');
+
+    // Copper coil around center limb
+    const primaryCoil = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.28, 24), copperMat);
+    primaryCoil.position.set(0, 0.15, 0.02);
+    magnetGroup.add(primaryCoil);
+
+    // Copper shading ring on pole tip
+    const shadingRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.11, 0.022, 12, 24),
+      new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.25, metalness: 0.9 })
+    );
+    shadingRing.rotation.x = Math.PI / 2;
+    shadingRing.position.set(0.18, -0.02, 0.08);
+    magnetGroup.add(shadingRing);
+
+    // Lower U-core under disc
+    const lowerCore = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.24, 0.34), coreMat);
+    lowerCore.position.set(0, -0.34, 0);
+    magnetGroup.add(lowerCore);
+
+    // --- ROTATING ALUMINUM INDUCTION DISC & SPINDLE ASSEMBLY ---
+    const discAssembly = new THREE.Group();
+    discAssembly.position.set(0, 0.89, 0.04);
+    relayGroup.add(discAssembly);
+    registerExplode(discAssembly, 0, 0, 0.38);
+
+    const spindle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.026, 0.026, 0.72, 16),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.2, metalness: 0.92 })
+    );
+    discAssembly.add(spindle);
+
+    const aluminumDisc = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.46, 0.46, 0.024, 48),
+      new THREE.MeshStandardMaterial({ map: createDiscSurfaceTexture(), roughness: 0.28, metalness: 0.82 })
+    );
+    aluminumDisc.castShadow = true;
+    discAssembly.add(aluminumDisc);
+    registerHover(aluminumDisc, 'Rotating Aluminum Induction Disc', 'Rotates under eddy-current torque when PSM > 1.05', 'relay');
+
+    // Moving Contact Arm mounted on spindle above disc
+    const movingContactGroup = new THREE.Group();
+    movingContactGroup.position.set(0, 0.18, 0);
+    discAssembly.add(movingContactGroup);
+
+    const contactArm = new THREE.Mesh(
+      new THREE.BoxGeometry(0.045, 0.035, 0.42),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.88 })
+    );
+    contactArm.position.set(0, 0, 0.20);
+    movingContactGroup.add(contactArm);
+
+    const movingTipMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.18, metalness: 0.95, emissive: 0x000000 });
+    const movingTip = new THREE.Mesh(new THREE.SphereGeometry(0.036, 16, 16), movingTipMat);
+    movingTip.position.set(0, 0, 0.41);
+    movingContactGroup.add(movingTip);
+
+    // Fixed Stationary Trip Contact (at angle 0, front-right)
+    const fixedContactMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25, metalness: 0.88, emissive: 0x000000 });
+    const fixedContact = new THREE.Mesh(new THREE.SphereGeometry(0.044, 16, 16), fixedContactMat);
+    fixedContact.position.set(0.32, 1.07, 0.30);
+    relayGroup.add(fixedContact);
+    registerHover(fixedContact, 'Stationary Trip Contact (NO)', 'Closes 24V DC trip circuit & stops millisecond timer upon contact', 'relay');
+
+    // Permanent Braking Magnet (Horseshoe C-magnet on left edge of disc)
+    const brakeMagnet = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.24, 0.32),
+      new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.4, metalness: 0.55 })
+    );
+    brakeMagnet.position.set(-0.46, 0.89, 0.18);
+    relayGroup.add(brakeMagnet);
+    registerHover(brakeMagnet, 'Permanent Braking Magnet', 'Provides eddy-current damping torque proportional to disc speed', 'relay');
+
+    // --- TMS GRADUATED DIAL & BACKSTOP POINTER ---
+    const tmsDialPlate = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.10, 0.34),
+      new THREE.MeshBasicMaterial({ map: createTMSDialTexture() })
+    );
+    tmsDialPlate.position.set(0, 0.46, 0.50);
+    relayGroup.add(tmsDialPlate);
+    registerHover(tmsDialPlate, 'TMS Graduated Dial (0.1–1.0)', 'Sets angular travel distance of moving contact arm', 'relay');
+
+    const tmsPointer = new THREE.Mesh(
+      new THREE.BoxGeometry(0.035, 0.18, 0.04),
+      new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3, metalness: 0.4 })
+    );
+    tmsPointer.position.set(0, 0.46, 0.525);
+    relayGroup.add(tmsPointer);
+
+    // --- MECHANICAL TRIP FLAG INDICATOR ---
+    const tripFlagGroup = new THREE.Group();
+    tripFlagGroup.position.set(-0.46, 1.24, 0.46);
+    relayGroup.add(tripFlagGroup);
+
+    const flagWindow = new THREE.Mesh(
+      new THREE.BoxGeometry(0.26, 0.22, 0.06),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 })
+    );
+    tripFlagGroup.add(flagWindow);
+
+    const tripFlagMat = new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0x000000, roughness: 0.35 });
+    const tripFlagPlate = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.15, 0.04), tripFlagMat);
+    tripFlagPlate.position.set(0, 0.03, 0.035);
+    tripFlagGroup.add(tripFlagPlate);
+    registerHover(tripFlagPlate, 'Mechanical Trip Flag Indicator', 'Drops bright red when relay trips and seals in', 'relay');
+
+    // Relay Front-Bottom Terminal Strip
+    createTerminalPost('REL_1',  relayGroup, -0.45, 0.18, 0.64, 0xea580c, 'Relay Current Coil T1');
+    createTerminalPost('REL_2',  relayGroup, -0.18, 0.18, 0.64, 0x1e293b, 'Relay Current Coil T2');
+    createTerminalPost('REL_C1', relayGroup,  0.18, 0.18, 0.64, 0x2563eb, 'Relay Trip Contact NO-1');
+    createTerminalPost('REL_C2', relayGroup,  0.45, 0.18, 0.64, 0xeab308, 'Relay Trip Contact NO-2');
+
+    // --- 4.4 METERING & DIGITAL TRIP TIMER CONSOLE (RIGHT-REAR) ---
+    const consoleGroup = new THREE.Group();
+    consoleGroup.position.set(2.55, 0.02, -0.25);
+    scene.add(consoleGroup);
+
+    const consoleBox = new THREE.Mesh(
+      new THREE.BoxGeometry(2.15, 1.42, 0.95),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.45 })
+    );
+    consoleBox.position.y = 0.71;
+    consoleBox.castShadow = true;
+    consoleBox.receiveShadow = true;
+    consoleGroup.add(consoleBox);
+    registerHover(consoleBox, 'Metering & Digital Trip Timer Console', '0–25 A AC Ammeter & 1 ms resolution Digital Trip Timer', 'console');
+
+    const ammeterScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.92, 0.68),
+      new THREE.MeshBasicMaterial({ map: ammeterTex })
+    );
+    ammeterScreen.position.set(-0.50, 0.92, 0.485);
+    consoleGroup.add(ammeterScreen);
+
+    const timerScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.92, 0.68),
+      new THREE.MeshBasicMaterial({ map: timerTex })
+    );
+    timerScreen.position.set(0.50, 0.92, 0.485);
+    consoleGroup.add(timerScreen);
+
+    createTerminalPost('AMM_P',     consoleGroup, -0.74, 0.28, 0.48, 0xdc2626, 'Ammeter (+)');
+    createTerminalPost('AMM_N',     consoleGroup, -0.32, 0.28, 0.48, 0xea580c, 'Ammeter (−)');
+    createTerminalPost('TMR_START', consoleGroup,  0.28, 0.28, 0.48, 0x16a34a, 'Timer START Trigger');
+    createTerminalPost('TMR_STOP',  consoleGroup,  0.72, 0.28, 0.48, 0x2563eb, 'Timer STOP (Relay NO)');
+
+    // --- 4.5 CIRCUIT BREAKER TRIP INDICATOR LAMP ASSEMBLY (RIGHT-FRONT) ---
+    const breakerGroup = new THREE.Group();
+    breakerGroup.position.set(2.55, 0.02, 0.95);
+    scene.add(breakerGroup);
+
+    const cbBase = new THREE.Mesh(
+      new THREE.BoxGeometry(1.75, 0.44, 0.78),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.45 })
+    );
+    cbBase.position.y = 0.22;
+    cbBase.castShadow = true;
+    breakerGroup.add(cbBase);
+    registerHover(cbBase, 'Circuit Breaker Trip Indicator Panel', '24V DC trip coil simulator with CB CLOSED (Green) & CB TRIPPED (Red) lamps', 'breaker');
+
+    const cbNameplate = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.56, 0.22),
+      new THREE.MeshBasicMaterial({ map: createNameplateTexture('CB TRIP INDICATOR', '24V DC AUX • CLOSED / TRIP', '#22C55E') })
+    );
+    cbNameplate.position.set(0, 0.24, 0.395);
+    breakerGroup.add(cbNameplate);
+
+    // Green CB CLOSED Lamp
+    const cbClosedLampMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.85, roughness: 0.2 });
+    const cbClosedLamp = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 20), cbClosedLampMat);
+    cbClosedLamp.position.set(-0.42, 0.54, 0);
+    breakerGroup.add(cbClosedLamp);
+
+    // Red CB TRIPPED Lamp
+    const cbTrippedLampMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, emissive: 0x000000, emissiveIntensity: 0.0, roughness: 0.2 });
+    const cbTrippedLamp = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 20), cbTrippedLampMat);
+    cbTrippedLamp.position.set(0.42, 0.54, 0);
+    breakerGroup.add(cbTrippedLamp);
+
+    const tripGlowLight = new THREE.PointLight(0xef4444, 0.0, 3.2);
+    tripGlowLight.position.set(0.42, 0.75, 0.2);
+    breakerGroup.add(tripGlowLight);
+
+    createTerminalPost('CB_DC', breakerGroup, -0.68, 0.14, 0.39, 0xeab308, 'CB 24V DC Aux Trip Bus');
+
+    // =========================================================================
+    // 5. 3D WIRING HARNESS (CatmullRomCurve3 + TubeGeometry)
+    // =========================================================================
+    const wiresGroup = new THREE.Group();
+    scene.add(wiresGroup);
+    const wireMeshes = {};
+
+    function rebuild3DWires() {
+      while (wiresGroup.children.length > 0) {
+        const child = wiresGroup.children.pop();
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) child.material.dispose();
+      }
+      scene.updateMatrixWorld(true);
+
+      state.wireConnections.forEach((wire, idx) => {
+        if (!wire.connected || !state.show3DWires) {
+          wireMeshes[wire.id] = null;
+          return;
+        }
+        const tFrom = terminalRegistry[wire.from];
+        const tTo = terminalRegistry[wire.to];
+        if (!tFrom || !tTo) return;
+
+        const p1 = new THREE.Vector3();
+        const p2 = new THREE.Vector3();
+        tFrom.mesh.getWorldPosition(p1);
+        tTo.mesh.getWorldPosition(p2);
+
+        const sagY = 0.06 + (idx % 3) * 0.035;
+        const fwdZ = Math.max(p1.z, p2.z) + 0.22 + (idx * 0.055);
+        const mid1 = new THREE.Vector3(
+          THREE.MathUtils.lerp(p1.x, p2.x, 0.28),
+          sagY,
+          fwdZ
+        );
+        const mid2 = new THREE.Vector3(
+          THREE.MathUtils.lerp(p1.x, p2.x, 0.72),
+          sagY,
+          fwdZ
+        );
+
+        const curve = new THREE.CatmullRomCurve3([p1, mid1, mid2, p2]);
+        const geo = new THREE.TubeGeometry(curve, 36, 0.019, 8, false);
+        const mat = new THREE.MeshStandardMaterial({
+          color: wire.color,
+          roughness: 0.42,
+          metalness: 0.15,
+          emissive: 0x000000,
+          emissiveIntensity: 0
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.castShadow = true;
+        wiresGroup.add(mesh);
+        wireMeshes[wire.id] = mesh;
+      });
+    }
+
+    function highlight3DWire(wireId, active) {
+      const mesh = wireMeshes[wireId];
+      if (!mesh) return;
+      mesh.material.emissive.setHex(active ? 0x38bdf8 : 0x000000);
+      mesh.material.emissiveIntensity = active ? 0.65 : 0;
+    }
+
+    function renderWiringDrawer() {
+      const container = document.getElementById('wiring-list-container');
+      const statusBox = document.getElementById('wiring-status-box');
+      const dot = document.getElementById('wiring-badge-dot');
+      const connectedCount = state.wireConnections.filter(w => w.connected).length;
+
+      if (connectedCount === state.wireConnections.length) {
+        statusBox.className = 'p-2.5 rounded-lg border text-[11px] font-medium bg-[#F0FDF4] border-[#BBF7D0] text-[#15803D]';
+        statusBox.textContent = 'All 6 test leads verified. Circuit ready for secondary current injection.';
+        dot.className = 'absolute top-1 right-1 w-2 h-2 rounded-full bg-[#16A34A]';
+      } else {
+        statusBox.className = 'p-2.5 rounded-lg border text-[11px] font-medium bg-[#FFFBEB] border-[#FDE68A] text-[#B45309]';
+        statusBox.textContent = `Incomplete circuit: ${connectedCount}/6 leads connected. Click rows or Auto-Wire All.`;
+        dot.className = 'absolute top-1 right-1 w-2 h-2 rounded-full bg-[#D97706]';
+      }
+
+      container.innerHTML = state.wireConnections.map(w => `
+        <div onclick="toggleSingleWire('${w.id}')"
+             onmouseenter="highlight3DWire('${w.id}', true)"
+             onmouseleave="highlight3DWire('${w.id}', false)"
+             class="cursor-pointer p-2.5 rounded-lg border transition flex items-center justify-between gap-2 ${w.connected ? 'bg-white border-[#CBD5E1] hover:border-[#2563EB]' : 'bg-[#F8FAFC] border-dashed border-[#CBD5E1] opacity-75 hover:opacity-100'}">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-3 h-3 rounded-full shrink-0 border border-black/15" style="background:#${w.color.toString(16).padStart(6,'0')}"></span>
+            <span class="text-[11px] font-medium text-[#1E293B] truncate">${w.label}</span>
+          </div>
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${w.connected ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#F1F5F9] text-[#64748B]'}">
+            ${w.connected ? 'LINKED' : 'OPEN'}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function toggleSingleWire(wireId) {
+      const w = state.wireConnections.find(x => x.id === wireId);
+      if (!w) return;
+      w.connected = !w.connected;
+      if (!isWiringComplete() && state.faultInjected) {
+        resetFaultAndRelay();
+      }
+      rebuild3DWires();
+      renderWiringDrawer();
+      updateUI();
+    }
+
+    function autoCompleteWiring() {
+      state.wireConnections.forEach(w => { w.connected = true; });
+      rebuild3DWires();
+      renderWiringDrawer();
+      updateUI();
+    }
+
+    function clearAllWires() {
+      state.wireConnections.forEach(w => { w.connected = false; });
+      if (state.faultInjected) resetFaultAndRelay();
+      rebuild3DWires();
+      renderWiringDrawer();
+      updateUI();
+    }
+
+    function toggle3DWiresVisibility() {
+      state.show3DWires = !state.show3DWires;
+      document.getElementById('btn-toggle-wires').textContent = state.show3DWires ? 'Hide 3D Cables' : 'Show 3D Cables';
+      rebuild3DWires();
+    }
+
+    // =========================================================================
+    // 6. USER CONTROLS & RELAY STATE MACHINE
+    // =========================================================================
+    function toggleTestPower() {
+      if (!state.powerOn && !isWiringComplete()) {
+        updateStepBanner('Complete all 6 wiring leads in Drawer 2 (or click Auto-Wire All) before turning POWER ON.', '#EF4444');
+        toggleDrawer('wiring');
+        return;
+      }
+      state.powerOn = !state.powerOn;
+      if (!state.powerOn) {
+        resetFaultAndRelay();
+      }
+      updateUI();
+    }
+
+    function toggleFaultInject() {
+      if (!state.powerOn) {
+        updateStepBanner('Switch POWER ON first before injecting secondary fault current.', '#F59E0B');
+        return;
+      }
+      if (!isWiringComplete()) {
+        updateStepBanner('Wiring incomplete! Connect all 6 leads in Drawer 2 before injecting fault.', '#EF4444');
+        return;
+      }
+      if (state.tripped || state.faultInjected) {
+        resetFaultAndRelay();
+      } else {
+        state.faultInjected = true;
+        state.tripped = false;
+        state.elapsedSec = 0.0;
+        state.measuredTripSec = null;
+        state.discProgress = 0.0;
+        state.flagDropProgress = 0.0;
+      }
+      updateUI();
+    }
+
+    function resetFaultAndRelay() {
+      state.faultInjected = false;
+      state.tripped = false;
+      state.elapsedSec = 0.0;
+      state.measuredTripSec = null;
+      state.discProgress = 0.0;
+      state.flagDropProgress = 0.0;
+      updateUI();
+    }
+
+    function onControlChange() {
+      state.faultCurrent = parseFloat(document.getElementById('slider-if').value);
+      state.plugSettingPct = parseInt(document.getElementById('select-ps').value, 10);
+      state.tms = parseFloat(document.getElementById('slider-tms').value);
+
+      // Move physical Plug-Setting Pin on 3D relay
+      if (psTapX[state.plugSettingPct] !== undefined) {
+        psPlugPin.position.x = psTapX[state.plugSettingPct];
+      }
+
+      // If parameters change mid-fault, reset timer cleanly for accurate IEC measurement
+      if (state.faultInjected || state.tripped) {
+        state.elapsedSec = 0.0;
+        state.discProgress = 0.0;
+        state.tripped = false;
+        state.flagDropProgress = 0.0;
+        state.measuredTripSec = null;
+      }
+      updateUI();
+    }
+
+    function setCurveType(key) {
+      state.curveType = key;
+      ['SI', 'VI', 'EI'].forEach(k => {
+        const btn = document.getElementById('curve-btn-' + k);
+        if (k === key) {
+          btn.className = 'px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition bg-[#2563EB] text-white border-[#2563EB]';
+        } else {
+          btn.className = 'px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition bg-white text-[#334155] border-[#CBD5E1] hover:bg-[#F1F5F9]';
+        }
+      });
+      document.getElementById('curve-formula-box').innerHTML = CURVE_SPECS[key].formula;
+      if (state.faultInjected || state.tripped) resetFaultAndRelay();
+      updateUI();
+    }
+
+    function setSimSpeed(mult) {
+      state.simSpeed = mult;
+      [1, 2, 5].forEach(m => {
+        const btn = document.getElementById('speed-btn-' + m);
+        btn.className = m === mult
+          ? 'px-2 py-0.5 rounded text-[10px] font-bold bg-[#2563EB] text-white'
+          : 'px-2 py-0.5 rounded text-[10px] font-bold bg-white border border-[#CBD5E1] text-[#334155]';
+      });
+    }
+
+    function updateStepBanner(msg, colorHex) {
+      document.getElementById('step-text').textContent = msg;
+      document.getElementById('step-dot').style.backgroundColor = colorHex || '#F59E0B';
+    }
+
+    function updateUI() {
+      const ipick = getPickupCurrent();
+      const psm = getPSM();
+      const tCalc = calcOperatingTime(psm, state.tms, state.curveType);
+
+      // Top bar readouts
+      document.getElementById('val-if').textContent = state.faultCurrent.toFixed(1) + ' A';
+      document.getElementById('val-tms').textContent = state.tms.toFixed(2);
+
+      // Power button styling
+      const pBtn = document.getElementById('btn-power-toggle');
+      const pLed = document.getElementById('power-led');
+      const pLbl = document.getElementById('power-label');
+      if (state.powerOn) {
+        pBtn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition bg-[#F0FDF4] border-[#86EFAC] text-[#15803D] hover:bg-[#DCFCE7]';
+        pLed.className = 'w-2.5 h-2.5 rounded-full bg-[#16A34A]';
+        pLbl.textContent = 'POWER ON';
+      } else {
+        pBtn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition bg-[#FEF2F2] border-[#FECACA] text-[#DC2626] hover:bg-[#FEE2E2]';
+        pLed.className = 'w-2.5 h-2.5 rounded-full bg-[#DC2626]';
+        pLbl.textContent = 'POWER OFF';
+      }
+
+      // Fault button styling
+      const fBtn = document.getElementById('btn-fault-toggle');
+      const fLed = document.getElementById('fault-led');
+      const fLbl = document.getElementById('fault-label');
+      if (state.tripped) {
+        fBtn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition bg-[#FEF2F2] border-[#FCA5A5] text-[#DC2626] hover:bg-[#FEE2E2]';
+        fLed.className = 'w-2.5 h-2.5 rounded-full bg-[#DC2626] pulse-soft';
+        fLbl.textContent = 'RESET RELAY';
+      } else if (state.faultInjected) {
+        fBtn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition bg-[#FEF3C7] border-[#F59E0B] text-[#92400E] hover:bg-[#FDE68A]';
+        fLed.className = 'w-2.5 h-2.5 rounded-full bg-[#F59E0B] pulse-soft';
+        fLbl.textContent = 'STOP / RESET';
+      } else {
+        fBtn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition bg-[#FFFBEB] border-[#FDE68A] text-[#B45309] hover:bg-[#FEF3C7]';
+        fLed.className = 'w-2.5 h-2.5 rounded-full bg-[#D97706]';
+        fLbl.textContent = 'INJECT FAULT';
+      }
+
+      // Telemetry bar
+      document.getElementById('tel-ipick').textContent = ipick.toFixed(2) + 'A';
+      document.getElementById('tel-if').textContent = state.faultCurrent.toFixed(1) + 'A';
+      document.getElementById('tel-psm').textContent = psm.toFixed(2);
+      document.getElementById('tel-tms').textContent = state.tms.toFixed(2);
+      document.getElementById('tel-tcalc').textContent = isFinite(tCalc) ? (tCalc.toFixed(3) + 's') : '∞ (No Trip)';
+      document.getElementById('tel-timer').textContent = state.elapsedSec.toFixed(3) + 's';
+
+      const statusBadge = document.getElementById('tel-status-badge');
+      if (!state.powerOn) {
+        statusBadge.textContent = 'POWER OFF';
+        statusBadge.className = 'px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 text-[10px] font-bold';
+        updateStepBanner('Step 1: Switch POWER ON, choose PS & TMS, set I_f > I_pickup, then click INJECT FAULT.', '#F59E0B');
+      } else if (state.tripped) {
+        statusBadge.textContent = 'TRIPPED';
+        statusBadge.className = 'px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-bold';
+        updateStepBanner(`Relay TRIPPED in ${state.measuredTripSec.toFixed(3)} s (${Math.round(state.measuredTripSec * 1000)} ms)! Click + Record, then RESET RELAY.`, '#22C55E');
+      } else if (state.faultInjected) {
+        if (psm <= 1.05) {
+          statusBadge.textContent = 'BELOW PICKUP';
+          statusBadge.className = 'px-1.5 py-0.5 rounded bg-amber-600 text-white text-[10px] font-bold';
+          updateStepBanner(`PSM = ${psm.toFixed(2)} ≤ 1.05 — Fault current is below pick-up (${ipick.toFixed(2)} A). Increase I_f or lower PS.`, '#F59E0B');
+        } else {
+          statusBadge.textContent = 'TIMING...';
+          statusBadge.className = 'px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold';
+          updateStepBanner(`Fault Active (PSM = ${psm.toFixed(2)}): Induction disc rotating toward trip contact (Target ${tCalc.toFixed(3)} s)...`, '#38BDF8');
+        }
+      } else {
+        statusBadge.textContent = 'READY';
+        statusBadge.className = 'px-1.5 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold';
+        updateStepBanner(`Test Set Energized. PSM = ${psm.toFixed(2)} (${isFinite(tCalc) ? 'Expected t = ' + tCalc.toFixed(3) + ' s' : 'Below pick-up'}). Click INJECT FAULT.`, '#38BDF8');
+      }
+
+      // Curve drawer quick stats
+      document.getElementById('curve-psm-val').textContent = psm.toFixed(2);
+      document.getElementById('curve-tcalc-val').textContent = isFinite(tCalc) ? (tCalc.toFixed(3) + ' s') : '∞';
+      document.getElementById('curve-pts-val').textContent = String(state.observations.length);
+
+      // Update Variac knob rotation (0..20 A -> 0.75pi..2.25pi)
+      const normI = state.faultCurrent / 20.0;
+      variacKnobGroup.rotation.z = -(normI * Math.PI * 1.5 - Math.PI * 0.75);
+
+      // Update TMS dial pointer position (0.1..1.0 -> -0.44..+0.44)
+      tmsPointer.position.x = -0.44 + ((state.tms - 0.1) / 0.9) * 0.88;
+
+      // Update DSO Backstop Angle display
+      document.getElementById('dso-angle-val').textContent = (state.tms * 180).toFixed(1) + '°';
+
+      drawCharacteristicCurve();
+    }
+
+    // =========================================================================
+    // 7. OBSERVATION TABLE & CSV EXPORT
+    // =========================================================================
+    function recordObservation() {
+      const psm = getPSM();
+      const tCalc = calcOperatingTime(psm, state.tms, state.curveType);
+      if (!isFinite(tCalc)) {
+        updateStepBanner('Cannot record: PSM ≤ 1.05 (Below Pick-up). Increase Fault Current I_f above I_pickup.', '#F59E0B');
+        return;
+      }
+      const tMeas = state.measuredTripSec !== null ? state.measuredTripSec : tCalc;
+      state.observations.push({
+        id: state.observations.length + 1,
+        curve: CURVE_SPECS[state.curveType].short,
+        ps: state.plugSettingPct,
+        ipick: getPickupCurrent(),
+        ifault: state.faultCurrent,
+        psm,
+        tms: state.tms,
+        tCalc,
+        tMeas
+      });
+      renderObservationTable();
+      drawCharacteristicCurve();
+
+      const badge = document.getElementById('table-count-badge');
+      badge.textContent = String(state.observations.length);
+      badge.classList.remove('hidden');
+      document.getElementById('curve-pts-val').textContent = String(state.observations.length);
+      updateStepBanner(`Logged Reading #${state.observations.length}: PSM=${psm.toFixed(2)}, TMS=${state.tms.toFixed(2)}, t=${tMeas.toFixed(3)} s.`, '#22C55E');
+    }
+
+    function renderObservationTable() {
+      const tbody = document.getElementById('obs-table-body');
+      if (state.observations.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-[#94A3B8] font-sans text-xs">No readings recorded yet. Inject a fault, wait for relay trip, and click <b>+ Record</b>.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.observations.map(r => `
+        <tr class="hover:bg-[#F8FAFC]">
+          <td class="py-1.5 px-1.5 font-semibold text-[#64748B]">${r.id}</td>
+          <td class="py-1.5 px-1.5 font-bold text-[#2563EB]">${r.curve}</td>
+          <td class="py-1.5 px-1.5">${r.ps}%</td>
+          <td class="py-1.5 px-1.5">${r.ifault.toFixed(1)}</td>
+          <td class="py-1.5 px-1.5 font-semibold">${r.psm.toFixed(2)}</td>
+          <td class="py-1.5 px-1.5">${r.tms.toFixed(2)}</td>
+          <td class="py-1.5 px-1.5 text-[#0F766E]">${r.tCalc.toFixed(3)}</td>
+          <td class="py-1.5 px-1.5 font-bold text-[#DC2626]">${r.tMeas.toFixed(3)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function clearObservations() {
+      state.observations = [];
+      renderObservationTable();
+      drawCharacteristicCurve();
+      document.getElementById('table-count-badge').classList.add('hidden');
+      document.getElementById('curve-pts-val').textContent = '0';
+    }
+
+    function exportObservationsCSV() {
+      if (state.observations.length === 0) return;
+      const header = 'SlNo,Curve,PS_pct,I_pickup_A,I_fault_A,PSM,TMS,t_calc_s,t_meas_s\n';
+      const rows = state.observations.map(r =>
+        `${r.id},${r.curve},${r.ps},${r.ipick.toFixed(2)},${r.ifault.toFixed(1)},${r.psm.toFixed(3)},${r.tms.toFixed(2)},${r.tCalc.toFixed(4)},${r.tMeas.toFixed(4)}`
+      ).join('\n');
+      const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'EEPC3204_Exp06_IDMT_Relay_Observations.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // 8. HIGH-DPI 2D CANVASES: LIVE DSO & LOG-LOG TIME–PSM CURVE
+    // =========================================================================
+    let dsoPhase = 0;
+    function drawDSOWaveform(dt) {
+      const canvas = document.getElementById('dso-canvas');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height;
+
+      ctx.fillStyle = '#070D19';
+      ctx.fillRect(0, 0, W, H);
+
+      // Graticule
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= 8; x++) {
+        const px = (x / 8) * W;
+        ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, H); ctx.stroke();
+      }
+      for (let y = 0; y <= 6; y++) {
+        const py = (y / 6) * H;
+        ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(W, py); ctx.stroke();
+      }
+      // Center zero line
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
+
+      const maxPeak = 20 * Math.SQRT2 * 1.15;
+      const ipickPeak = getPickupCurrent() * Math.SQRT2;
+      const yPickUp = H / 2 - (ipickPeak / maxPeak) * (H * 0.44);
+      const yPickDn = H / 2 + (ipickPeak / maxPeak) * (H * 0.44);
+
+      // Pickup threshold dashed lines
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = '#F59E0B';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(0, yPickUp); ctx.lineTo(W, yPickUp); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, yPickDn); ctx.lineTo(W, yPickDn); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // CH1: Injected 50Hz Fault Current Sine Wave
+      const activeI = (state.powerOn && state.faultInjected && !state.tripped) ? state.faultCurrent : (state.powerOn ? 0.25 : 0);
+      dsoPhase += dt * 11.0;
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      for (let px = 0; px <= W; px += 2) {
+        const tNorm = px / W;
+        const val = activeI * Math.SQRT2 * Math.sin(tNorm * Math.PI * 6 - dsoPhase);
+        const py = H / 2 - (val / maxPeak) * (H * 0.44);
+        if (px === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // CH2: Trip Coil 24V DC Signal (Bottom trace)
+      const tripY = state.tripped ? H * 0.76 : H * 0.90;
+      ctx.strokeStyle = state.tripped ? '#22C55E' : '#475569';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(0, tripY);
+      ctx.lineTo(W, tripY);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawCharacteristicCurve() {
+      const canvas = document.getElementById('curve-canvas');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height;
+
+      ctx.fillStyle = '#070D19';
+      ctx.fillRect(0, 0, W, H);
+
+      const padL = 46, padR = 16, padT = 22, padB = 34;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      // Log-Log bounds: PSM in [1, 20], Time in [0.1, 100] s
+      const logXMin = Math.log10(1.0), logXMax = Math.log10(20.0);
+      const logYMin = Math.log10(0.1), logYMax = Math.log10(100.0);
+
+      const mapX = (psm) => padL + ((Math.log10(psm) - logXMin) / (logXMax - logXMin)) * plotW;
+      const mapY = (t)   => padT + plotH - ((Math.log10(t) - logYMin) / (logYMax - logYMin)) * plotH;
+
+      // Grid lines
+      ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+      ctx.lineWidth = 1;
+      [1, 2, 3, 4, 5, 7, 10, 15, 20].forEach(xVal => {
+        const x = mapX(xVal);
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+        if ([1, 2, 5, 10, 20].includes(xVal)) {
+          ctx.fillStyle = '#94A3B8';
+          ctx.font = '10px JetBrains Mono, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(xVal), x, padT + plotH + 14);
+        }
+      });
+      [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].forEach(yVal => {
+        const y = mapY(yVal);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+        if ([0.1, 1, 10, 100].includes(yVal)) {
+          ctx.fillStyle = '#94A3B8';
+          ctx.font = '10px JetBrains Mono, monospace';
+          ctx.textAlign = 'right';
+          ctx.fillText(yVal + 's', padL - 6, y + 3);
+        }
+      });
+
+      // Axes border
+      ctx.strokeStyle = '#475569';
+      ctx.strokeRect(padL, padT, plotW, plotH);
+
+      // Axis labels
+      ctx.fillStyle = '#CBD5E1';
+      ctx.font = 'bold 10px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Plug Setting Multiplier (PSM = I_fault / I_pickup) [Log]', padL + plotW / 2, H - 5);
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillText(`IEC 60255 ${CURVE_SPECS[state.curveType].name} Curves`, padL + plotW / 2, 13);
+
+      // Family of TMS curves
+      const tmsFamily = [0.1, 0.2, 0.4, 0.6, 0.8, 1.0];
+      tmsFamily.forEach(tmsVal => {
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
+        ctx.lineWidth = 1.1;
+        let started = false;
+        for (let i = 0; i <= 120; i++) {
+          const psm = 1.08 * Math.pow(20 / 1.08, i / 120);
+          const t = calcOperatingTime(psm, tmsVal, state.curveType);
+          if (t < 0.1 || t > 100) continue;
+          const px = mapX(psm), py = mapY(t);
+          if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      });
+
+      // Active TMS highlighted curve
+      ctx.beginPath();
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 2.4;
+      let started = false;
+      for (let i = 0; i <= 140; i++) {
+        const psm = 1.08 * Math.pow(20 / 1.08, i / 140);
+        const t = calcOperatingTime(psm, state.tms, state.curveType);
+        if (t < 0.1 || t > 100) continue;
+        const px = mapX(psm), py = mapY(t);
+        if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Plotted Recorded Observations
+      state.observations.forEach(obs => {
+        if (obs.psm < 1 || obs.psm > 20 || obs.tMeas < 0.1 || obs.tMeas > 100) return;
+        const px = mapX(obs.psm), py = mapY(obs.tMeas);
+        ctx.beginPath();
+        ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#22C55E';
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      });
+
+      // Live Operating Point Crosshair
+      const curPSM = getPSM();
+      const curT = calcOperatingTime(curPSM, state.tms, state.curveType);
+      if (curPSM >= 1.05 && curPSM <= 20 && curT >= 0.1 && curT <= 100) {
+        const cx = mapX(curPSM), cy = mapY(curT);
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = '#F87171';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + plotH); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(padL, cy); ctx.lineTo(padL + plotW, cy); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#EF4444';
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 9. STUDIO INSPECTION: CUTAWAY, EXPLODE, CAMERA TWEEN, CLEAN & FULLSCREEN
+    // =========================================================================
+    function toggleCutawayQuick() {
+      state.cutaway = !state.cutaway;
+      const btn = document.getElementById('btn-cutaway');
+      if (state.cutaway) {
+        btn.className = 'flex items-center gap-1 px-2 py-1.5 rounded-lg border border-[#2563EB] bg-[#EFF6FF] text-[11px] font-semibold text-[#2563EB] transition';
+        glassMat.opacity = 0.04;
+        frontGlass.visible = false;
+        housingMat.transparent = true;
+        housingMat.opacity = 0.28;
+      } else {
+        btn.className = 'flex items-center gap-1 px-2 py-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F1F5F9] text-[11px] font-semibold text-[#334155] transition';
+        glassMat.opacity = 0.22;
+        frontGlass.visible = true;
+        housingMat.transparent = false;
+        housingMat.opacity = 1.0;
+      }
+      housingMat.needsUpdate = true;
+      glassMat.needsUpdate = true;
+    }
+
+    function toggleExplodeView() {
+      state.exploded = !state.exploded;
+      const btn = document.getElementById('btn-explode');
+      btn.className = state.exploded
+        ? 'flex items-center gap-1 px-2 py-1.5 rounded-lg border border-[#2563EB] bg-[#EFF6FF] text-[11px] font-semibold text-[#2563EB] transition'
+        : 'flex items-center gap-1 px-2 py-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F1F5F9] text-[11px] font-semibold text-[#334155] transition';
+    }
+
+    function toggleCleanView() {
+      state.cleanView = !state.cleanView;
+      document.body.classList.toggle('clean-view', state.cleanView);
+      if (state.cleanView) closeAllDrawers();
+      const btn = document.getElementById('btn-clean-view');
+      btn.className = state.cleanView
+        ? 'p-1.5 rounded-lg border border-[#2563EB] bg-[#EFF6FF] text-[#2563EB] transition'
+        : 'p-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F1F5F9] text-[#334155] transition';
+      setTimeout(handleResize, 40);
+    }
+
+    function toggleFullscreen3D() {
+      const rootEl = document.documentElement;
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        if (rootEl.requestFullscreen) rootEl.requestFullscreen().catch(() => {});
+        else if (rootEl.webkitRequestFullscreen) rootEl.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    }
+
+    // MANDATORY fullscreenchange & webkitfullscreenchange listeners dispatching resize
+    function onFullscreenChange() {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      const btn = document.getElementById('btn-fullscreen');
+      if (btn) {
+        btn.className = isFs
+          ? 'p-1.5 rounded-lg border border-[#2563EB] bg-[#EFF6FF] text-[#2563EB] transition'
+          : 'p-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F1F5F9] text-[#334155] transition';
+      }
+      window.dispatchEvent(new Event('resize'));
+    }
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+
+    // Camera Tweening
+    let camTween = null;
+    function startCamTween(targetPos, targetLook) {
+      camTween = {
+        startPos: camera.position.clone(),
+        endPos: targetPos.clone(),
+        startLook: controls.target.clone(),
+        endLook: targetLook.clone(),
+        t: 0
+      };
+    }
+
+    function focusEquipment(key) {
+      if (key === 'relay')    startCamTween(new THREE.Vector3(0.05, 1.55, 2.85), new THREE.Vector3(0.05, 0.95, 0.15));
+      if (key === 'injector') startCamTween(new THREE.Vector3(-2.55, 1.55, 3.05), new THREE.Vector3(-2.55, 0.72, 0.15));
+      if (key === 'console')  startCamTween(new THREE.Vector3(2.55, 1.55, 2.55), new THREE.Vector3(2.55, 0.80, -0.25));
+      if (key === 'breaker')  startCamTween(new THREE.Vector3(2.55, 1.40, 2.85), new THREE.Vector3(2.55, 0.38, 0.95));
+    }
+
+    function resetCameraView() {
+      startCamTween(DEFAULT_CAM_POS, DEFAULT_CAM_TARGET);
+    }
+
+    function nudgeZoom(factor) {
+      const dir = camera.position.clone().sub(controls.target);
+      const newLen = THREE.MathUtils.clamp(dir.length() * factor, controls.minDistance, controls.maxDistance);
+      dir.setLength(newLen);
+      camera.position.copy(controls.target).add(dir);
+      controls.update();
+    }
+
+    // Drawer Management
+    const DRAWER_IDS = ['apparatus', 'wiring', 'dso', 'curve', 'table'];
+    function toggleDrawer(id) {
+      const opening = state.activeDrawer !== id;
+      closeAllDrawers();
+      if (opening) {
+        state.activeDrawer = id;
+        document.getElementById('drawer-' + id).classList.remove('closed');
+        document.getElementById('drawer-' + id).classList.add('open');
+        const btn = document.getElementById('rail-btn-' + id);
+        btn.classList.add('bg-[#EFF6FF]', 'text-[#2563EB]');
+        if (id === 'curve') setTimeout(drawCharacteristicCurve, 60);
+      }
+    }
+
+    function closeAllDrawers() {
+      state.activeDrawer = null;
+      DRAWER_IDS.forEach(id => {
+        document.getElementById('drawer-' + id).classList.remove('open');
+        document.getElementById('drawer-' + id).classList.add('closed');
+        document.getElementById('rail-btn-' + id).classList.remove('bg-[#EFF6FF]', 'text-[#2563EB]');
+      });
+    }
+
+    // =========================================================================
+    // 10. RAYCASTER HOVER TOOLTIP & CLICK-TO-FOCUS / TERMINAL CLICK
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const tooltipEl = document.getElementById('hover-tooltip');
+
+    function on3DPointerMove(e) {
+      const rect = webglCanvas.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveObjects, false);
+      if (hits.length > 0 && hits[0].object.userData.hoverInfo) {
+        const info = hits[0].object.userData.hoverInfo;
+        tooltipEl.innerHTML = `<div class="font-bold text-[#38BDF8]">${info.title}</div><div class="text-[10px] text-slate-300">${info.desc}</div>`;
+        tooltipEl.style.left = (e.clientX + 14) + 'px';
+        tooltipEl.style.top = (e.clientY + 14) + 'px';
+        tooltipEl.classList.remove('hidden');
+        webglCanvas.style.cursor = 'pointer';
+      } else {
+        tooltipEl.classList.add('hidden');
+        webglCanvas.style.cursor = 'grab';
+      }
+    }
+
+    function on3DClick(e) {
+      const rect = webglCanvas.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveObjects, false);
+      if (hits.length === 0) return;
+      const obj = hits[0].object;
+
+      // Interactive terminal wiring click
+      if (obj.userData.terminalId) {
+        const tid = obj.userData.terminalId;
+        if (!state.selectedTerminalId) {
+          state.selectedTerminalId = tid;
+          updateStepBanner(`Selected terminal ${terminalRegistry[tid].label}. Click matching terminal to link lead.`, '#38BDF8');
+        } else {
+          const prev = state.selectedTerminalId;
+          state.selectedTerminalId = null;
+          const match = state.wireConnections.find(w =>
+            (w.from === prev && w.to === tid) || (w.from === tid && w.to === prev)
+          );
+          if (match) {
+            match.connected = true;
+            rebuild3DWires();
+            renderWiringDrawer();
+            updateUI();
+            updateStepBanner(`Connected: ${match.label}`, '#22C55E');
+          } else {
+            updateStepBanner('No circuit path between those two terminals. Check Drawer 2 for valid pairs.', '#F59E0B');
+          }
+        }
+        return;
+      }
+
+      if (obj.userData.hoverInfo && obj.userData.hoverInfo.focusKey) {
+        focusEquipment(obj.userData.hoverInfo.focusKey);
+      }
+    }
+
+    webglCanvas.addEventListener('pointermove', on3DPointerMove);
+    webglCanvas.addEventListener('dblclick', on3DClick);
+    webglCanvas.addEventListener('click', (e) => {
+      // Single click only triggers terminal wiring
+      const rect = webglCanvas.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveObjects, false);
+      if (hits.length > 0 && hits[0].object.userData.terminalId) {
+        on3DClick(e);
+      }
+    });
+
+    // =========================================================================
+    // 11. RESPONSIVE RESIZE HANDLER & 60FPS ANIMATION LOOP
+    // =========================================================================
+    function handleResize() {
+      const w = viewportEl.clientWidth || window.innerWidth;
+      const h = viewportEl.clientHeight || (window.innerHeight - 52);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+      if (state.activeDrawer === 'curve') drawCharacteristicCurve();
+    }
+    window.addEventListener('resize', handleResize);
+
+    const clock = new THREE.Clock();
+    let meterUpdateAccum = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      // Smooth Camera Tween
+      if (camTween) {
+        camTween.t = Math.min(1, camTween.t + dt * 2.4);
+        const ease = 1 - Math.pow(1 - camTween.t, 3);
+        camera.position.lerpVectors(camTween.startPos, camTween.endPos, ease);
+        controls.target.lerpVectors(camTween.startLook, camTween.endLook, ease);
+        if (camTween.t >= 1) camTween = null;
+      }
+      controls.update();
+
+      // Smooth Explode View Animation
+      const explodeTarget = state.exploded ? 1.0 : 0.0;
+      state.explodeProgress += (explodeTarget - state.explodeProgress) * Math.min(1, dt * 7);
+      explodeParts.forEach(p => {
+        p.obj.position.copy(p.basePos).addScaledVector(p.offset, state.explodeProgress);
+      });
+
+      // --- REAL-TIME RELAY PHYSICS & KINEMATICS ---
+      const psm = getPSM();
+      const tOp = calcOperatingTime(psm, state.tms, state.curveType);
+      const activeFault = state.powerOn && state.faultInjected && !state.tripped && isWiringComplete();
+
+      if (activeFault && isFinite(tOp)) {
+        const simDt = dt * state.simSpeed;
+        state.elapsedSec += simDt;
+        state.discProgress = Math.min(1.0, state.elapsedSec / tOp);
+
+        // Visual angular velocity of aluminum disc proportional to 1 / tOp (clamped for realism)
+        const omega = THREE.MathUtils.clamp((Math.PI * 1.4) / Math.max(tOp, 0.25), 0.45, 9.5);
+        state.discSpinAngle += omega * simDt;
+
+        if (state.elapsedSec >= tOp) {
+          state.elapsedSec = tOp;
+          state.measuredTripSec = tOp;
+          state.discProgress = 1.0;
+          state.tripped = true;
+          updateUI();
+        }
+      } else if (!state.tripped) {
+        // Spring return to backstop when fault cleared
+        state.discProgress = Math.max(0, state.discProgress - dt * 1.8);
+      }
+
+      // Apply disc rotation & moving contact arm sweep
+      aluminumDisc.rotation.y = -state.discSpinAngle;
+      // Moving contact starts at backstop angle determined by TMS (-TMS * 1.35 rad) and sweeps to fixed contact (+0.78 rad)
+      const startAngle = 0.78 - (0.25 + state.tms * 1.35);
+      const currentContactAngle = THREE.MathUtils.lerp(startAngle, 0.78, state.discProgress);
+      movingContactGroup.rotation.y = currentContactAngle;
+
+      // Trip Flag Drop Animation
+      const flagTarget = state.tripped ? 1.0 : 0.0;
+      state.flagDropProgress += (flagTarget - state.flagDropProgress) * Math.min(1, dt * 10);
+      tripFlagPlate.position.y = THREE.MathUtils.lerp(0.03, -0.02, state.flagDropProgress);
+      tripFlagMat.color.setHex(state.tripped ? 0xef4444 : 0x334155);
+      tripFlagMat.emissive.setHex(state.tripped ? 0xdc2626 : 0x000000);
+      tripFlagMat.emissiveIntensity = state.tripped ? 0.65 : 0.0;
+
+      // Electromagnet coil energization glow
+      const coilGlow = activeFault ? Math.min(0.6, 0.15 + (state.faultCurrent / 20) * 0.45) : 0;
+      copperMat.emissive.setHex(activeFault ? 0xd97706 : 0x000000);
+      copperMat.emissiveIntensity = coilGlow;
+
+      // Contact closure glow
+      movingTipMat.emissive.setHex(state.tripped ? 0x22c55e : 0x000000);
+      movingTipMat.emissiveIntensity = state.tripped ? 0.9 : 0;
+      fixedContactMat.emissive.setHex(state.tripped ? 0x22c55e : 0x000000);
+      fixedContactMat.emissiveIntensity = state.tripped ? 0.9 : 0;
+
+      // Injector & CB Trip Indicator Lamps
+      injPowerLedMat.color.setHex(state.powerOn ? 0x22c55e : 0xef4444);
+      injPowerLedMat.emissive.setHex(state.powerOn ? 0x16a34a : 0x7f1d1d);
+      injPowerLedMat.emissiveIntensity = state.powerOn ? 0.9 : 0.25;
+
+      injFaultLedMat.color.setHex(activeFault ? 0xf59e0b : 0x475569);
+      injFaultLedMat.emissive.setHex(activeFault ? 0xd97706 : 0x000000);
+      injFaultLedMat.emissiveIntensity = activeFault ? 0.95 : 0;
+
+      cbClosedLampMat.color.setHex(state.tripped ? 0x14532d : 0x22c55e);
+      cbClosedLampMat.emissive.setHex(state.tripped ? 0x000000 : 0x16a34a);
+      cbClosedLampMat.emissiveIntensity = state.tripped ? 0.0 : (state.powerOn ? 0.95 : 0.25);
+
+      cbTrippedLampMat.color.setHex(state.tripped ? 0xef4444 : 0x450a0a);
+      cbTrippedLampMat.emissive.setHex(state.tripped ? 0xdc2626 : 0x000000);
+      cbTrippedLampMat.emissiveIntensity = state.tripped ? 1.15 : 0.0;
+      tripGlowLight.intensity = state.tripped ? 1.8 : 0.0;
+
+      // Periodic UI & Live Canvas Meter Refresh (~20Hz)
+      meterUpdateAccum += dt;
+      if (meterUpdateAccum >= 0.05) {
+        meterUpdateAccum = 0;
+        const shownAmps = activeFault ? state.faultCurrent : 0.0;
+        updateAmmeterCanvas(shownAmps);
+        const timerLabel = state.tripped ? 'TRIPPED (LATCHED)' : (activeFault ? (isFinite(tOp) ? 'TIMING FAULT...' : 'BELOW PICKUP') : 'READY');
+        updateTimerCanvas(state.elapsedSec, timerLabel, state.tripped);
+
+        document.getElementById('tel-timer').textContent = state.elapsedSec.toFixed(3) + 's';
+        document.getElementById('disc-progress-pct').textContent = (state.discProgress * 100).toFixed(1) + '%';
+        document.getElementById('disc-progress-bar').style.width = (state.discProgress * 100).toFixed(1) + '%';
+        const torquePU = activeFault ? Math.max(0, (psm * psm - 1.0)).toFixed(2) : '0.00';
+        document.getElementById('dso-torque-val').textContent = torquePU + ' p.u.';
+      }
+
+      if (state.activeDrawer === 'dso') {
+        drawDSOWaveform(dt);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 12. INITIALIZE STUDIO LAB
+    // =========================================================================
+    handleResize();
+    rebuild3DWires();
+    renderWiringDrawer();
+    updateAmmeterCanvas(0.0);
+    updateTimerCanvas(0.0, 'READY', false);
+    updateUI();
+    animate();
+  </script>
+</body>
+</html>

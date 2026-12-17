@@ -1,0 +1,2361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>23ES1201-EXP-07 | Single-Phase Induction Energy Meter — 3D Virtual Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --studio-bg: #0c1426;
+      --bar-bg: #ffffff;
+      --bar-border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-dark: #1d4ed8;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--studio-bg);
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+
+    /* App Shell Layout */
+    #app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--studio-bg);
+    }
+
+    /* MANDATORY: Top studio bar is ALWAYS visible in Normal, Clean View, and Fullscreen */
+    #top-studio-bar {
+      display: flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      flex-direction: column;
+      background: var(--bar-bg);
+      border-bottom: 1px solid var(--bar-border);
+      z-index: 60;
+      flex-shrink: 0;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    #studio-main {
+      position: relative;
+      display: flex;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    /* Left Vertical Icon Rail */
+    #left-rail {
+      width: 52px;
+      background: #ffffff;
+      border-right: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 0;
+      gap: 8px;
+      z-index: 40;
+      flex-shrink: 0;
+      transition: width 0.2s ease, opacity 0.2s ease;
+    }
+    .rail-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #475569;
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      position: relative;
+    }
+    .rail-btn:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .rail-btn.active {
+      background: #eff6ff;
+      color: #2563eb;
+      border-color: #bfdbfe;
+      box-shadow: 0 1px 2px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Collapsible Drawer */
+    #side-drawer {
+      width: 0;
+      opacity: 0;
+      pointer-events: none;
+      background: #ffffff;
+      border-right: 1px solid #e2e8f0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      transition: width 0.22s ease, opacity 0.18s ease;
+      z-index: 35;
+      flex-shrink: 0;
+    }
+    #side-drawer.open {
+      width: 360px;
+      max-width: 82vw;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* 3D Viewport Container */
+    #viewport-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      background: radial-gradient(circle at 50% 35%, #1e3157 0%, #0f1b33 60%, #091020 100%);
+      overflow: hidden;
+    }
+    #webgl-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      cursor: grab;
+    }
+    #webgl-canvas:active { cursor: grabbing; }
+
+    /* Clean View hides only left rail, drawer, and guide pill — NEVER #top-studio-bar */
+    body.clean-view #left-rail,
+    body.clean-view #side-drawer,
+    body.clean-view #guide-banner {
+      display: none !important;
+    }
+
+    /* Custom Range Slider */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+    }
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+    }
+
+    /* Compact Control Buttons */
+    .ctrl-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .ctrl-pill:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+      color: #0f172a;
+    }
+    .ctrl-pill.active {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+    .ctrl-pill.mains-on {
+      background: #16a34a;
+      border-color: #15803d;
+      color: #ffffff;
+    }
+    .ctrl-pill.mains-off {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #b91c1c;
+    }
+    .ctrl-pill.sw-running {
+      background: #d97706;
+      border-color: #b45309;
+      color: #ffffff;
+    }
+
+    /* Scrollbar styling for drawer */
+    #side-drawer::-webkit-scrollbar { width: 6px; }
+    #side-drawer::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    #side-drawer::-webkit-scrollbar-track { background: transparent; }
+
+    /* Tooltip */
+    #hover-tooltip {
+      position: absolute;
+      pointer-events: none;
+      z-index: 45;
+      background: rgba(15, 23, 42, 0.92);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      line-height: 1.35;
+      max-width: 240px;
+      backdrop-filter: blur(6px);
+      display: none;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Top control row horizontal scroll on narrow screens */
+    .controls-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .controls-strip::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <!-- PERMANENT TOP STUDIO CONTROL BAR (NEVER HIDDEN IN CLEAN VIEW OR FULLSCREEN) -->
+    <header id="top-studio-bar">
+      <!-- Row 1: Identity & Status -->
+      <div class="flex items-center justify-between px-3 py-1.5 border-b border-slate-100 gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm font-mono-tech">
+            EM07
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm font-bold text-slate-900 leading-tight truncate">
+              Single-Phase Induction Energy Meter Lab
+            </h1>
+            <p class="text-[11px] text-slate-500 leading-tight truncate">
+              BPUT R23 23ES1201-EXP-07 • 230 V • 50 Hz • 10 A • K = 1200 rev/kWh • Direct-Load Calibration
+            </p>
+          </div>
+        </div>
+        <div class="hidden sm:flex items-center gap-2 shrink-0">
+          <span id="circuit-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            Circuit Wired (7/7)
+          </span>
+          <span id="overload-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+            Overload &gt; 10A
+          </span>
+        </div>
+      </div>
+
+      <!-- Row 2: Live Lab Controls (Always Visible) -->
+      <div class="controls-strip">
+        <!-- Mains ON/OFF -->
+        <button id="btn-mains" class="ctrl-pill mains-off" title="Toggle 230V AC Mains DPST Switch">
+          <span id="mains-dot" class="w-2 h-2 rounded-full bg-red-500"></span>
+          <span id="mains-label">Mains OFF</span>
+        </button>
+
+        <div class="h-5 w-px bg-slate-200 shrink-0"></div>
+
+        <!-- Load Bank Step Slider (0-10 lamps / 0-2000 W) -->
+        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 h-[30px] shrink-0">
+          <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Load</span>
+          <input id="slider-load" type="range" min="0" max="10" step="1" value="0" class="studio-slider w-24 sm:w-28" title="Lamp Load Bank Step (0 to 10 lamps, 200 W each)" />
+          <span id="label-load" class="font-mono-tech text-[11.5px] font-semibold text-slate-800 min-w-[92px] text-right">
+            0/10 • 0W
+          </span>
+        </div>
+
+        <!-- Power Factor Selector -->
+        <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 h-[30px] shrink-0">
+          <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">PF</span>
+          <select id="select-pf" class="bg-transparent text-xs font-mono-tech font-semibold text-slate-800 outline-none cursor-pointer" title="Load Power Factor cos(phi)">
+            <option value="1.00">1.00 (Unity)</option>
+            <option value="0.85">0.85 Lag</option>
+            <option value="0.70">0.70 Lag</option>
+            <option value="0.50">0.50 Lag</option>
+          </select>
+        </div>
+
+        <div class="h-5 w-px bg-slate-200 shrink-0"></div>
+
+        <!-- Stopwatch Controls -->
+        <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-1.5 h-[30px] shrink-0">
+          <button id="btn-sw-toggle" class="h-[22px] px-2 rounded text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer" title="Start / Pause Calibration Stopwatch">
+            Start SW
+          </button>
+          <button id="btn-sw-reset" class="h-[22px] px-1.5 rounded text-[11px] font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition cursor-pointer" title="Reset Stopwatch & Revolution Counter">
+            Reset
+          </button>
+          <span id="label-sw" class="font-mono-tech text-[11.5px] font-semibold text-slate-800 px-1 min-w-[96px] text-center">
+            00.0s • 0 rev
+          </span>
+        </div>
+
+        <div class="flex-1 min-w-[8px]"></div>
+
+        <!-- 3D Inspection & Viewport Controls -->
+        <button id="btn-cutaway" class="ctrl-pill" title="Toggle Glass Cover Cutaway">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Cutaway</span>
+        </button>
+        <button id="btn-explode" class="ctrl-pill" title="Toggle Exploded Internal Assembly">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          <span>Explode</span>
+        </button>
+        <button id="btn-reset-view" class="ctrl-pill" title="Reset 3D Camera View">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          <span class="hidden md:inline">Reset View</span>
+        </button>
+        <button id="btn-clean-view" class="ctrl-pill" title="Toggle Clean View (Hides Side Rail Only)">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+        <button id="btn-fullscreen" class="ctrl-pill" title="Toggle Fullscreen Mode">
+          <svg id="fs-icon-expand" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          <svg id="fs-icon-compress" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN STUDIO AREA -->
+    <div id="studio-main">
+      <!-- LEFT ICON RAIL -->
+      <aside id="left-rail" aria-label="Laboratory Tools">
+        <button class="rail-btn" data-panel="apparatus" title="Apparatus & Camera Focus">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        </button>
+        <button class="rail-btn" data-panel="wiring" title="Circuit Connections & 3D Harness">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="5" r="2.5"/><path d="M7.5 19h4.5a4 4 0 0 0 4-4V7.5"/></svg>
+        </button>
+        <button class="rail-btn" data-panel="dso" title="Live AC Waveforms & Flux Phasor">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </button>
+        <button class="rail-btn" data-panel="graph" title="Error vs. Load % Calibration Curve">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15c3-5 6-5 10-1"/></svg>
+        </button>
+        <button class="rail-btn" data-panel="table" title="Observation Table & SI Calculations">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+      </aside>
+
+      <!-- COLLAPSIBLE SIDE DRAWER -->
+      <section id="side-drawer" aria-label="Tool Drawer">
+        <!-- Panel 1: Apparatus & Focus -->
+        <div id="panel-apparatus" class="drawer-panel hidden p-4 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Apparatus &amp; Camera Focus</h2>
+              <p class="text-[11px] text-slate-500">Click any unit to inspect in 3D</p>
+            </div>
+            <button class="close-drawer text-slate-400 hover:text-slate-700 text-lg leading-none cursor-pointer">&times;</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="focusEquipment('bench')" class="p-2 text-left rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition cursor-pointer">
+              <div class="text-xs font-semibold text-slate-800">Full Workbench</div>
+              <div class="text-[10.5px] text-slate-500">Overview angle</div>
+            </button>
+            <button onclick="focusEquipment('meter')" class="p-2 text-left rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition cursor-pointer">
+              <div class="text-xs font-semibold text-slate-800">Energy Meter</div>
+              <div class="text-[10.5px] text-slate-500">Disc &amp; Register</div>
+            </button>
+            <button onclick="focusEquipment('internals')" class="p-2 text-left rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition cursor-pointer">
+              <div class="text-xs font-semibold text-slate-800">Rotor &amp; Magnets</div>
+              <div class="text-[10.5px] text-slate-500">Auto-enables Cutaway</div>
+            </button>
+            <button onclick="focusEquipment('panel')" class="p-2 text-left rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition cursor-pointer">
+              <div class="text-xs font-semibold text-slate-800">Metering Panel</div>
+              <div class="text-[10.5px] text-slate-500">V, A &amp; Wattmeter</div>
+            </button>
+            <button onclick="focusEquipment('load')" class="p-2 text-left rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition cursor-pointer">
+              <div class="text-xs font-semibold text-slate-800">Lamp Load Bank</div>
+              <div class="text-[10.5px] text-slate-500">10 × 200W + Choke</div>
+            </button>
+            <button onclick="focusEquipment('switch')" class="p-2 text-left rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition cursor-pointer">
+              <div class="text-xs font-semibold text-slate-800">DPST Knife Switch</div>
+              <div class="text-[10.5px] text-slate-500">230V AC Mains</div>
+            </button>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-700">Simulation Time Scale</span>
+              <span id="timescale-val" class="font-mono-tech text-xs font-bold text-blue-600">1× Real-Time</span>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="setTimeScale(1)" data-ts="1" class="ts-btn flex-1 py-1 rounded text-xs font-semibold bg-blue-600 text-white cursor-pointer">1×</button>
+              <button onclick="setTimeScale(2)" data-ts="2" class="ts-btn flex-1 py-1 rounded text-xs font-semibold bg-white border border-slate-300 text-slate-700 cursor-pointer">2×</button>
+              <button onclick="setTimeScale(5)" data-ts="5" class="ts-btn flex-1 py-1 rounded text-xs font-semibold bg-white border border-slate-300 text-slate-700 cursor-pointer">5×</button>
+            </div>
+            <p class="text-[10.5px] text-slate-500 leading-snug">
+              Speed up disc revolutions &amp; stopwatch proportionally at light loads (1–2 lamps) without altering SI calibration accuracy.
+            </p>
+          </div>
+
+          <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-3 space-y-1.5 text-[11.5px] text-slate-700">
+            <div class="font-bold text-blue-900">Nameplate Specifications</div>
+            <div class="grid grid-cols-2 gap-y-1 font-mono-tech text-[11px]">
+              <span class="text-slate-500">Voltage:</span><span class="font-semibold">230 V AC, 50 Hz</span>
+              <span class="text-slate-500">Current:</span><span class="font-semibold">10 A (Basic)</span>
+              <span class="text-slate-500">Constant (K):</span><span class="font-semibold">1200 rev/kWh</span>
+              <span class="text-slate-500">Accuracy:</span><span class="font-semibold">IS 13010 Class 2.0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 2: Circuit Connections -->
+        <div id="panel-wiring" class="drawer-panel hidden p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">3D Circuit Connections</h2>
+              <p class="text-[11px] text-slate-500">Click terminals in 3D or use Auto-Wire</p>
+            </div>
+            <button class="close-drawer text-slate-400 hover:text-slate-700 text-lg leading-none cursor-pointer">&times;</button>
+          </div>
+
+          <div class="flex gap-2">
+            <button onclick="autoCompleteWiring()" class="flex-1 py-1.5 px-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition cursor-pointer">
+              Auto-Wire All
+            </button>
+            <button onclick="clearAllWires()" class="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold transition cursor-pointer">
+              Clear Wires
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+            <span class="text-xs font-medium text-slate-700">Show 3D Harness Cables</span>
+            <input id="chk-show-wires" type="checkbox" checked class="w-4 h-4 accent-blue-600 cursor-pointer" />
+          </div>
+
+          <div id="wire-prompt-box" class="hidden text-[11.5px] bg-amber-50 border border-amber-200 text-amber-800 rounded-lg p-2.5"></div>
+
+          <div id="wire-list" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Panel 3: Live AC Waveforms & Phasor -->
+        <div id="panel-dso" class="drawer-panel hidden p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Live Waveforms &amp; Flux Phasor</h2>
+              <p class="text-[11px] text-slate-500">50 Hz Supply V(t), I(t) &amp; Driving Fluxes</p>
+            </div>
+            <button class="close-drawer text-slate-400 hover:text-slate-700 text-lg leading-none cursor-pointer">&times;</button>
+          </div>
+
+          <div class="rounded-xl overflow-hidden border border-slate-800 bg-slate-950 p-2">
+            <div class="flex items-center justify-between text-[10.5px] font-mono-tech text-slate-400 mb-1 px-1">
+              <span>CH1: V(t) 230Vrms</span>
+              <span>CH2: I(t) &amp; p(t)</span>
+              <span>50.0 Hz</span>
+            </div>
+            <canvas id="dso-canvas" width="320" height="175" class="w-full h-[175px] block rounded"></canvas>
+          </div>
+
+          <div class="rounded-xl overflow-hidden border border-slate-800 bg-slate-950 p-2">
+            <div class="flex items-center justify-between text-[10.5px] font-mono-tech text-slate-400 mb-1 px-1">
+              <span>INDUCTION METER PHASOR</span>
+              <span id="phasor-angle-lbl">φ = 0.0°</span>
+            </div>
+            <canvas id="phasor-canvas" width="320" height="175" class="w-full h-[175px] block rounded"></canvas>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-[11px] text-slate-600 leading-relaxed">
+            <strong class="text-slate-800">Driving Torque:</strong>
+            <span class="font-mono-tech">T<sub>d</sub> &prop; &Phi;<sub>sh</sub>&Phi;<sub>se</sub> sin(90&deg; &minus; &phi;) &prop; VI cos(&phi;)</span><br />
+            <strong class="text-slate-800">Braking Torque:</strong>
+            <span class="font-mono-tech">T<sub>b</sub> &prop; &Phi;<sub>m</sub><sup>2</sup> N</span> &rArr; Steady speed <span class="font-mono-tech">N &prop; P</span>.
+          </div>
+        </div>
+
+        <!-- Panel 4: Error vs. Load % Plot -->
+        <div id="panel-graph" class="drawer-panel hidden p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Error vs. Load % Curve</h2>
+              <p class="text-[11px] text-slate-500">Live calibration &amp; IS Class 2.0 limits (&plusmn;2%)</p>
+            </div>
+            <button class="close-drawer text-slate-400 hover:text-slate-700 text-lg leading-none cursor-pointer">&times;</button>
+          </div>
+
+          <div class="rounded-xl overflow-hidden border border-slate-800 bg-slate-950 p-2">
+            <canvas id="error-graph-canvas" width="320" height="230" class="w-full h-[230px] block rounded"></canvas>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+              <div class="text-[10.5px] text-slate-500">Load Percentage</div>
+              <div id="graph-load-pct" class="font-mono-tech font-bold text-slate-900 text-sm">0%</div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+              <div class="text-[10.5px] text-slate-500">Calibration Error</div>
+              <div id="graph-err-val" class="font-mono-tech font-bold text-blue-600 text-sm">0.00%</div>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-slate-600 leading-relaxed">
+            Light loads show slight negative error (friction drag); mid-loads show slight positive error; heavy loads droop slightly due to series-coil self-braking flux.
+          </p>
+        </div>
+
+        <!-- Panel 5: Observation Table & SI Calculations -->
+        <div id="panel-table" class="drawer-panel hidden p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Observation Table</h2>
+              <p class="text-[11px] text-slate-500">K = 1200 rev/kWh • Direct-Load Method</p>
+            </div>
+            <button class="close-drawer text-slate-400 hover:text-slate-700 text-lg leading-none cursor-pointer">&times;</button>
+          </div>
+
+          <!-- Live Calculation Box -->
+          <div class="bg-slate-900 text-slate-100 rounded-xl p-3 font-mono-tech text-[11px] space-y-1">
+            <div class="flex justify-between"><span class="text-slate-400">E_true = (V·I·cosφ·t)/(3.6e6):</span><span id="calc-etrue" class="text-emerald-400 font-bold">0.00000 kWh</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">E_meas = N_rev / 1200:</span><span id="calc-emeas" class="text-sky-400 font-bold">0.00000 kWh</span></div>
+            <div class="flex justify-between border-t border-slate-700 pt-1 mt-1"><span class="text-slate-300">% Error = ((Em−Et)/Et)×100:</span><span id="calc-err" class="text-amber-400 font-bold">0.00 %</span></div>
+          </div>
+
+          <div class="flex gap-1.5">
+            <button onclick="recordObservation()" class="flex-1 py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition cursor-pointer">
+              + Record
+            </button>
+            <button onclick="exportObservationsCSV()" class="py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-semibold transition cursor-pointer">
+              CSV
+            </button>
+            <button onclick="clearObservations()" class="py-1.5 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold transition cursor-pointer">
+              Clear
+            </button>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-[10.5px] font-mono-tech text-left border-collapse">
+              <thead class="bg-slate-100 text-slate-600">
+                <tr>
+                  <th class="p-1.5 border-b">#</th>
+                  <th class="p-1.5 border-b">Load</th>
+                  <th class="p-1.5 border-b">P(W)</th>
+                  <th class="p-1.5 border-b">N</th>
+                  <th class="p-1.5 border-b">t(s)</th>
+                  <th class="p-1.5 border-b">%Err</th>
+                </tr>
+              </thead>
+              <tbody id="obs-tbody" class="divide-y divide-slate-100 text-slate-800">
+                <tr>
+                  <td colspan="6" class="p-3 text-center text-slate-400 font-sans">
+                    Turn Mains ON, apply load, run Stopwatch, and click <strong>+ Record</strong>.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3D WEBGL VIEWPORT -->
+      <main id="viewport-wrap">
+        <canvas id="webgl-canvas"></canvas>
+
+        <!-- Guided Step Pill -->
+        <div id="guide-banner" class="absolute top-3 left-1/2 -translate-x-1/2 z-30 max-w-[92%] sm:max-w-xl bg-slate-900/85 text-slate-100 border border-slate-700/80 backdrop-blur-md rounded-full px-4 py-1.5 text-xs flex items-center gap-2 shadow-lg pointer-events-auto">
+          <span id="guide-dot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+          <span id="guide-text" class="truncate">Step 1: Switch Mains ON and increase Lamp Load Bank (1–10 lamps) to spin the aluminum disc.</span>
+        </div>
+
+        <!-- Hover Tooltip -->
+        <div id="hover-tooltip"></div>
+
+        <!-- Bottom-Left Live Telemetry HUD -->
+        <div id="hud-telemetry" class="absolute bottom-3 left-3 z-30 bg-slate-950/85 border border-slate-700/75 backdrop-blur-md rounded-xl px-3 py-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-tech text-[11.5px] text-slate-200 shadow-xl">
+          <span>V: <strong id="hud-v" class="text-sky-400">0.0V</strong></span>
+          <span>I: <strong id="hud-i" class="text-emerald-400">0.00A</strong></span>
+          <span>P: <strong id="hud-p" class="text-amber-400">0W</strong></span>
+          <span>PF: <strong id="hud-pf" class="text-violet-300">1.00</strong></span>
+          <span>Disc: <strong id="hud-rpm" class="text-rose-400">0.0 RPM</strong></span>
+          <span>Err: <strong id="hud-err" class="text-cyan-300">0.00%</strong></span>
+        </div>
+
+        <!-- Bottom-Right Quick Actions (+ Record, Zoom +/-) -->
+        <div class="absolute bottom-3 right-3 z-30 flex items-center gap-1.5">
+          <button onclick="recordObservation()" class="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg transition cursor-pointer flex items-center gap-1" title="Record current calibration reading">
+            <span>+ Record</span>
+          </button>
+          <button onclick="nudgeZoom(0.84)" class="w-8 h-8 rounded-lg bg-slate-900/85 hover:bg-slate-800 border border-slate-700 text-slate-100 text-sm font-bold shadow-lg transition cursor-pointer" title="Zoom In">+</button>
+          <button onclick="nudgeZoom(1.18)" class="w-8 h-8 rounded-lg bg-slate-900/85 hover:bg-slate-800 border border-slate-700 text-slate-100 text-sm font-bold shadow-lg transition cursor-pointer" title="Zoom Out">&minus;</button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. LAB STATE & SI PHYSICS MODEL (BPUT R23 23ES1201-EXP-07)
+      // =========================================================================
+      const METER_K = 1200; // rev/kWh
+      const RATED_V = 230.0; // Volts AC
+      const RATED_FREQ = 50.0; // Hz
+      const LAMP_WATTS = 200.0; // 200 W per lamp step (10 steps = 2000 W)
+
+      const state = {
+        mainsOn: false,
+        loadSteps: 0, // 0..10
+        pf: 1.00, // 1.00, 0.85, 0.70, 0.50
+        timeScale: 1,
+
+        // Live SI electrical quantities
+        voltage: 0,
+        current: 0,
+        truePower: 0, // W
+        apparentPower: 0, // VA
+        reactivePower: 0, // VAR
+        discRevPerSec: 0, // actual revolutions/sec
+        discAngle: 0, // radians
+        totalEnergyKWh: 0.1420, // cyclometer register reading
+
+        // Stopwatch & calibration counters
+        swRunning: false,
+        swTime: 0, // seconds
+        swRevsExact: 0, // continuous revolutions during stopwatch run
+        swRevsCount: 0, // integer mark crossings
+        lastDiscTurns: 0,
+        modelErrorPct: 0,
+        measuredErrorPct: 0,
+        eTrueKWh: 0,
+        eMeasKWh: 0,
+
+        // 3D Inspection & UI
+        cutaway: false,
+        exploded: false,
+        cleanView: false,
+        activePanel: null,
+        showWires: true,
+
+        // Interactive Wiring
+        selectedTerminal: null,
+        observations: []
+      };
+
+      // 7 Required Circuit Connections
+      const REQUIRED_WIRES = [
+        { id: 'W1', from: 'SW_L', to: 'EM_S1', label: 'Mains L → Energy Meter S1 (Phase In)', color: 0xdc2626, hex: '#dc2626', connected: true },
+        { id: 'W2', from: 'SW_N', to: 'EM_S2', label: 'Mains N → Energy Meter S2 (Neutral In)', color: 0x1e293b, hex: '#1e293b', connected: true },
+        { id: 'W3', from: 'EM_L1', to: 'PN_A1', label: 'Energy Meter L1 → Ammeter A1', color: 0xef4444, hex: '#ef4444', connected: true },
+        { id: 'W4', from: 'PN_A2', to: 'PN_WM', label: 'Ammeter A2 → Wattmeter M (Current Coil)', color: 0xf59e0b, hex: '#f59e0b', connected: true },
+        { id: 'W5', from: 'PN_WL', to: 'LD_P', label: 'Wattmeter L → Lamp Load Bank (+)', color: 0xb91c1c, hex: '#b91c1c', connected: true },
+        { id: 'W6', from: 'EM_L2', to: 'LD_N', label: 'Energy Meter L2 → Lamp Load Bank (−)', color: 0x0f172a, hex: '#0f172a', connected: true },
+        { id: 'W7', from: 'EM_L1', to: 'PN_VP', label: 'Voltmeter & Wattmeter Pressure Coil Tap', color: 0x2563eb, hex: '#2563eb', connected: true }
+      ];
+
+      function isCircuitComplete() {
+        return REQUIRED_WIRES.every(function (w) { return w.connected; });
+      }
+
+      // Realistic IS 13010 Class 2.0 induction energy meter error curve (% error vs load fraction & PF)
+      function computeModelErrorPct(loadFraction, pf) {
+        if (loadFraction <= 0.001) return 0;
+        // S-shaped characteristic: friction drag at 10%, slight positive peak at 50-60%, self-braking droop at 100%
+        var x = loadFraction; // 0.1 .. 1.0
+        var frictionTerm = -0.155 / (x + 0.03);
+        var midPeakTerm = 1.65 * Math.sin(Math.PI * x);
+        var selfBrakeTerm = -1.45 * x * x;
+        var pfLagError = -0.75 * (1.0 - pf) * (0.4 + 0.6 * x);
+        return frictionTerm + midPeakTerm + selfBrakeTerm + pfLagError;
+      }
+
+      function updatePhysics(dtReal) {
+        var wired = isCircuitComplete();
+        var active = state.mainsOn && wired;
+
+        if (!active) {
+          state.voltage = 0;
+          state.current = 0;
+          state.truePower = 0;
+          state.apparentPower = 0;
+          state.reactivePower = 0;
+          state.discRevPerSec = 0;
+          state.modelErrorPct = 0;
+        } else {
+          // Slight realistic source regulation drop with load current
+          var estP = state.loadSteps * LAMP_WATTS;
+          var estI = estP / (RATED_V * state.pf);
+          state.voltage = Math.max(218, RATED_V - 0.14 * estI);
+          state.truePower = state.loadSteps * LAMP_WATTS * Math.pow(state.voltage / RATED_V, 2);
+          state.apparentPower = state.truePower / state.pf;
+          state.current = state.voltage > 1 ? state.apparentPower / state.voltage : 0;
+          var sinPhi = Math.sqrt(Math.max(0, 1 - state.pf * state.pf));
+          state.reactivePower = state.apparentPower * sinPhi;
+
+          var loadFrac = state.loadSteps / 10.0;
+          state.modelErrorPct = computeModelErrorPct(loadFrac, state.pf);
+
+          // True rev/s = (P_true * K) / (1000 * 3600)
+          var trueRevPerSec = (state.truePower * METER_K) / 3600000.0;
+          state.discRevPerSec = trueRevPerSec * (1.0 + state.modelErrorPct / 100.0);
+        }
+
+        // Advance disc rotation & stopwatch
+        var dtSim = dtReal * state.timeScale;
+        if (state.discRevPerSec > 0) {
+          var dRevs = state.discRevPerSec * dtSim;
+          state.discAngle = (state.discAngle + dRevs * Math.PI * 2) % (Math.PI * 2);
+          state.totalEnergyKWh += dRevs / METER_K;
+
+          if (state.swRunning) {
+            state.swTime += dtSim;
+            state.swRevsExact += dRevs;
+            state.swRevsCount = Math.floor(state.swRevsExact);
+          }
+        } else if (state.swRunning && active) {
+          state.swTime += dtSim;
+        }
+
+        // Exact SI Calibration Equations
+        if (state.swTime > 0.01 && state.truePower > 0.1) {
+          state.eTrueKWh = (state.voltage * state.current * state.pf * state.swTime) / (1000.0 * 3600.0);
+          state.eMeasKWh = state.swRevsExact / METER_K;
+          state.measuredErrorPct = state.eTrueKWh > 1e-12
+            ? ((state.eMeasKWh - state.eTrueKWh) / state.eTrueKWh) * 100.0
+            : 0;
+        } else {
+          state.eTrueKWh = 0;
+          state.eMeasKWh = 0;
+          state.measuredErrorPct = state.loadSteps > 0 && active ? state.modelErrorPct : 0;
+        }
+      }
+
+      // =========================================================================
+      // 2. THREE.JS r128 SCENE, RENDERER, LIGHTING & CAMERA
+      // =========================================================================
+      const canvas = document.getElementById('webgl-canvas');
+      const viewportWrap = document.getElementById('viewport-wrap');
+
+      const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0f1a30);
+      scene.fog = new THREE.FogExp2(0x0f1a30, 0.022);
+
+      const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 100);
+      camera.position.set(0.3, 4.4, 9.6);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.target.set(0, 1.3, 0);
+      controls.minDistance = 2.1;
+      controls.maxDistance = 18;
+      controls.maxPolarAngle = Math.PI * 0.49;
+
+      // Studio Lighting
+      const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.85);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+      keyLight.position.set(6, 11, 7);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 2048;
+      keyLight.shadow.mapSize.height = 2048;
+      keyLight.shadow.camera.near = 1;
+      keyLight.shadow.camera.far = 30;
+      keyLight.shadow.camera.left = -8;
+      keyLight.shadow.camera.right = 8;
+      keyLight.shadow.camera.top = 7;
+      keyLight.shadow.camera.bottom = -5;
+      keyLight.shadow.bias = -0.0005;
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.48);
+      rimLight.position.set(-7, 6, -6);
+      scene.add(rimLight);
+
+      const frontFill = new THREE.DirectionalLight(0xf8fafc, 0.35);
+      frontFill.position.set(0, 3, 9);
+      scene.add(frontFill);
+
+      // Floor Grid
+      const gridHelper = new THREE.GridHelper(34, 34, 0x253b66, 0x172542);
+      gridHelper.position.y = -1.62;
+      scene.add(gridHelper);
+
+      // =========================================================================
+      // 3. PROCEDURAL CANVAS TEXTURES (NAMEPLATES, METERS, REGISTER)
+      // =========================================================================
+      function createBenchLabelTexture(title, sub, accentHex) {
+        var c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 160;
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, 512, 160);
+        ctx.strokeStyle = accentHex || '#38bdf8';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(8, 8, 496, 144);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 34px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(title, 256, 72);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 22px JetBrains Mono, monospace';
+        ctx.fillText(sub, 256, 118);
+        var tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      // Live Panel Meter Canvas Generator (Voltmeter, Ammeter, Wattmeter)
+      function createPanelMeterCanvas(title, unit, maxVal, accentColor) {
+        var c = document.createElement('canvas');
+        c.width = 320;
+        c.height = 280;
+        var ctx = c.getContext('2d');
+        var tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+
+        function draw(value, extraText) {
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(0, 0, 320, 280);
+
+          // Metallic inner bezel
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 8;
+          ctx.strokeRect(4, 4, 312, 272);
+
+          // Title
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 20px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(title, 160, 36);
+
+          // Scale arc
+          var cx = 160, cy = 202, r = 112;
+          var startA = Math.PI * 1.18;
+          var endA = Math.PI * 1.82;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, startA, endA);
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          // Colored danger/operating zone
+          ctx.beginPath();
+          ctx.arc(cx, cy, r - 6, startA + (endA - startA) * 0.8, endA);
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 5;
+          ctx.stroke();
+
+          // Ticks
+          var numMajor = 5;
+          for (var i = 0; i <= numMajor * 2; i++) {
+            var frac = i / (numMajor * 2);
+            var ang = startA + frac * (endA - startA);
+            var isMajor = i % 2 === 0;
+            var r0 = r - (isMajor ? 14 : 8);
+            var r1 = r + 2;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
+            ctx.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = isMajor ? 2.5 : 1.3;
+            ctx.stroke();
+
+            if (isMajor) {
+              var lblVal = Math.round(maxVal * frac);
+              ctx.fillStyle = '#334155';
+              ctx.font = 'bold 14px JetBrains Mono, monospace';
+              ctx.fillText(String(lblVal), cx + Math.cos(ang) * (r - 30), cy + Math.sin(ang) * (r - 30) + 5);
+            }
+          }
+
+          // Needle
+          var clamped = Math.max(0, Math.min(maxVal, value));
+          var nAng = startA + (clamped / maxVal) * (endA - startA);
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + Math.cos(nAng) * (r - 12), cy + Math.sin(nAng) * (r - 12));
+          ctx.strokeStyle = accentColor || '#dc2626';
+          ctx.lineWidth = 3.5;
+          ctx.stroke();
+
+          // Pivot cap
+          ctx.beginPath();
+          ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+          ctx.fillStyle = '#0f172a';
+          ctx.fill();
+
+          // Digital readout pill
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(68, 224, 184, 38);
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = 'bold 21px JetBrains Mono, monospace';
+          var txt = (maxVal >= 1000 ? Math.round(value) : value.toFixed(maxVal <= 20 ? 2 : 1)) + ' ' + unit;
+          ctx.fillText(txt, 160, 250);
+
+          if (extraText) {
+            ctx.fillStyle = '#64748b';
+            ctx.font = 'bold 13px JetBrains Mono, monospace';
+            ctx.fillText(extraText, 160, 152);
+          }
+
+          tex.needsUpdate = true;
+        }
+
+        draw(0, '');
+        return { texture: tex, draw: draw };
+      }
+
+      // Energy Meter Nameplate & Cyclometer Register Texture
+      function createEnergyMeterRegisterCanvas() {
+        var c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 256;
+        var ctx = c.getContext('2d');
+        var tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+
+        function draw(kwhVal, isEnergized) {
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(0, 0, 512, 256);
+
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 6;
+          ctx.strokeRect(6, 6, 500, 244);
+
+          // Top Header
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 24px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('1-PHASE 2-WIRE AC kWh METER', 256, 38);
+
+          // Cyclometer Drum Window
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(76, 56, 360, 68);
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(76, 56, 360, 68);
+
+          var formatted = kwhVal.toFixed(2).padStart(7, '0'); // e.g. 0000.14
+          var digits = formatted.replace('.', '').slice(-6); // 6 digits (4 black + 2 red tenths)
+          for (var i = 0; i < 6; i++) {
+            var x = 90 + i * 56;
+            ctx.fillStyle = i >= 4 ? '#991b1b' : '#1e293b';
+            ctx.fillRect(x, 64, 48, 52);
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(x, 64, 48, 52);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 34px JetBrains Mono, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(digits[i], x + 24, 102);
+          }
+
+          // Decimal point
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          ctx.arc(310, 110, 4, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Spec line
+          ctx.fillStyle = '#1e293b';
+          ctx.font = 'bold 21px JetBrains Mono, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('230V  •  50Hz  •  10A  •  CL 2.0', 256, 162);
+
+          ctx.fillStyle = '#1d4ed8';
+          ctx.font = 'bold 25px JetBrains Mono, monospace';
+          ctx.fillText('K = 1200 rev / kWh', 256, 200);
+
+          // Status badge
+          ctx.fillStyle = isEnergized ? '#16a34a' : '#64748b';
+          ctx.font = 'bold 16px Inter, sans-serif';
+          ctx.fillText(isEnergized ? '● ENERGIZED (50 Hz)' : '○ STANDBY', 256, 232);
+
+          tex.needsUpdate = true;
+        }
+
+        draw(state.totalEnergyKWh, false);
+        return { texture: tex, draw: draw };
+      }
+
+      // =========================================================================
+      // 4. BUILD PHOTOREALISTIC 3D WORKBENCH & APPARATUS
+      // =========================================================================
+      const interactiveMeshes = [];
+      const terminalMap = {}; // id -> { pos: THREE.Vector3, mesh: THREE.Mesh, label: string }
+
+      function tagInteractive(mesh, title, desc, focusKey) {
+        mesh.userData.tooltipTitle = title;
+        mesh.userData.tooltipDesc = desc;
+        mesh.userData.focusKey = focusKey;
+        interactiveMeshes.push(mesh);
+      }
+
+      function addBindingPost(parent, id, label, x, y, z, colorHex) {
+        var postGroup = new THREE.Group();
+        postGroup.position.set(x, y, z);
+
+        var collar = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.075, 0.085, 0.09, 16),
+          new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.2 })
+        );
+        postGroup.add(collar);
+
+        var stud = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.04, 0.04, 0.14, 14),
+          new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.25, metalness: 0.85 })
+        );
+        stud.position.y = 0.06;
+        postGroup.add(stud);
+
+        parent.add(postGroup);
+
+        // Store world-space anchor after parent transform
+        parent.updateMatrixWorld(true);
+        var worldPos = new THREE.Vector3(0, 0.1, 0);
+        postGroup.localToWorld(worldPos);
+
+        collar.userData.terminalId = id;
+        collar.userData.tooltipTitle = 'Terminal ' + id;
+        collar.userData.tooltipDesc = label + ' (Click in wiring mode to connect)';
+        interactiveMeshes.push(collar);
+
+        terminalMap[id] = { id: id, label: label, pos: worldPos, mesh: collar };
+        return postGroup;
+      }
+
+      // --- A. LABORATORY WORKBENCH ---
+      const benchGroup = new THREE.Group();
+      scene.add(benchGroup);
+
+      const benchTop = new THREE.Mesh(
+        new THREE.BoxGeometry(11.6, 0.24, 5.2),
+        new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.55, metalness: 0.12 })
+      );
+      benchTop.position.set(0, 0, 0);
+      benchTop.receiveShadow = true;
+      benchTop.castShadow = true;
+      benchGroup.add(benchTop);
+
+      // Insulated dark rubber mat
+      const rubberMat = new THREE.Mesh(
+        new THREE.BoxGeometry(10.8, 0.03, 4.4),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.88, metalness: 0.05 })
+      );
+      rubberMat.position.set(0, 0.135, 0);
+      rubberMat.receiveShadow = true;
+      benchGroup.add(rubberMat);
+
+      // 4 Steel Bench Legs
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.65 });
+      [[-5.3, -2.2], [5.3, -2.2], [-5.3, 2.2], [5.3, 2.2]].forEach(function (p) {
+        var leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.5, 0.24), legMat);
+        leg.position.set(p[0], -0.87, p[1]);
+        leg.castShadow = true;
+        benchGroup.add(leg);
+      });
+
+      // --- B. DPST KNIFE SWITCH & 230V AC MAINS UNIT (FAR LEFT) ---
+      const switchGroup = new THREE.Group();
+      switchGroup.position.set(-4.35, 0.15, 0.75);
+      scene.add(switchGroup);
+
+      const swBase = new THREE.Mesh(
+        new THREE.BoxGeometry(1.35, 0.18, 1.6),
+        new THREE.MeshStandardMaterial({ color: 0x1e1b24, roughness: 0.6, metalness: 0.15 })
+      );
+      swBase.position.y = 0.09;
+      swBase.castShadow = true;
+      swBase.receiveShadow = true;
+      switchGroup.add(swBase);
+      tagInteractive(swBase, 'DPST Knife Switch (230V AC)', 'Double-Pole Single-Throw Mains isolator with pilot neon indicator.', 'switch');
+
+      // Nameplate on switch base
+      const swPlate = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.15, 0.34),
+        new THREE.MeshStandardMaterial({ map: createBenchLabelTexture('230V AC MAINS', '50Hz DPST SWITCH', '#ef4444'), roughness: 0.4 })
+      );
+      swPlate.rotation.x = -Math.PI / 2;
+      swPlate.position.set(0, 0.185, 0.52);
+      switchGroup.add(swPlate);
+
+      // Pilot LED indicator
+      const mainsLedMat = new THREE.MeshStandardMaterial({
+        color: 0xef4444,
+        emissive: 0x7f1d1d,
+        emissiveIntensity: 0.6,
+        roughness: 0.2
+      });
+      const mainsLed = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 16), mainsLedMat);
+      mainsLed.position.set(0.42, 0.22, -0.52);
+      switchGroup.add(mainsLed);
+
+      // Copper Knife Blades Pivot Assembly
+      const knifePivot = new THREE.Group();
+      knifePivot.position.set(0, 0.24, -0.35);
+      switchGroup.add(knifePivot);
+
+      const copperMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.25, metalness: 0.88 });
+      [-0.24, 0.24].forEach(function (xOff) {
+        var blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.68), copperMat);
+        blade.position.set(xOff, 0, 0.32);
+        blade.castShadow = true;
+        knifePivot.add(blade);
+      });
+      const crossbar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.68, 0.07, 0.1),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 })
+      );
+      crossbar.position.set(0, 0.02, 0.66);
+      knifePivot.add(crossbar);
+
+      const knifeHandle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.055, 0.065, 0.36, 14),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 })
+      );
+      knifeHandle.rotation.x = Math.PI / 2;
+      knifeHandle.position.set(0, 0.04, 0.85);
+      knifeHandle.castShadow = true;
+      knifePivot.add(knifeHandle);
+      knifePivot.rotation.x = -0.85; // Open (OFF) initially
+
+      addBindingPost(switchGroup, 'SW_L', 'Mains Live (230V Phase)', -0.3, 0.18, -0.62, 0xdc2626);
+      addBindingPost(switchGroup, 'SW_N', 'Mains Neutral', 0.15, 0.18, -0.62, 0x0f172a);
+
+      // --- C. METERING INSTRUMENT PANEL (BACK CENTER-LEFT) ---
+      const panelGroup = new THREE.Group();
+      panelGroup.position.set(-2.25, 0.15, -1.15);
+      scene.add(panelGroup);
+
+      const panelCabinet = new THREE.Mesh(
+        new THREE.BoxGeometry(3.85, 1.55, 1.05),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.4 })
+      );
+      panelCabinet.position.y = 0.775;
+      panelCabinet.castShadow = true;
+      panelCabinet.receiveShadow = true;
+      panelGroup.add(panelCabinet);
+      tagInteractive(panelCabinet, 'Precision Metering Panel', 'AC Voltmeter (0–300V), AC Ammeter (0–15A) & Dynamometer Wattmeter (0–2500W).', 'panel');
+
+      const voltmeterDial = createPanelMeterCanvas('AC VOLTMETER', 'V', 300, '#2563eb');
+      const ammeterDial = createPanelMeterCanvas('AC AMMETER', 'A', 15, '#16a34a');
+      const wattmeterDial = createPanelMeterCanvas('WATTMETER', 'W', 2500, '#d97706');
+
+      [
+        { x: -1.18, dial: voltmeterDial, title: 'AC Voltmeter (0–300V)' },
+        { x: 0.0, dial: ammeterDial, title: 'AC Ammeter (0–15A)' },
+        { x: 1.18, dial: wattmeterDial, title: 'Dynamometer Wattmeter (0–2500W)' }
+      ].forEach(function (m) {
+        var face = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.02, 0.9),
+          new THREE.MeshStandardMaterial({ map: m.dial.texture, roughness: 0.25, metalness: 0.05 })
+        );
+        face.position.set(m.x, 0.92, 0.535);
+        panelGroup.add(face);
+        tagInteractive(face, m.title, 'Live calibrated bench instrument.', 'panel');
+      });
+
+      // Terminal skirt on front of panel
+      addBindingPost(panelGroup, 'PN_VP', 'Voltmeter / Wattmeter Pressure Coil (+)', -1.25, 0.12, 0.62, 0x2563eb);
+      addBindingPost(panelGroup, 'PN_A1', 'Ammeter In (A1)', -0.35, 0.12, 0.62, 0xef4444);
+      addBindingPost(panelGroup, 'PN_A2', 'Ammeter Out (A2)', 0.15, 0.12, 0.62, 0xf59e0b);
+      addBindingPost(panelGroup, 'PN_WM', 'Wattmeter Current Coil In (M)', 0.75, 0.12, 0.62, 0xf59e0b);
+      addBindingPost(panelGroup, 'PN_WL', 'Wattmeter Load Out (L)', 1.3, 0.12, 0.62, 0xb91c1c);
+
+      // --- D. HERO APPARATUS: SINGLE-PHASE INDUCTION ENERGY METER (CENTER FRONT) ---
+      const meterGroup = new THREE.Group();
+      meterGroup.position.set(0.35, 0.15, 0.65);
+      scene.add(meterGroup);
+
+      // Heavy cast-iron bench stand + upright backplate
+      const meterStand = new THREE.Mesh(
+        new THREE.BoxGeometry(1.9, 0.16, 1.35),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55, metalness: 0.5 })
+      );
+      meterStand.position.y = 0.08;
+      meterStand.castShadow = true;
+      meterStand.receiveShadow = true;
+      meterGroup.add(meterStand);
+
+      const meterBackChassis = new THREE.Mesh(
+        new THREE.BoxGeometry(1.75, 2.35, 0.34),
+        new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.5, metalness: 0.35 })
+      );
+      meterBackChassis.position.set(0, 1.32, -0.32);
+      meterBackChassis.castShadow = true;
+      meterGroup.add(meterBackChassis);
+      tagInteractive(meterBackChassis, 'Single-Phase Induction Energy Meter', '230V, 50Hz, 10A, K = 1200 rev/kWh. Toggle Cutaway or Explode to inspect internal electromagnets & disc.', 'meter');
+
+      // Terminal block at bottom of meter (S1, S2, L2, L1)
+      const termBlock = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 0.32, 0.52),
+        new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.65 })
+      );
+      termBlock.position.set(0, 0.32, 0.02);
+      meterGroup.add(termBlock);
+
+      addBindingPost(meterGroup, 'EM_S1', 'Energy Meter S1 (Supply Phase In)', -0.52, 0.18, 0.36, 0xdc2626);
+      addBindingPost(meterGroup, 'EM_S2', 'Energy Meter S2 (Supply Neutral In)', -0.18, 0.18, 0.36, 0x0f172a);
+      addBindingPost(meterGroup, 'EM_L2', 'Energy Meter L2 (Load Neutral Out)', 0.18, 0.18, 0.36, 0x0f172a);
+      addBindingPost(meterGroup, 'EM_L1', 'Energy Meter L1 (Load Phase Out)', 0.52, 0.18, 0.36, 0xef4444);
+
+      // Internal Assembly Parts (with rest & exploded positions)
+      const explodeParts = [];
+      function registerExplodePart(obj, offsetVec) {
+        explodeParts.push({
+          obj: obj,
+          rest: obj.position.clone(),
+          offset: offsetVec
+        });
+      }
+
+      // 1. Shunt (Pressure) Electromagnet — Upper E-Core + Copper Coil
+      const shuntGroup = new THREE.Group();
+      shuntGroup.position.set(0, 1.72, 0.02);
+      meterGroup.add(shuntGroup);
+
+      const siliconSteelMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.38, metalness: 0.78 });
+      const shuntCore = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 0.36), siliconSteelMat);
+      shuntCore.castShadow = true;
+      shuntGroup.add(shuntCore);
+
+      const shuntCoilMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.32, metalness: 0.75 });
+      const shuntCoil = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.34, 24), shuntCoilMat);
+      shuntCoil.position.set(0, -0.06, 0.02);
+      shuntGroup.add(shuntCoil);
+
+      // Copper shading band for 90-degree lag adjustment
+      const shadingBand = new THREE.Mesh(
+        new THREE.TorusGeometry(0.18, 0.025, 10, 24),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25, metalness: 0.9 })
+      );
+      shadingBand.rotation.x = Math.PI / 2;
+      shadingBand.position.set(0, -0.22, 0.02);
+      shuntGroup.add(shadingBand);
+      tagInteractive(shuntCore, 'Shunt (Pressure) Electromagnet', 'Laminated E-core with fine-wire potential coil & copper shading band (90° flux lag).', 'internals');
+      registerExplodePart(shuntGroup, new THREE.Vector3(0, 0.78, 0.15));
+
+      // 2. Series (Current) Electromagnet — Lower U-Core + Heavy Copper Windings
+      const seriesGroup = new THREE.Group();
+      seriesGroup.position.set(0, 0.88, 0.02);
+      meterGroup.add(seriesGroup);
+
+      const seriesYoke = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.26, 0.34), siliconSteelMat);
+      seriesGroup.add(seriesYoke);
+      [-0.28, 0.28].forEach(function (xOff) {
+        var limb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.3), siliconSteelMat);
+        limb.position.set(xOff, 0.18, 0);
+        seriesGroup.add(limb);
+
+        var winding = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.135, 0.135, 0.2, 20),
+          new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.28, metalness: 0.85 })
+        );
+        winding.position.set(xOff, 0.16, 0);
+        seriesGroup.add(winding);
+      });
+      tagInteractive(seriesYoke, 'Series (Current) Electromagnet', 'Heavy-gauge current coils producing load-proportional flux Φ_se.', 'internals');
+      registerExplodePart(seriesGroup, new THREE.Vector3(0, -0.45, 0.25));
+
+      // 3. Spinning Aluminum Rotor Disc + Vertical Spindle + Red Revolution Mark
+      const rotorGroup = new THREE.Group();
+      rotorGroup.position.set(0, 1.32, 0.08);
+      meterGroup.add(rotorGroup);
+
+      const spindle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.028, 0.028, 1.15, 14),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.2, metalness: 0.92 })
+      );
+      spindle.position.y = 0.08;
+      rotorGroup.add(spindle);
+
+      const discSpinGroup = new THREE.Group();
+      rotorGroup.add(discSpinGroup);
+
+      const aluminumDisc = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.58, 0.58, 0.032, 48),
+        new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.22, metalness: 0.86 })
+      );
+      aluminumDisc.castShadow = true;
+      discSpinGroup.add(aluminumDisc);
+
+      // Bold Crimson Revolution Mark (visible through front glass window & edge)
+      const redMarkTop = new THREE.Mesh(
+        new THREE.BoxGeometry(0.085, 0.042, 0.24),
+        new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d, emissiveIntensity: 0.45, roughness: 0.3 })
+      );
+      redMarkTop.position.set(0, 0.002, 0.47);
+      discSpinGroup.add(redMarkTop);
+
+      // Subtle Eddy-Current Glow Ring (lights up proportionally to power)
+      const eddyGlowMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.0,
+        side: THREE.DoubleSide
+      });
+      const eddyRing = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.54, 40), eddyGlowMat);
+      eddyRing.rotation.x = -Math.PI / 2;
+      eddyRing.position.y = 0.02;
+      discSpinGroup.add(eddyRing);
+
+      tagInteractive(aluminumDisc, 'Aluminum Rotor Disc', 'Spins at speed N ∝ P. Count passes of the red mark to compute E_meas = N / 1200 kWh.', 'internals');
+      registerExplodePart(rotorGroup, new THREE.Vector3(0, 0.0, 0.78));
+
+      // 4. Permanent C-Shaped Braking Magnet (Right side of disc)
+      const brakeGroup = new THREE.Group();
+      brakeGroup.position.set(0.56, 1.32, 0.08);
+      meterGroup.add(brakeGroup);
+
+      const magRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.45 });
+      const magBlueMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35, metalness: 0.45 });
+
+      const magTopPole = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.32), magRedMat);
+      magTopPole.position.set(-0.08, 0.14, 0);
+      brakeGroup.add(magTopPole);
+
+      const magBotPole = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.32), magBlueMat);
+      magBotPole.position.set(-0.08, -0.14, 0);
+      brakeGroup.add(magBotPole);
+
+      const magSpine = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.32), siliconSteelMat);
+      magSpine.position.set(0.12, 0, 0);
+      brakeGroup.add(magSpine);
+      tagInteractive(magTopPole, 'Permanent Braking Magnet', 'Alnico C-magnet generating eddy-current braking torque T_b ∝ N.', 'internals');
+      registerExplodePart(brakeGroup, new THREE.Vector3(0.85, 0.0, 0.42));
+
+      // 5. Cyclometer Register & Nameplate Plate (Upper Front inside glass)
+      const registerCanvas = createEnergyMeterRegisterCanvas();
+      const registerPlate = new THREE.Mesh(
+        new THREE.BoxGeometry(1.36, 0.68, 0.05),
+        new THREE.MeshStandardMaterial({ map: registerCanvas.texture, roughness: 0.35 })
+      );
+      registerPlate.position.set(0, 2.02, 0.36);
+      meterGroup.add(registerPlate);
+      tagInteractive(registerPlate, 'Cyclometer kWh Register', '6-digit rolling kWh counter & nameplate (230V, 50Hz, 10A, K = 1200 rev/kWh).', 'meter');
+      registerExplodePart(registerPlate, new THREE.Vector3(0, 0.45, 1.18));
+
+      // 6. Transparent Glass/Polycarbonate Front Cover Housing
+      const glassCoverGroup = new THREE.Group();
+      glassCoverGroup.position.set(0, 1.48, 0.16);
+      meterGroup.add(glassCoverGroup);
+
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xe0f2fe,
+        transparent: true,
+        opacity: 0.28,
+        roughness: 0.08,
+        metalness: 0.05,
+        reflectivity: 0.9,
+        depthWrite: false
+      });
+      const glassBox = new THREE.Mesh(new THREE.BoxGeometry(1.76, 1.98, 0.72), glassMat);
+      glassCoverGroup.add(glassBox);
+
+      // Dark bezel frame around glass edges
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.55 });
+      const topRim = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.08, 0.76), frameMat);
+      topRim.position.y = 0.99;
+      glassCoverGroup.add(topRim);
+      const botRim = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.08, 0.76), frameMat);
+      botRim.position.y = -0.99;
+      glassCoverGroup.add(botRim);
+
+      // Front viewing window index marker (small vertical black tick aligned with disc edge)
+      const indexMarker = new THREE.Mesh(
+        new THREE.BoxGeometry(0.03, 0.16, 0.02),
+        new THREE.MeshBasicMaterial({ color: 0xef4444 })
+      );
+      indexMarker.position.set(0, -0.16, 0.37);
+      glassCoverGroup.add(indexMarker);
+
+      registerExplodePart(glassCoverGroup, new THREE.Vector3(0, 0.0, 1.85));
+
+      // --- E. 10-STEP LAMP LOAD BANK + INDUCTIVE PF CHOKE (RIGHT SIDE) ---
+      const loadGroup = new THREE.Group();
+      loadGroup.position.set(3.45, 0.15, 0.15);
+      scene.add(loadGroup);
+
+      const loadBox = new THREE.Mesh(
+        new THREE.BoxGeometry(2.7, 0.72, 2.0),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.45 })
+      );
+      loadBox.position.y = 0.36;
+      loadBox.castShadow = true;
+      loadBox.receiveShadow = true;
+      loadGroup.add(loadBox);
+      tagInteractive(loadBox, '10-Step Lamp Load Bank (0–2000 W)', 'Ten 200W incandescent lamps + inductive PF choke for direct-load meter calibration.', 'load');
+
+      // Load bank nameplate
+      const loadPlate = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.85, 0.44),
+        new THREE.MeshStandardMaterial({ map: createBenchLabelTexture('LAMP LOAD BANK', '10 × 200W • PF CHOKE', '#f59e0b'), roughness: 0.4 })
+      );
+      loadPlate.position.set(0, 0.36, 1.01);
+      loadGroup.add(loadPlate);
+
+      // 10 Glowing Bulbs (2 rows of 5)
+      const lampMeshes = [];
+      const lampLight = new THREE.PointLight(0xffb347, 0, 7.5);
+      lampLight.position.set(0, 1.45, 0);
+      loadGroup.add(lampLight);
+
+      for (var li = 0; li < 10; li++) {
+        var row = Math.floor(li / 5);
+        var col = li % 5;
+        var lx = -0.96 + col * 0.48;
+        var lz = row === 0 ? -0.45 : 0.45;
+
+        var socket = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.13, 0.16, 16),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 })
+        );
+        socket.position.set(lx, 0.78, lz);
+        loadGroup.add(socket);
+
+        var bulbMat = new THREE.MeshStandardMaterial({
+          color: 0xdbeafe,
+          emissive: 0xffa726,
+          emissiveIntensity: 0.0,
+          roughness: 0.15,
+          metalness: 0.05,
+          transparent: true,
+          opacity: 0.88
+        });
+        var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.145, 18, 18), bulbMat);
+        bulb.position.set(lx, 0.99, lz);
+        bulb.castShadow = true;
+        loadGroup.add(bulb);
+        lampMeshes.push({ mesh: bulb, mat: bulbMat });
+      }
+
+      // Inductive PF Selector Knob on right side of load bank
+      const pfKnobGroup = new THREE.Group();
+      pfKnobGroup.position.set(1.38, 0.42, 0);
+      loadGroup.add(pfKnobGroup);
+      const pfKnob = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.16, 0.18, 0.14, 20),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35 })
+      );
+      pfKnob.rotation.z = Math.PI / 2;
+      pfKnobGroup.add(pfKnob);
+      const pfPointer = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, 0.16, 0.03),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.5 })
+      );
+      pfPointer.position.set(0.06, 0.06, 0);
+      pfKnobGroup.add(pfPointer);
+
+      addBindingPost(loadGroup, 'LD_P', 'Lamp Load Bank Input (+)', -1.12, 0.72, 0.78, 0xb91c1c);
+      addBindingPost(loadGroup, 'LD_N', 'Lamp Load Bank Return (−)', -1.12, 0.72, -0.78, 0x0f172a);
+
+      // =========================================================================
+      // 5. 3D CATMULLROMCURVE3 WIRING HARNESS
+      // =========================================================================
+      const wiresGroup = new THREE.Group();
+      scene.add(wiresGroup);
+      const wireMeshMap = {};
+
+      function buildWireMesh(wireDef, idx) {
+        var pStart = terminalMap[wireDef.from].pos.clone();
+        var pEnd = terminalMap[wireDef.to].pos.clone();
+
+        var mid1 = pStart.clone().lerp(pEnd, 0.25);
+        var mid2 = pStart.clone().lerp(pEnd, 0.75);
+        var archY = 0.22 + (idx % 3) * 0.08;
+        var zBow = (idx % 2 === 0 ? 0.35 : -0.32);
+
+        mid1.y = Math.max(0.24, Math.min(pStart.y, pEnd.y) - 0.06) + archY * 0.45;
+        mid2.y = Math.max(0.24, Math.min(pStart.y, pEnd.y) - 0.06) + archY * 0.45;
+        mid1.z += zBow * 0.55;
+        mid2.z += zBow * 0.55;
+
+        var curve = new THREE.CatmullRomCurve3([pStart, mid1, mid2, pEnd]);
+        var geom = new THREE.TubeGeometry(curve, 36, 0.026, 10, false);
+        var mat = new THREE.MeshStandardMaterial({
+          color: wireDef.color,
+          roughness: 0.42,
+          metalness: 0.1
+        });
+        var mesh = new THREE.Mesh(geom, mat);
+        mesh.castShadow = true;
+        mesh.visible = wireDef.connected && state.showWires;
+        wiresGroup.add(mesh);
+        wireMeshMap[wireDef.id] = mesh;
+      }
+
+      REQUIRED_WIRES.forEach(function (w, idx) { buildWireMesh(w, idx); });
+
+      function syncWireMeshes() {
+        REQUIRED_WIRES.forEach(function (w) {
+          if (wireMeshMap[w.id]) {
+            wireMeshMap[w.id].visible = w.connected && state.showWires;
+          }
+        });
+        renderWireListUI();
+        updateCircuitBadge();
+      }
+
+      // =========================================================================
+      // 6. CAMERA FOCUS TWEENING & RAYCASTER TOOLTIPS / TERMINAL CLICKING
+      // =========================================================================
+      const CAMERA_PRESETS = {
+        bench: { pos: new THREE.Vector3(0.3, 4.4, 9.6), target: new THREE.Vector3(0, 1.3, 0) },
+        meter: { pos: new THREE.Vector3(0.45, 2.35, 4.1), target: new THREE.Vector3(0.35, 1.55, 0.65) },
+        internals: { pos: new THREE.Vector3(1.15, 2.1, 3.35), target: new THREE.Vector3(0.35, 1.45, 0.65) },
+        panel: { pos: new THREE.Vector3(-2.2, 2.1, 2.55), target: new THREE.Vector3(-2.25, 1.0, -0.7) },
+        load: { pos: new THREE.Vector3(3.6, 2.65, 3.85), target: new THREE.Vector3(3.45, 0.85, 0.15) },
+        switch: { pos: new THREE.Vector3(-4.2, 2.0, 3.15), target: new THREE.Vector3(-4.35, 0.4, 0.75) }
+      };
+
+      let camTween = null;
+      window.focusEquipment = function (key) {
+        var preset = CAMERA_PRESETS[key] || CAMERA_PRESETS.bench;
+        if (key === 'internals' && !state.cutaway) {
+          toggleCutawayQuick(true);
+        }
+        camTween = {
+          startPos: camera.position.clone(),
+          endPos: preset.pos.clone(),
+          startTarget: controls.target.clone(),
+          endTarget: preset.target.clone(),
+          t: 0
+        };
+      };
+
+      window.nudgeZoom = function (factor) {
+        var offset = camera.position.clone().sub(controls.target);
+        var len = offset.length() * factor;
+        len = Math.max(controls.minDistance, Math.min(controls.maxDistance, len));
+        offset.setLength(len);
+        camera.position.copy(controls.target).add(offset);
+      };
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      const tooltipEl = document.getElementById('hover-tooltip');
+
+      canvas.addEventListener('pointermove', function (e) {
+        var rect = canvas.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(pointer, camera);
+        var hits = raycaster.intersectObjects(interactiveMeshes, false);
+        if (hits.length > 0) {
+          var obj = hits[0].object;
+          tooltipEl.innerHTML = '<div class="font-semibold text-sky-300">' + obj.userData.tooltipTitle + '</div><div class="text-slate-300 mt-0.5">' + obj.userData.tooltipDesc + '</div>';
+          tooltipEl.style.display = 'block';
+          tooltipEl.style.left = Math.min(rect.width - 250, Math.max(10, e.clientX - rect.left + 14)) + 'px';
+          tooltipEl.style.top = Math.min(rect.height - 70, Math.max(10, e.clientY - rect.top - 10)) + 'px';
+          canvas.style.cursor = 'pointer';
+        } else {
+          tooltipEl.style.display = 'none';
+          canvas.style.cursor = 'grab';
+        }
+      });
+
+      canvas.addEventListener('pointerleave', function () {
+        tooltipEl.style.display = 'none';
+      });
+
+      canvas.addEventListener('click', function (e) {
+        var rect = canvas.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        var hits = raycaster.intersectObjects(interactiveMeshes, false);
+        if (hits.length > 0 && hits[0].object.userData.terminalId) {
+          handleTerminalClick(hits[0].object.userData.terminalId);
+        }
+      });
+
+      function handleTerminalClick(tid) {
+        var promptBox = document.getElementById('wire-prompt-box');
+        if (!state.selectedTerminal) {
+          state.selectedTerminal = tid;
+          promptBox.textContent = 'Selected terminal ' + tid + '. Click destination terminal to complete wire.';
+          promptBox.classList.remove('hidden');
+          return;
+        }
+        var fromId = state.selectedTerminal;
+        state.selectedTerminal = null;
+        if (fromId === tid) {
+          promptBox.classList.add('hidden');
+          return;
+        }
+        var match = REQUIRED_WIRES.find(function (w) {
+          return (w.from === fromId && w.to === tid) || (w.from === tid && w.to === fromId);
+        });
+        if (match) {
+          match.connected = true;
+          syncWireMeshes();
+          promptBox.textContent = 'Connected ' + match.id + ': ' + match.label;
+          promptBox.classList.remove('hidden');
+        } else {
+          promptBox.textContent = 'Invalid connection (' + fromId + ' → ' + tid + '). Check Circuit Connections list.';
+          promptBox.classList.remove('hidden');
+        }
+      }
+
+      // =========================================================================
+      // 7. 2D INSTRUMENT CANVASES (DSO WAVEFORMS, PHASOR, ERROR VS LOAD PLOT)
+      // =========================================================================
+      const dsoCanvas = document.getElementById('dso-canvas');
+      const dsoCtx = dsoCanvas.getContext('2d');
+      const phasorCanvas = document.getElementById('phasor-canvas');
+      const phasorCtx = phasorCanvas.getContext('2d');
+      const errGraphCanvas = document.getElementById('error-graph-canvas');
+      const errGraphCtx = errGraphCanvas.getContext('2d');
+
+      function drawDSOWaveforms(timeSec) {
+        var w = dsoCanvas.width, h = dsoCanvas.height;
+        dsoCtx.fillStyle = '#020617';
+        dsoCtx.fillRect(0, 0, w, h);
+
+        // Grid
+        dsoCtx.strokeStyle = 'rgba(51, 65, 85, 0.5)';
+        dsoCtx.lineWidth = 1;
+        for (var gx = 0; gx <= w; gx += 40) {
+          dsoCtx.beginPath(); dsoCtx.moveTo(gx, 0); dsoCtx.lineTo(gx, h); dsoCtx.stroke();
+        }
+        for (var gy = 0; gy <= h; gy += 35) {
+          dsoCtx.beginPath(); dsoCtx.moveTo(0, gy); dsoCtx.lineTo(w, gy); dsoCtx.stroke();
+        }
+        dsoCtx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        dsoCtx.beginPath(); dsoCtx.moveTo(0, h / 2); dsoCtx.lineTo(w, h / 2); dsoCtx.stroke();
+
+        var midY = h / 2;
+        var phi = Math.acos(state.pf);
+        var vAmp = state.voltage > 1 ? 58 : 0;
+        var iAmp = Math.min(54, state.current * 5.2);
+        var phaseShift = timeSec * 4.2;
+
+        // Instantaneous Power p(t) shaded fill
+        if (vAmp > 0 && iAmp > 0) {
+          dsoCtx.beginPath();
+          dsoCtx.moveTo(0, midY);
+          for (var px = 0; px <= w; px += 2) {
+            var theta = (px / w) * Math.PI * 4 + phaseShift;
+            var pVal = Math.sin(theta) * Math.sin(theta - phi);
+            dsoCtx.lineTo(px, midY - pVal * 46);
+          }
+          dsoCtx.lineTo(w, midY);
+          dsoCtx.closePath();
+          dsoCtx.fillStyle = 'rgba(245, 158, 11, 0.18)';
+          dsoCtx.fill();
+        }
+
+        // Voltage v(t)
+        dsoCtx.beginPath();
+        for (var vx = 0; vx <= w; vx += 2) {
+          var vTh = (vx / w) * Math.PI * 4 + phaseShift;
+          var vy = midY - Math.sin(vTh) * vAmp;
+          if (vx === 0) dsoCtx.moveTo(vx, vy); else dsoCtx.lineTo(vx, vy);
+        }
+        dsoCtx.strokeStyle = '#38bdf8';
+        dsoCtx.lineWidth = 2;
+        dsoCtx.stroke();
+
+        // Current i(t)
+        dsoCtx.beginPath();
+        for (var ix = 0; ix <= w; ix += 2) {
+          var iTh = (ix / w) * Math.PI * 4 + phaseShift - phi;
+          var iy = midY - Math.sin(iTh) * iAmp;
+          if (ix === 0) dsoCtx.moveTo(ix, iy); else dsoCtx.lineTo(ix, iy);
+        }
+        dsoCtx.strokeStyle = '#34d399';
+        dsoCtx.lineWidth = 2;
+        dsoCtx.stroke();
+      }
+
+      function drawPhasorDiagram() {
+        var w = phasorCanvas.width, h = phasorCanvas.height;
+        phasorCtx.fillStyle = '#020617';
+        phasorCtx.fillRect(0, 0, w, h);
+
+        var cx = 115, cy = 88;
+        var phi = Math.acos(state.pf);
+        var phiDeg = (phi * 180 / Math.PI).toFixed(1);
+        document.getElementById('phasor-angle-lbl').textContent = 'φ = ' + phiDeg + '° lag';
+
+        // Axes
+        phasorCtx.strokeStyle = 'rgba(71, 85, 105, 0.55)';
+        phasorCtx.lineWidth = 1;
+        phasorCtx.beginPath();
+        phasorCtx.moveTo(20, cy); phasorCtx.lineTo(w - 20, cy);
+        phasorCtx.moveTo(cx, 12); phasorCtx.lineTo(cx, h - 12);
+        phasorCtx.stroke();
+
+        function arrow(x2, y2, color, lbl) {
+          phasorCtx.strokeStyle = color;
+          phasorCtx.fillStyle = color;
+          phasorCtx.lineWidth = 2.4;
+          phasorCtx.beginPath();
+          phasorCtx.moveTo(cx, cy);
+          phasorCtx.lineTo(x2, y2);
+          phasorCtx.stroke();
+
+          var a = Math.atan2(y2 - cy, x2 - cx);
+          phasorCtx.beginPath();
+          phasorCtx.moveTo(x2, y2);
+          phasorCtx.lineTo(x2 - 8 * Math.cos(a - 0.4), y2 - 8 * Math.sin(a - 0.4));
+          phasorCtx.lineTo(x2 - 8 * Math.cos(a + 0.4), y2 - 8 * Math.sin(a + 0.4));
+          phasorCtx.closePath();
+          phasorCtx.fill();
+
+          phasorCtx.font = 'bold 11px JetBrains Mono, monospace';
+          phasorCtx.fillText(lbl, x2 + 6, y2 + 4);
+        }
+
+        if (state.voltage > 1) {
+          // Reference Voltage V (upward)
+          arrow(cx, cy - 66, '#38bdf8', 'V (230V)');
+          // Shunt flux Φ_sh lags V by 90° (rightward)
+          arrow(cx + 68, cy, '#a78bfa', 'Φ_sh (90°)');
+          // Load Current I & Series Flux Φ_se lag V by φ
+          var iLen = Math.max(18, Math.min(64, state.current * 6.2));
+          if (state.current > 0.05) {
+            var ix = cx + Math.sin(phi) * iLen;
+            var iy = cy - Math.cos(phi) * iLen;
+            arrow(ix, iy, '#34d399', 'I, Φ_se');
+          }
+        } else {
+          phasorCtx.fillStyle = '#64748b';
+          phasorCtx.font = '12px Inter, sans-serif';
+          phasorCtx.fillText('Energize Mains to view phasors', 64, cy + 4);
+        }
+      }
+
+      function drawErrorGraph() {
+        var w = errGraphCanvas.width, h = errGraphCanvas.height;
+        errGraphCtx.fillStyle = '#020617';
+        errGraphCtx.fillRect(0, 0, w, h);
+
+        var padL = 42, padR = 16, padT = 18, padB = 32;
+        var pw = w - padL - padR;
+        var ph = h - padT - padB;
+
+        function mapX(loadPct) { return padL + (loadPct / 100) * pw; }
+        function mapY(errPct) { return padT + ((3.0 - errPct) / 6.0) * ph; } // -3% to +3%
+
+        // Tolerance band ±2% (IS 13010 Class 2.0)
+        errGraphCtx.fillStyle = 'rgba(34, 197, 94, 0.08)';
+        errGraphCtx.fillRect(padL, mapY(2.0), pw, mapY(-2.0) - mapY(2.0));
+
+        // Grid lines
+        errGraphCtx.strokeStyle = 'rgba(51, 65, 85, 0.55)';
+        errGraphCtx.lineWidth = 1;
+        [-3, -2, -1, 0, 1, 2, 3].forEach(function (eVal) {
+          var y = mapY(eVal);
+          errGraphCtx.beginPath();
+          errGraphCtx.moveTo(padL, y);
+          errGraphCtx.lineTo(w - padR, y);
+          errGraphCtx.strokeStyle = eVal === 0 ? 'rgba(148, 163, 184, 0.8)' : (Math.abs(eVal) === 2 ? 'rgba(239, 68, 68, 0.5)' : 'rgba(51, 65, 85, 0.45)');
+          errGraphCtx.stroke();
+
+          errGraphCtx.fillStyle = '#94a3b8';
+          errGraphCtx.font = '10px JetBrains Mono, monospace';
+          errGraphCtx.textAlign = 'right';
+          errGraphCtx.fillText((eVal > 0 ? '+' : '') + eVal + '%', padL - 6, y + 3);
+        });
+
+        [0, 20, 40, 60, 80, 100].forEach(function (lVal) {
+          var x = mapX(lVal);
+          errGraphCtx.beginPath();
+          errGraphCtx.moveTo(x, padT);
+          errGraphCtx.lineTo(x, h - padB);
+          errGraphCtx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+          errGraphCtx.stroke();
+
+          errGraphCtx.fillStyle = '#94a3b8';
+          errGraphCtx.font = '10px JetBrains Mono, monospace';
+          errGraphCtx.textAlign = 'center';
+          errGraphCtx.fillText(lVal + '%', x, h - 14);
+        });
+
+        // Axis title
+        errGraphCtx.fillStyle = '#cbd5e1';
+        errGraphCtx.font = '10px Inter, sans-serif';
+        errGraphCtx.textAlign = 'center';
+        errGraphCtx.fillText('% Rated Load (0–2000 W)', padL + pw / 2, h - 2);
+
+        // Theoretical calibration curve for active PF
+        errGraphCtx.beginPath();
+        for (var lp = 8; lp <= 100; lp += 2) {
+          var eCurve = computeModelErrorPct(lp / 100, state.pf);
+          var cx = mapX(lp);
+          var cy = mapY(eCurve);
+          if (lp === 8) errGraphCtx.moveTo(cx, cy); else errGraphCtx.lineTo(cx, cy);
+        }
+        errGraphCtx.strokeStyle = '#38bdf8';
+        errGraphCtx.lineWidth = 2.2;
+        errGraphCtx.stroke();
+
+        // Recorded observation points
+        state.observations.forEach(function (obs) {
+          var ox = mapX(obs.loadPct);
+          var oy = mapY(Math.max(-3, Math.min(3, obs.errorPct)));
+          errGraphCtx.beginPath();
+          errGraphCtx.arc(ox, oy, 4.5, 0, Math.PI * 2);
+          errGraphCtx.fillStyle = '#34d399';
+          errGraphCtx.fill();
+          errGraphCtx.strokeStyle = '#020617';
+          errGraphCtx.lineWidth = 1.5;
+          errGraphCtx.stroke();
+        });
+
+        // Live operating marker
+        if (state.mainsOn && isCircuitComplete() && state.loadSteps > 0) {
+          var lx = mapX(state.loadSteps * 10);
+          var ly = mapY(Math.max(-3, Math.min(3, state.measuredErrorPct)));
+          errGraphCtx.beginPath();
+          errGraphCtx.arc(lx, ly, 6, 0, Math.PI * 2);
+          errGraphCtx.fillStyle = '#f59e0b';
+          errGraphCtx.fill();
+          errGraphCtx.strokeStyle = '#ffffff';
+          errGraphCtx.lineWidth = 2;
+          errGraphCtx.stroke();
+        }
+      }
+
+      // =========================================================================
+      // 8. UI CONTROLS, DRAWERS, OBSERVATION TABLE & FULLSCREEN HANDLERS
+      // =========================================================================
+      const btnMains = document.getElementById('btn-mains');
+      const mainsDot = document.getElementById('mains-dot');
+      const mainsLabel = document.getElementById('mains-label');
+      const sliderLoad = document.getElementById('slider-load');
+      const labelLoad = document.getElementById('label-load');
+      const selectPF = document.getElementById('select-pf');
+      const btnSwToggle = document.getElementById('btn-sw-toggle');
+      const btnSwReset = document.getElementById('btn-sw-reset');
+      const labelSw = document.getElementById('label-sw');
+      const btnCutaway = document.getElementById('btn-cutaway');
+      const btnExplode = document.getElementById('btn-explode');
+      const btnResetView = document.getElementById('btn-reset-view');
+      const btnCleanView = document.getElementById('btn-clean-view');
+      const btnFullscreen = document.getElementById('btn-fullscreen');
+      const sideDrawer = document.getElementById('side-drawer');
+
+      function updateGuideBanner() {
+        var dot = document.getElementById('guide-dot');
+        var text = document.getElementById('guide-text');
+        if (!isCircuitComplete()) {
+          dot.className = 'w-2 h-2 rounded-full bg-rose-400 shrink-0';
+          text.textContent = 'Circuit incomplete: Open Wiring (Rail 2) and connect all 7 leads or click Auto-Wire All.';
+        } else if (!state.mainsOn) {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+          text.textContent = 'Step 1: Switch Mains ON to energize the 230V AC Induction Energy Meter.';
+        } else if (state.loadSteps === 0) {
+          dot.className = 'w-2 h-2 rounded-full bg-sky-400 shrink-0';
+          text.textContent = 'Step 2: Slide Load Bank (1–10 lamps) to apply load and spin the aluminum rotor disc.';
+        } else if (!state.swRunning && state.swTime < 0.1) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+          text.textContent = 'Step 3: Click Start SW in the top bar to time disc revolutions (e.g., 5–10 revs), then click + Record.';
+        } else if (state.swRunning) {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0';
+          text.textContent = 'Timing in progress (' + state.swTime.toFixed(1) + 's, ' + state.swRevsCount + ' rev) — Stop SW or click + Record.';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+          text.textContent = 'Ready: Click + Record to log this load point, then test another load step or power factor.';
+        }
+      }
+
+      function updateCircuitBadge() {
+        var count = REQUIRED_WIRES.filter(function (w) { return w.connected; }).length;
+        var badge = document.getElementById('circuit-badge');
+        if (count === REQUIRED_WIRES.length) {
+          badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Circuit Wired (7/7)';
+        } else {
+          badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Wiring (' + count + '/7)';
+        }
+      }
+
+      function renderWireListUI() {
+        var list = document.getElementById('wire-list');
+        list.innerHTML = '';
+        REQUIRED_WIRES.forEach(function (w) {
+          var row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 p-2 rounded-lg border text-[11px] ' +
+            (w.connected ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50 border-slate-200');
+          row.innerHTML =
+            '<div class="flex items-center gap-2 min-w-0">' +
+              '<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' + w.hex + '"></span>' +
+              '<span class="truncate font-medium text-slate-800">' + w.id + ': ' + w.label + '</span>' +
+            '</div>' +
+            '<button class="px-2 py-0.5 rounded text-[10.5px] font-semibold cursor-pointer ' +
+            (w.connected ? 'bg-white border border-slate-300 text-slate-600' : 'bg-blue-600 text-white') + '">' +
+            (w.connected ? 'Remove' : 'Connect') + '</button>';
+          row.querySelector('button').addEventListener('click', function () {
+            w.connected = !w.connected;
+            if (!isCircuitComplete() && state.mainsOn) {
+              setMainsState(false);
+            }
+            syncWireMeshes();
+          });
+          list.appendChild(row);
+        });
+      }
+
+      window.autoCompleteWiring = function () {
+        REQUIRED_WIRES.forEach(function (w) { w.connected = true; });
+        state.selectedTerminal = null;
+        document.getElementById('wire-prompt-box').classList.add('hidden');
+        syncWireMeshes();
+      };
+
+      window.clearAllWires = function () {
+        REQUIRED_WIRES.forEach(function (w) { w.connected = false; });
+        setMainsState(false);
+        state.selectedTerminal = null;
+        syncWireMeshes();
+      };
+
+      document.getElementById('chk-show-wires').addEventListener('change', function (e) {
+        state.showWires = e.target.checked;
+        syncWireMeshes();
+      });
+
+      function setMainsState(on) {
+        if (on && !isCircuitComplete()) {
+          openDrawerPanel('wiring');
+          updateGuideBanner();
+          return;
+        }
+        state.mainsOn = on;
+        if (on) {
+          btnMains.classList.remove('mains-off');
+          btnMains.classList.add('mains-on');
+          mainsDot.className = 'w-2 h-2 rounded-full bg-white animate-pulse';
+          mainsLabel.textContent = 'Mains ON';
+        } else {
+          btnMains.classList.remove('mains-on');
+          btnMains.classList.add('mains-off');
+          mainsDot.className = 'w-2 h-2 rounded-full bg-red-500';
+          mainsLabel.textContent = 'Mains OFF';
+          state.swRunning = false;
+          syncStopwatchBtn();
+        }
+        updateGuideBanner();
+      }
+
+      btnMains.addEventListener('click', function () {
+        setMainsState(!state.mainsOn);
+      });
+
+      sliderLoad.addEventListener('input', function (e) {
+        state.loadSteps = parseInt(e.target.value, 10) || 0;
+        labelLoad.textContent = state.loadSteps + '/10 • ' + (state.loadSteps * 200) + 'W';
+        // Reset stopwatch on load step change for clean calibration run
+        resetStopwatch();
+        updateGuideBanner();
+      });
+
+      selectPF.addEventListener('change', function (e) {
+        state.pf = parseFloat(e.target.value) || 1.0;
+        resetStopwatch();
+        updateGuideBanner();
+      });
+
+      function syncStopwatchBtn() {
+        if (state.swRunning) {
+          btnSwToggle.textContent = 'Stop SW';
+          btnSwToggle.className = 'h-[22px] px-2 rounded text-[11px] font-semibold bg-amber-600 text-white hover:bg-amber-700 transition cursor-pointer';
+        } else {
+          btnSwToggle.textContent = 'Start SW';
+          btnSwToggle.className = 'h-[22px] px-2 rounded text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer';
+        }
+      }
+
+      function resetStopwatch() {
+        state.swRunning = false;
+        state.swTime = 0;
+        state.swRevsExact = 0;
+        state.swRevsCount = 0;
+        syncStopwatchBtn();
+      }
+
+      btnSwToggle.addEventListener('click', function () {
+        if (!state.mainsOn) {
+          setMainsState(true);
+        }
+        if (state.mainsOn) {
+          state.swRunning = !state.swRunning;
+          syncStopwatchBtn();
+          updateGuideBanner();
+        }
+      });
+
+      btnSwReset.addEventListener('click', function () {
+        resetStopwatch();
+        updateGuideBanner();
+      });
+
+      function toggleCutawayQuick(forceVal) {
+        state.cutaway = typeof forceVal === 'boolean' ? forceVal : !state.cutaway;
+        btnCutaway.classList.toggle('active', state.cutaway);
+      }
+      btnCutaway.addEventListener('click', function () { toggleCutawayQuick(); });
+
+      btnExplode.addEventListener('click', function () {
+        state.exploded = !state.exploded;
+        btnExplode.classList.toggle('active', state.exploded);
+        if (state.exploded && !state.cutaway) {
+          toggleCutawayQuick(true);
+        }
+      });
+
+      btnResetView.addEventListener('click', function () {
+        window.focusEquipment('bench');
+      });
+
+      // Clean View hides left rail, drawer, and guide pill ONLY — NEVER #top-studio-bar
+      btnCleanView.addEventListener('click', function () {
+        state.cleanView = !state.cleanView;
+        document.body.classList.toggle('clean-view', state.cleanView);
+        btnCleanView.classList.toggle('active', state.cleanView);
+        window.dispatchEvent(new Event('resize'));
+      });
+
+      // Fullscreen Toggle + Mandatory Resize Dispatch Listeners
+      btnFullscreen.addEventListener('click', function () {
+        var docEl = document.documentElement;
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          if (docEl.requestFullscreen) {
+            docEl.requestFullscreen().catch(function () {});
+          } else if (docEl.webkitRequestFullscreen) {
+            docEl.webkitRequestFullscreen();
+          }
+        } else {
+          if (document.exitFullscreen) {
+            document.exitFullscreen().catch(function () {});
+          } else if (document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+          }
+        }
+      });
+
+      function onFullscreenChange() {
+        var isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        document.getElementById('fs-icon-expand').classList.toggle('hidden', isFs);
+        document.getElementById('fs-icon-compress').classList.toggle('hidden', !isFs);
+        btnFullscreen.classList.toggle('active', isFs);
+        window.dispatchEvent(new Event('resize'));
+        setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 120);
+      }
+      document.addEventListener('fullscreenchange', onFullscreenChange);
+      document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+
+      // Left Rail Drawer Navigation
+      function openDrawerPanel(panelName) {
+        if (state.activePanel === panelName) {
+          state.activePanel = null;
+          sideDrawer.classList.remove('open');
+        } else {
+          state.activePanel = panelName;
+          sideDrawer.classList.add('open');
+          document.querySelectorAll('.drawer-panel').forEach(function (p) { p.classList.add('hidden'); });
+          var target = document.getElementById('panel-' + panelName);
+          if (target) target.classList.remove('hidden');
+        }
+        document.querySelectorAll('.rail-btn').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-panel') === state.activePanel);
+        });
+        setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 230);
+      }
+
+      document.querySelectorAll('.rail-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          openDrawerPanel(btn.getAttribute('data-panel'));
+        });
+      });
+
+      document.querySelectorAll('.close-drawer').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.activePanel = null;
+          sideDrawer.classList.remove('open');
+          document.querySelectorAll('.rail-btn').forEach(function (b) { b.classList.remove('active'); });
+          setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 230);
+        });
+      });
+
+      window.setTimeScale = function (mult) {
+        state.timeScale = mult;
+        document.getElementById('timescale-val').textContent = mult + '× ' + (mult === 1 ? 'Real-Time' : 'Fast-Time');
+        document.querySelectorAll('.ts-btn').forEach(function (b) {
+          var isMatch = parseInt(b.getAttribute('data-ts'), 10) === mult;
+          b.className = 'ts-btn flex-1 py-1 rounded text-xs font-semibold cursor-pointer ' +
+            (isMatch ? 'bg-blue-600 text-white' : 'bg-white border border-slate-300 text-slate-700');
+        });
+      };
+
+      // Observation Table Recording & CSV Export
+      window.recordObservation = function () {
+        if (!state.mainsOn || !isCircuitComplete() || state.loadSteps === 0) {
+          openDrawerPanel('table');
+          return;
+        }
+        // If user hasn't started stopwatch yet, auto-sample a 10-revolution calibration timing at current operating point
+        var tRec = state.swTime;
+        var nRec = state.swRevsExact;
+        if (tRec < 0.5 || nRec < 0.1) {
+          nRec = Math.max(2, Math.min(10, state.loadSteps));
+          tRec = state.discRevPerSec > 0 ? nRec / state.discRevPerSec : 0;
+        }
+        var eTrue = (state.voltage * state.current * state.pf * tRec) / 3600000.0;
+        var eMeas = nRec / METER_K;
+        var errPct = eTrue > 1e-12 ? ((eMeas - eTrue) / eTrue) * 100.0 : 0;
+
+        state.observations.push({
+          idx: state.observations.length + 1,
+          loadSteps: state.loadSteps,
+          loadPct: state.loadSteps * 10,
+          voltage: state.voltage,
+          current: state.current,
+          pf: state.pf,
+          power: state.truePower,
+          revs: nRec,
+          timeSec: tRec,
+          eTrue: eTrue,
+          eMeas: eMeas,
+          errorPct: errPct
+        });
+
+        renderObservationTable();
+        drawErrorGraph();
+        if (state.activePanel !== 'table' && state.activePanel !== 'graph') {
+          openDrawerPanel('table');
+        }
+      };
+
+      function renderObservationTable() {
+        var tbody = document.getElementById('obs-tbody');
+        if (state.observations.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="p-3 text-center text-slate-400 font-sans">Turn Mains ON, apply load, run Stopwatch, and click <strong>+ Record</strong>.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = state.observations.map(function (o) {
+          var errColor = Math.abs(o.errorPct) <= 2.0 ? 'text-emerald-700' : 'text-rose-600';
+          return '<tr class="hover:bg-slate-50">' +
+            '<td class="p-1.5">' + o.idx + '</td>' +
+            '<td class="p-1.5">' + o.loadPct + '%</td>' +
+            '<td class="p-1.5">' + Math.round(o.power) + '</td>' +
+            '<td class="p-1.5">' + o.revs.toFixed(1) + '</td>' +
+            '<td class="p-1.5">' + o.timeSec.toFixed(1) + '</td>' +
+            '<td class="p-1.5 font-bold ' + errColor + '">' + (o.errorPct >= 0 ? '+' : '') + o.errorPct.toFixed(2) + '%</td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      window.clearObservations = function () {
+        state.observations = [];
+        renderObservationTable();
+        drawErrorGraph();
+      };
+
+      window.exportObservationsCSV = function () {
+        if (state.observations.length === 0) return;
+        var header = 'SlNo,Load_Percent,Voltage_V,Current_A,PF,TruePower_W,Revs_N,Time_s,E_true_kWh,E_meas_kWh,Error_Percent\n';
+        var rows = state.observations.map(function (o) {
+          return [
+            o.idx, o.loadPct, o.voltage.toFixed(1), o.current.toFixed(2), o.pf.toFixed(2),
+            o.power.toFixed(1), o.revs.toFixed(2), o.timeSec.toFixed(2),
+            o.eTrue.toFixed(6), o.eMeas.toFixed(6), o.errorPct.toFixed(3)
+          ].join(',');
+        }).join('\n');
+        var blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = '23ES1201-EXP07-Energy-Meter-Calibration.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      // =========================================================================
+      // 9. RESIZE HANDLING & 60 FPS RENDER LOOP
+      // =========================================================================
+      function handleResize() {
+        var w = viewportWrap.clientWidth || window.innerWidth;
+        var h = viewportWrap.clientHeight || (window.innerHeight - 90);
+        if (w < 10 || h < 10) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+      window.addEventListener('resize', handleResize);
+      handleResize();
+      syncWireMeshes();
+      updateGuideBanner();
+
+      let lastTime = performance.now();
+      let hudThrottle = 0;
+      let explodeFactor = 0;
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        var dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        // 1. Step Physics
+        updatePhysics(dt);
+
+        // 2. Animate 3D Apparatus
+        // Knife switch blade rotation
+        var targetBladeRot = state.mainsOn ? 0.02 : -0.88;
+        knifePivot.rotation.x += (targetBladeRot - knifePivot.rotation.x) * Math.min(1, dt * 12);
+
+        // Pilot LED
+        if (state.mainsOn && isCircuitComplete()) {
+          mainsLedMat.color.setHex(0x22c55e);
+          mainsLedMat.emissive.setHex(0x16a34a);
+          mainsLedMat.emissiveIntensity = 1.6;
+        } else {
+          mainsLedMat.color.setHex(0xef4444);
+          mainsLedMat.emissive.setHex(0x7f1d1d);
+          mainsLedMat.emissiveIntensity = 0.5;
+        }
+
+        // Aluminum rotor disc rotation & eddy glow
+        discSpinGroup.rotation.y = state.discAngle;
+        eddyGlowMat.opacity = state.truePower > 1 ? Math.min(0.45, (state.truePower / 2000) * 0.45) : 0;
+
+        // Glass cover Cutaway smoothness
+        var targetGlassOpacity = state.cutaway ? 0.06 : 0.28;
+        glassMat.opacity += (targetGlassOpacity - glassMat.opacity) * Math.min(1, dt * 8);
+        topRim.visible = !state.cutaway;
+        botRim.visible = !state.cutaway;
+
+        // Exploded Assembly Smooth Lerp
+        var targetExplode = state.exploded ? 1.0 : 0.0;
+        explodeFactor += (targetExplode - explodeFactor) * Math.min(1, dt * 6);
+        for (var ei = 0; ei < explodeParts.length; ei++) {
+          var ep = explodeParts[ei];
+          ep.obj.position.copy(ep.rest).addScaledVector(ep.offset, explodeFactor);
+        }
+
+        // Lamp Load Bank bulbs glow & PointLight
+        var litCount = (state.mainsOn && isCircuitComplete()) ? state.loadSteps : 0;
+        for (var bi = 0; bi < lampMeshes.length; bi++) {
+          var isOn = bi < litCount;
+          var targetEm = isOn ? 2.4 : 0.0;
+          lampMeshes[bi].mat.emissiveIntensity += (targetEm - lampMeshes[bi].mat.emissiveIntensity) * Math.min(1, dt * 10);
+          lampMeshes[bi].mat.color.setHex(isOn ? 0xfff7ed : 0xdbeafe);
+        }
+        var targetLightInt = litCount * 0.22;
+        lampLight.intensity += (targetLightInt - lampLight.intensity) * Math.min(1, dt * 8);
+
+        // PF Rotary Knob angle
+        var pfAngles = { '1.00': 0, '0.85': -0.55, '0.70': -1.1, '0.50': -1.65 };
+        var targetKnobRot = pfAngles[state.pf.toFixed(2)] || 0;
+        pfKnobGroup.rotation.x += (targetKnobRot - pfKnobGroup.rotation.x) * Math.min(1, dt * 8);
+
+        // Camera Focus Tween
+        if (camTween) {
+          camTween.t = Math.min(1, camTween.t + dt * 2.2);
+          var ease = 1 - Math.pow(1 - camTween.t, 3);
+          camera.position.lerpVectors(camTween.startPos, camTween.endPos, ease);
+          controls.target.lerpVectors(camTween.startTarget, camTween.endTarget, ease);
+          if (camTween.t >= 1) camTween = null;
+        }
+        controls.update();
+
+        // 3. Throttled HUD, Panel Meters & 2D Canvases (~12 Hz)
+        hudThrottle += dt;
+        if (hudThrottle >= 0.08) {
+          hudThrottle = 0;
+
+          // Update 3D Panel Meter CanvasTextures
+          voltmeterDial.draw(state.voltage, state.mainsOn ? '50.0 Hz AC' : 'OFF');
+          ammeterDial.draw(state.current, state.current > 10.0 ? 'OVERLOAD!' : '10A MAX');
+          wattmeterDial.draw(state.truePower, 'PF ' + state.pf.toFixed(2));
+          registerCanvas.draw(state.totalEnergyKWh, state.mainsOn && isCircuitComplete());
+
+          // Update Top Bar Stopwatch & Overload Badge
+          labelSw.textContent = state.swTime.toFixed(1).padStart(4, '0') + 's • ' + state.swRevsCount + ' rev';
+          document.getElementById('overload-badge').classList.toggle('hidden', state.current <= 10.0);
+
+          // Update Bottom-Left HUD
+          document.getElementById('hud-v').textContent = state.voltage.toFixed(1) + 'V';
+          document.getElementById('hud-i').textContent = state.current.toFixed(2) + 'A';
+          document.getElementById('hud-p').textContent = Math.round(state.truePower) + 'W';
+          document.getElementById('hud-pf').textContent = state.pf.toFixed(2);
+          document.getElementById('hud-rpm').textContent = (state.discRevPerSec * 60).toFixed(1) + ' RPM';
+          var errSign = state.measuredErrorPct >= 0 ? '+' : '';
+          document.getElementById('hud-err').textContent = errSign + state.measuredErrorPct.toFixed(2) + '%';
+
+          // Update Drawer Readouts & Canvases when open
+          if (state.activePanel === 'table') {
+            document.getElementById('calc-etrue').textContent = state.eTrueKWh.toFixed(5) + ' kWh';
+            document.getElementById('calc-emeas').textContent = state.eMeasKWh.toFixed(5) + ' kWh';
+            document.getElementById('calc-err').textContent = errSign + state.measuredErrorPct.toFixed(2) + ' %';
+          } else if (state.activePanel === 'dso') {
+            drawDSOWaveforms(now / 1000);
+            drawPhasorDiagram();
+          } else if (state.activePanel === 'graph') {
+            document.getElementById('graph-load-pct').textContent = (state.loadSteps * 10) + '% (' + Math.round(state.truePower) + ' W)';
+            document.getElementById('graph-err-val').textContent = errSign + state.measuredErrorPct.toFixed(2) + '%';
+            drawErrorGraph();
+          }
+
+          if (state.swRunning) {
+            updateGuideBanner();
+          }
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>

@@ -286,3 +286,18 @@ html.dark .text-rose-700,
 html.dark .text-rose-600 {
   color: #FCA5A5 !important;
 }
+
+/* Bulletproof iPad / Mobile / Desktop Fullscreen for 3D HTML Virtual Labs:
+   Hides AppShell header & sidebar and removes ancestor stacking/transform traps
+   so the 3D lab top control panel (Mains ON/OFF, Variac, Rheostat) is 100% visible. */
+body.vlab-fullscreen-active header,
+body.vlab-fullscreen-active aside {
+  display: none !important;
+}
+body.vlab-fullscreen-active main,
+body.vlab-fullscreen-active .vll-page-enter {
+  transform: none !important;
+  animation: none !important;
+  backdrop-filter: none !important;
+  z-index: auto !important;
+}
