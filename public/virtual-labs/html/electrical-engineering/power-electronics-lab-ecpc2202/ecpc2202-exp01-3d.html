@@ -955,8 +955,8 @@
     function initThreeScene() {
       const container = document.getElementById('three-container');
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0f172a);
-      scene.fog = new THREE.Fog(0x0f172a, 13, 28);
+      scene.background = new THREE.Color(0xECEEF2);
+      scene.fog = new THREE.Fog(0xECEEF2, 13, 28);
 
       camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 60);
       camera.position.set(...CAMERA_PRESETS.bench.pos);
@@ -982,7 +982,7 @@
       mouseNDC = new THREE.Vector2();
 
       // Studio Lighting
-      const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 0.82);
+      const hemiLight = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.90);
       scene.add(hemiLight);
 
       const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);

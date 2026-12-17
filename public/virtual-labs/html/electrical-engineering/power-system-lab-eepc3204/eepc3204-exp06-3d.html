@@ -657,8 +657,8 @@
     const webglCanvas = document.getElementById('webgl-canvas');
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0f1a34);
-    scene.fog = new THREE.Fog(0x0f1a34, 14, 34);
+    scene.background = new THREE.Color(0xECEEF2);
+    scene.fog = new THREE.Fog(0xECEEF2, 14, 34);
 
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
     const DEFAULT_CAM_POS = new THREE.Vector3(0.1, 3.65, 6.95);
@@ -682,7 +682,7 @@
     controls.update();
 
     // Lighting Setup
-    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.85);
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.90);
     scene.add(hemiLight);
 
     const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
@@ -703,7 +703,7 @@
     scene.add(rimLight);
 
     // Subtle Studio Floor Grid
-    const floorGrid = new THREE.GridHelper(32, 32, 0x263c68, 0x18284a);
+    const floorGrid = new THREE.Group();
     floorGrid.position.y = -1.12;
     scene.add(floorGrid);
 

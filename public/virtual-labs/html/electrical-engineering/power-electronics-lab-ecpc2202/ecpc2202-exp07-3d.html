@@ -898,8 +898,8 @@
     function init3DScene() {
       const container = document.getElementById('webgl-container');
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0d1b36);
-      scene.fog = new THREE.FogExp2(0x0d1b36, 0.032);
+      scene.background = new THREE.Color(0xECEEF2);
+      scene.fog = new THREE.FogExp2(0xECEEF2, 0.032);
 
       const w = container.clientWidth || 960;
       const h = container.clientHeight || 580;
@@ -924,7 +924,7 @@
       controls.maxPolarAngle = Math.PI * 0.48;
 
       // Studio Lighting
-      const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.95);
+      const hemi = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.90);
       scene.add(hemi);
 
       const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
@@ -945,7 +945,7 @@
       scene.add(rimLight);
 
       // Studio Grid Floor
-      const floorGrid = new THREE.GridHelper(32, 32, 0x1e3a5f, 0x162947);
+      const floorGrid = new THREE.Group();
       floorGrid.position.y = -1.15;
       scene.add(floorGrid);
 

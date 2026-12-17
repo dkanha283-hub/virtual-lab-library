@@ -825,8 +825,8 @@
     function initThreeJS() {
       const container = document.getElementById('canvas-3d-container');
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0E1626);
-      scene.fog = new THREE.Fog(0x0E1626, 16, 36);
+      scene.background = new THREE.Color(0xECEEF2);
+      scene.fog = new THREE.Fog(0xECEEF2, 16, 36);
 
       camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
       camera.position.set(0.2, 6.2, 8.8);
@@ -850,7 +850,7 @@
       controls.target.set(0, 0.6, 0);
 
       // Studio Three-Point + Hemisphere Lighting
-      const hemiLight = new THREE.HemisphereLight(0xDBEAFE, 0x1E293B, 0.85);
+      const hemiLight = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.90);
       scene.add(hemiLight);
 
       const keyLight = new THREE.DirectionalLight(0xFFFFFF, 1.15);

@@ -239,7 +239,7 @@
       box-shadow: 0 0 12px rgba(16, 185, 129, 0.35);
     }
     .canvas-card {
-      background: #070d19;
+      background: #ECEEF2;
       border: 1px solid rgba(56, 189, 248, 0.22);
       border-radius: 12px;
       overflow: hidden;
@@ -1216,8 +1216,8 @@
     function init3DScene() {
       const container = document.getElementById('viewport3D');
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0b1120);
-      scene.fog = new THREE.Fog(0x0b1120, 18, 42);
+      scene.background = new THREE.Color(0xECEEF2);
+      scene.fog = new THREE.Fog(0xECEEF2, 18, 42);
 
       camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
       camera.position.set(0.3, 6.4, 9.6);
@@ -1242,7 +1242,7 @@
       raycaster = new THREE.Raycaster();
 
       // Studio Lighting
-      const hemi = new THREE.HemisphereLight(0xcbe8ff, 0x1e293b, 0.85);
+      const hemi = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.90);
       scene.add(hemi);
 
       const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);

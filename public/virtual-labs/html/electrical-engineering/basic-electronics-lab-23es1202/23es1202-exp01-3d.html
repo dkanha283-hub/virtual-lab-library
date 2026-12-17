@@ -1181,7 +1181,7 @@
     function init3DScene() {
       const container = document.getElementById('canvas-container');
       scene = new THREE.Scene();
-      scene.fog = new THREE.FogExp2(0x0b1120, 0.032);
+      scene.fog = new THREE.FogExp2(0xECEEF2, 0.032);
 
       camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 80);
       camera.position.copy(CAMERA_PRESETS.bench.pos);
@@ -1207,7 +1207,7 @@
       raycaster = new THREE.Raycaster();
 
       // Studio 3-Point Lighting
-      const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.78);
+      const hemi = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.90);
       scene.add(hemi);
 
       const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);

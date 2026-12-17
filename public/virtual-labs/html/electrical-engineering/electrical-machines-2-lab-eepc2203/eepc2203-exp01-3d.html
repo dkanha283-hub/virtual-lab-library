@@ -990,8 +990,8 @@
     // =========================================================================
     const container = document.getElementById('webgl-container');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#0B1120');
-    scene.fog = new THREE.Fog('#0B1120', 16, 40);
+    scene.background = new THREE.Color(0xECEEF2);
+    scene.fog = new THREE.Fog(0xECEEF2, 16, 40);
 
     const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
     camera.position.set(5.4, 4.3, 6.8);
@@ -1014,7 +1014,7 @@
     controls.target.set(0.1, 0.9, 0.0);
 
     // Studio Lighting Rig
-    const hemiLight = new THREE.HemisphereLight('#DCEAFE', '#1E293B', 0.85);
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.90);
     hemiLight.position.set(0, 12, 0);
     scene.add(hemiLight);
 
@@ -1286,7 +1286,7 @@
     floor.receiveShadow = true;
     scene.add(floor);
 
-    const gridHelper = new THREE.GridHelper(32, 32, '#1E293B', '#172033');
+    const gridHelper = new THREE.Group();
     gridHelper.position.y = -1.59;
     scene.add(gridHelper);
 

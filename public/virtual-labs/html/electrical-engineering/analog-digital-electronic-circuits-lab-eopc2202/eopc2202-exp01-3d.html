@@ -1032,8 +1032,8 @@
       const h = container.clientHeight || window.innerHeight;
 
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0f172a);
-      scene.fog = new THREE.Fog(0x0f172a, 16, 36);
+      scene.background = new THREE.Color(0xECEEF2);
+      scene.fog = new THREE.Fog(0xECEEF2, 16, 36);
 
       camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
       camera.position.set(0.2, 6.4, 9.6);
@@ -1057,7 +1057,7 @@
       controls.target.set(0, 0.9, -0.3);
 
       // Studio Lighting
-      const hemi = new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 0.85);
+      const hemi = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.90);
       scene.add(hemi);
 
       const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);

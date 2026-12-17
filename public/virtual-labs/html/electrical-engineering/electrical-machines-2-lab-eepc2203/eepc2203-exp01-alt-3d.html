@@ -769,8 +769,8 @@
     renderer.toneMappingExposure = 1.12;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0f1a33);
-    scene.fog = new THREE.Fog(0x0f1a33, 14, 32);
+    scene.background = new THREE.Color(0xECEEF2);
+    scene.fog = new THREE.Fog(0xECEEF2, 14, 32);
 
     const camera = new THREE.PerspectiveCamera(40, 1.6, 0.1, 100);
     const DEFAULT_CAM_POS = new THREE.Vector3(0.4, 3.35, 6.25);
@@ -787,7 +787,7 @@
     controls.update();
 
     // Lighting Setup
-    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.85);
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.90);
     scene.add(hemiLight);
 
     const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
@@ -813,7 +813,7 @@
     scene.add(fillLight);
 
     // Subtle Studio Floor Grid
-    const gridHelper = new THREE.GridHelper(28, 36, 0x263c66, 0x182747);
+    const gridHelper = new THREE.Group();
     gridHelper.position.y = -1.25;
     scene.add(gridHelper);
 

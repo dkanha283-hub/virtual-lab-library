@@ -1343,7 +1343,7 @@
    * ============================================================================ */
   const container = document.getElementById('canvas-container');
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x0b1120, 0.042);
+  scene.fog = new THREE.FogExp2(0xECEEF2, 0.042);
 
   const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 60);
   camera.position.set(0.3, 3.85, 5.85);
@@ -1367,7 +1367,7 @@
   controls.update();
 
   // Studio 3-point lighting
-  const hemiLight = new THREE.HemisphereLight(0xcbe8ff, 0x1e293b, 0.85);
+  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.90);
   scene.add(hemiLight);
 
   const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.35);

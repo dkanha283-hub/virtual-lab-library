@@ -1028,8 +1028,8 @@
       const canvas = document.getElementById('three-canvas');
 
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0E1624);
-      scene.fog = new THREE.Fog(0x0E1624, 14, 34);
+      scene.background = new THREE.Color(0xECEEF2);
+      scene.fog = new THREE.Fog(0xECEEF2, 14, 34);
 
       camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
       camera.position.set(0.2, 4.4, 7.6);
@@ -1051,7 +1051,7 @@
       controls.target.set(0, 0.95, 0);
 
       // Studio 3-Point Lighting
-      const hemi = new THREE.HemisphereLight(0xE0F2FE, 0x1E293B, 0.85);
+      const hemi = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.90);
       scene.add(hemi);
 
       const keyLight = new THREE.DirectionalLight(0xFFFFFF, 1.15);
