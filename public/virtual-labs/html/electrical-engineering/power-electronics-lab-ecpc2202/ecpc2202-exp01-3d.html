@@ -1,0 +1,2483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ECPC2202 Exp 01 • Single-Phase Fully-Controlled SCR Bridge Rectifier (3D Virtual Lab)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-main: #F5F6F8;
+      --bg-panel: #FFFFFF;
+      --text-primary: #172033;
+      --text-secondary: #64748B;
+      --accent: #2563EB;
+      --success: #16A34A;
+      --warning: #D97706;
+      --danger: #DC2626;
+      --border: #E5E7EB;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    /* Precision Firing Angle Slider */
+    input[type=range] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      height: 6px;
+      background: #E2E8F0;
+      border-radius: 999px;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #2563EB;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(23, 32, 51, 0.32);
+      margin-top: -6px;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type=range]::-webkit-slider-thumb:hover {
+      transform: scale(1.14);
+      background: #1D4ED8;
+    }
+
+    /* Slide-out drawer animation */
+    .feature-drawer {
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .feature-drawer.closed {
+      transform: translateX(-106%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .feature-drawer.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Left rail tooltip */
+    .rail-btn .rail-tooltip {
+      opacity: 0;
+      transform: translateX(-4px);
+      pointer-events: none;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+    .rail-btn:hover .rail-tooltip {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Clean View hides ONLY rail, drawers, and floating HUD overlays.
+       Top studio control bar (#top-control-bar) is NEVER hidden! */
+    body.clean-view #left-rail,
+    body.clean-view #drawer-host,
+    body.clean-view #bench-hud,
+    body.clean-view #camera-quick-bar {
+      display: none !important;
+    }
+
+    #top-control-bar {
+      display: flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      z-index: 60 !important;
+    }
+
+    /* Terminal button styling */
+    .term-btn {
+      transition: all 0.14s ease;
+    }
+    .term-btn.selected {
+      box-shadow: 0 0 0 2px #2563EB;
+      background-color: #EFF6FF;
+      border-color: #2563EB;
+    }
+    .term-btn.connected {
+      border-color: #16A34A;
+      background-color: #F0FDF4;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .pulse-live { animation: pulseDot 1.3s ease-in-out infinite; }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-[#F5F6F8] text-[#172033]">
+
+  <!-- =======================================================================
+       TOP STUDIO CONTROL BAR (ALWAYS VISIBLE IN NORMAL, CLEAN VIEW & FULLSCREEN)
+       ======================================================================= -->
+  <header id="top-control-bar" class="w-full min-h-[54px] bg-white border-b border-slate-200 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 shadow-sm flex-shrink-0">
+    <!-- Left: Experiment Identity -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-mono-tech font-bold text-xs shadow-sm flex-shrink-0">
+        PE
+      </div>
+      <div class="leading-tight min-w-0">
+        <div class="flex items-center gap-1.5">
+          <span class="text-[11px] font-mono-tech font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">ECPC2202 • EXP 01</span>
+          <span class="hidden xl:inline-block text-[11px] font-medium text-slate-500">BPUT Power Electronics Lab (Sem 4)</span>
+        </div>
+        <h1 class="text-xs sm:text-sm font-semibold text-slate-900 truncate">1-Φ Fully-Controlled SCR Bridge Rectifier</h1>
+      </div>
+    </div>
+
+    <!-- Center: Mandatory Persistent Controls (Load Type, Mains ON/OFF, Firing Angle α) -->
+    <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+      <!-- Load Type Selector -->
+      <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200" role="group" aria-label="Load Type">
+        <button id="btn-load-R" onclick="setLoadMode('R')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all bg-blue-600 text-white shadow-sm">
+          R Load
+        </button>
+        <button id="btn-load-RL" onclick="setLoadMode('RL')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all text-slate-600 hover:text-slate-900">
+          RL Load
+        </button>
+        <button id="btn-load-RL_FWD" onclick="setLoadMode('RL_FWD')" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all text-slate-600 hover:text-slate-900">
+          RL + FWD
+        </button>
+      </div>
+
+      <!-- AC Mains ON/OFF Toggle -->
+      <button id="btn-mains-toggle" onclick="toggleMainsPower()" class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200">
+        <span id="mains-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+        <span id="mains-label">AC Mains: OFF</span>
+      </button>
+
+      <!-- Firing Angle α Slider (0° - 180°) -->
+      <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
+        <label for="alpha-slider" class="text-xs font-semibold text-slate-700 whitespace-nowrap">Firing Angle α</label>
+        <input id="alpha-slider" type="range" min="0" max="180" step="1" value="45" oninput="setFiringAngle(this.value)" class="w-28 sm:w-36 md:w-44" />
+        <span id="alpha-readout" class="font-mono-tech text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded px-1.5 py-0.5 min-w-[48px] text-center">45°</span>
+      </div>
+    </div>
+
+    <!-- Right: Studio View Controls -->
+    <div class="flex items-center gap-1.5">
+      <button id="btn-cutaway" onclick="toggleCutawayView()" title="Cutaway View (Inspect Internal Coils & Heat Sinks)" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors">
+        Cutaway
+      </button>
+      <button id="btn-explode" onclick="toggleExplodeView()" title="Exploded View (Separate Assemblies)" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors">
+        Explode
+      </button>
+      <button id="btn-reset-cam" onclick="resetCameraView()" title="Reset 3D Camera View" class="px-2 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors">
+        Reset
+      </button>
+      <button id="btn-clean-view" onclick="toggleCleanView()" title="Clean View (Hides side drawers, keeps top control bar)" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors">
+        Clean View
+      </button>
+      <button id="btn-fullscreen" onclick="toggleFullscreen3D()" title="Toggle Fullscreen" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-800 bg-slate-900 text-white hover:bg-slate-800 transition-colors">
+        Fullscreen
+      </button>
+    </div>
+  </header>
+
+  <!-- =======================================================================
+       MAIN WORKSPACE: LEFT ICON RAIL + COLLAPSIBLE DRAWERS + 3D WEBGL BENCH
+       ======================================================================= -->
+  <div class="relative flex-1 flex overflow-hidden">
+
+    <!-- LEFT VERTICAL ICON RAIL (5 Drawers) -->
+    <nav id="left-rail" class="w-[54px] bg-white border-r border-slate-200 flex flex-col items-center py-2.5 gap-2 z-30 flex-shrink-0 shadow-sm">
+      <!-- 1. Apparatus & Procedure -->
+      <button data-drawer="apparatus" onclick="toggleDrawer('apparatus')" class="rail-btn relative w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <span class="rail-tooltip absolute left-14 px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-medium whitespace-nowrap shadow-lg z-50">Apparatus &amp; Procedure</span>
+      </button>
+
+      <!-- 2. Interactive Bridge Wiring -->
+      <button data-drawer="wiring" onclick="toggleDrawer('wiring')" class="rail-btn relative w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        <span class="rail-tooltip absolute left-14 px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-medium whitespace-nowrap shadow-lg z-50">Interactive Bridge Wiring</span>
+      </button>
+
+      <!-- 3. Live 4-Trace DSO -->
+      <button data-drawer="dso" onclick="toggleDrawer('dso')" class="rail-btn relative w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12h3l2-6 4 12 2-6h7"/></svg>
+        <span class="rail-tooltip absolute left-14 px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-medium whitespace-nowrap shadow-lg z-50">Live 4-Trace DSO</span>
+      </button>
+
+      <!-- 4. Control Characteristic Curve -->
+      <button data-drawer="curve" onclick="toggleDrawer('curve')" class="rail-btn relative w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7 16c2-6 5-9 10-9"/></svg>
+        <span class="rail-tooltip absolute left-14 px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-medium whitespace-nowrap shadow-lg z-50">Control Characteristic (Vdc vs α)</span>
+      </button>
+
+      <!-- 5. Observation Table & CSV -->
+      <button data-drawer="table" onclick="toggleDrawer('table')" class="rail-btn relative w-10 h-10 rounded-xl flex items-center justify-center text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18M9 4v16M15 4v16M4 4h16a1 1 0 011 1v14a1 1 0 01-1 1H4a1 1 0 01-1-1V5a1 1 0 011-1z"/></svg>
+        <span class="rail-tooltip absolute left-14 px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-medium whitespace-nowrap shadow-lg z-50">Observation Table &amp; CSV</span>
+      </button>
+
+      <div class="mt-auto flex flex-col items-center gap-2 pb-1">
+        <button onclick="recordObservation()" title="Quick Record Reading" class="rail-btn relative w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-600 hover:text-white flex items-center justify-center transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          <span class="rail-tooltip absolute left-14 px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-medium whitespace-nowrap shadow-lg z-50">Record Reading to Table</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- =====================================================================
+         COLLAPSIBLE FEATURE DRAWER HOST (OVERLAYS LEFT SIDE OF 3D CANVAS)
+         ===================================================================== -->
+    <aside id="drawer-host" class="absolute top-0 left-[54px] bottom-0 z-20 pointer-events-none flex">
+
+      <!-- DRAWER 1: APPARATUS & PROCEDURE -->
+      <section id="drawer-apparatus" class="feature-drawer closed w-[370px] sm:w-[410px] max-w-[85vw] h-full bg-white/95 backdrop-blur-md border-r border-slate-200 shadow-xl flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Apparatus &amp; Procedure</h2>
+            <p class="text-[11px] text-slate-500">BPUT ECPC2202 • Power Electronics Lab • Exp 01</p>
+          </div>
+          <button onclick="closeAllDrawers()" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-500">&times;</button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-4 space-y-4 text-xs leading-relaxed">
+          <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-100">
+            <div class="font-semibold text-blue-900 mb-1">Aim of Experiment</div>
+            <p class="text-slate-700">To study the operation of a Single-Phase Fully-Controlled SCR Bridge Rectifier feeding resistive (R), inductive (RL), and RL with Freewheeling Diode (RL+FWD) loads, observe load voltage/current and gate-pulse waveforms on a DSO, and plot the control characteristic ($V_{dc}$ vs firing angle $\alpha$).</p>
+          </div>
+
+          <div>
+            <div class="font-semibold text-slate-900 mb-1.5">Click-to-Focus 3D Bench Apparatus</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button onclick="focusEquipment('transformer')" class="text-left p-2 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition-colors">
+                <div class="font-semibold text-slate-800">Isolation Xfmr</div>
+                <div class="text-[10px] text-slate-500">230V / 50V AC, 50 Hz</div>
+              </button>
+              <button onclick="focusEquipment('bridge')" class="text-left p-2 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition-colors">
+                <div class="font-semibold text-slate-800">4-SCR Bridge</div>
+                <div class="text-[10px] text-slate-500">TYN612 × 4 + FWD</div>
+              </button>
+              <button onclick="focusEquipment('trigger')" class="text-left p-2 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition-colors">
+                <div class="font-semibold text-slate-800">Firing Unit</div>
+                <div class="text-[10px] text-slate-500">Digital α: 0°–180°</div>
+              </button>
+              <button onclick="focusEquipment('load')" class="text-left p-2 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition-colors">
+                <div class="font-semibold text-slate-800">R-L Load Bank</div>
+                <div class="text-[10px] text-slate-500">R=50Ω, L=150mH</div>
+              </button>
+              <button onclick="focusEquipment('dso')" class="text-left p-2 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition-colors">
+                <div class="font-semibold text-slate-800">Dual-Ch DSO</div>
+                <div class="text-[10px] text-slate-500">100 MHz, 1 GSa/s</div>
+              </button>
+              <button onclick="focusEquipment('meters')" class="text-left p-2 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition-colors">
+                <div class="font-semibold text-slate-800">DC Meters</div>
+                <div class="text-[10px] text-slate-500">±60V DC &amp; 0–2A DC</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="font-semibold text-slate-900">Load Bank Parameters</div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-600">Load Resistance R:</span>
+              <div class="flex items-center gap-2">
+                <input id="param-R" type="range" min="25" max="150" step="5" value="50" oninput="setLoadParams()" class="w-28" />
+                <span id="param-R-val" class="font-mono-tech font-semibold text-slate-800 w-12 text-right">50 Ω</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-600">Load Inductance L:</span>
+              <div class="flex items-center gap-2">
+                <input id="param-L" type="range" min="50" max="400" step="10" value="150" oninput="setLoadParams()" class="w-28" />
+                <span id="param-L-val" class="font-mono-tech font-semibold text-slate-800 w-14 text-right">150 mH</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-900 text-slate-100 font-mono-tech text-[11px] space-y-1.5">
+            <div class="text-blue-300 font-semibold font-sans text-xs">SI Governing Equations (Vs = 50 Vrms, Vm = 70.71 V)</div>
+            <div><span class="text-amber-300">R Load:</span> Vdc = (Vm/π)(1 + cos α)</div>
+            <div class="pl-2 text-slate-300">Vrms = Vs · √[(π − α + 0.5·sin 2α)/π]</div>
+            <div><span class="text-rose-300">RL (CCM):</span> Vdc = (2Vm/π)·cos α &nbsp;(Vrms = Vs)</div>
+            <div class="pl-2 text-slate-300">α &gt; 90° ⇒ Vdc &lt; 0 (Inverter Mode)</div>
+            <div><span class="text-cyan-300">RL + FWD:</span> Vdc = (Vm/π)(1 + cos α)</div>
+            <div class="pl-2 text-slate-300">PF = √2(1+cos α) / √[π(π − α)]</div>
+          </div>
+
+          <div>
+            <div class="font-semibold text-slate-900 mb-1.5">Laboratory Procedure</div>
+            <ol class="list-decimal list-inside space-y-1.5 text-slate-700">
+              <li>Verify all 8 bridge, trigger, load, and meter connections in the <strong>Wiring</strong> drawer (or click <em>Auto-Wire</em>).</li>
+              <li>Select <strong>R Load</strong> on the top bar and switch <strong>AC Mains ON</strong>.</li>
+              <li>Sweep firing angle <strong>α</strong> from 0° to 150° in 30° steps; observe chopped $v_o(\omega t)$ and $i_o(\omega t)$ in the 4-Trace DSO and record readings.</li>
+              <li>Switch to <strong>RL Load</strong> (continuous conduction) and sweep α past 90° to observe the negative voltage excursion ($V_{dc} &lt; 0$, Inverter Mode).</li>
+              <li>Enable <strong>RL + FWD</strong> to clamp the negative voltage excursion to 0 V and observe the improved input power factor and continuous freewheeling current.</li>
+              <li>Inspect the <strong>Control Characteristic</strong> plot and export the Observation Table as CSV.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- DRAWER 2: INTERACTIVE BRIDGE WIRING -->
+      <section id="drawer-wiring" class="feature-drawer closed w-[370px] sm:w-[410px] max-w-[85vw] h-full bg-white/95 backdrop-blur-md border-r border-slate-200 shadow-xl flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Interactive Bridge Wiring</h2>
+            <p class="text-[11px] text-slate-500">Click two terminals to patch a 3D cable</p>
+          </div>
+          <button onclick="closeAllDrawers()" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-500">&times;</button>
+        </div>
+        <div class="p-3 border-b border-slate-200 flex flex-wrap items-center gap-2 bg-white">
+          <button onclick="autoCompleteWiring()" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors">Auto-Wire All</button>
+          <button onclick="clearAllWires()" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold hover:bg-rose-100 transition-colors">Clear Wires</button>
+          <button id="btn-toggle-wires-vis" onclick="toggle3DWiresVisibility()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium hover:bg-slate-200">Hide 3D Cables</button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+          <!-- Validation Banner -->
+          <div id="wiring-status-box" class="p-3 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-900">
+            <div class="font-semibold flex items-center justify-between">
+              <span id="wiring-status-title">Circuit Validated (8/8 Cables)</span>
+              <span id="wiring-badge" class="font-mono-tech text-[11px] px-1.5 py-0.5 rounded bg-emerald-600 text-white">READY</span>
+            </div>
+            <p id="wiring-status-msg" class="text-[11px] mt-1 text-emerald-800">All power, load, gate-trigger, and metering leads verified. Safe to energize AC Mains.</p>
+          </div>
+
+          <!-- Terminal Selection Matrix -->
+          <div class="space-y-2">
+            <div class="font-semibold text-slate-800 flex items-center justify-between">
+              <span>Patch Panel Terminals</span>
+              <span id="selected-term-hint" class="text-[11px] text-blue-600 font-medium">Select start terminal</span>
+            </div>
+            <div id="terminal-grid" class="grid grid-cols-2 gap-1.5"></div>
+          </div>
+
+          <!-- Required Connection Checklist -->
+          <div>
+            <div class="font-semibold text-slate-800 mb-1.5">Required Lab Connections (8 Leads)</div>
+            <div id="wire-checklist" class="space-y-1.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DRAWER 3: LIVE 4-TRACE POWER ELECTRONICS DSO -->
+      <section id="drawer-dso" class="feature-drawer closed w-[420px] sm:w-[490px] max-w-[92vw] h-full bg-white/95 backdrop-blur-md border-r border-slate-200 shadow-xl flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Live 4-Trace Power Electronics DSO</h2>
+            <p class="text-[11px] text-slate-500">Synchronized vs, vo, io &amp; SCR Gate Pulses (50 Hz)</p>
+          </div>
+          <button onclick="closeAllDrawers()" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-500">&times;</button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-3.5 space-y-3">
+          <!-- Oscilloscope Screen -->
+          <div class="rounded-xl overflow-hidden border-2 border-slate-800 bg-[#0B1220] shadow-inner">
+            <div class="px-3 py-1.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-[11px] font-mono-tech">
+              <div class="flex items-center gap-2">
+                <span id="dso-trig-led" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span class="text-slate-200">TRIG: LINE 50Hz</span>
+              </div>
+              <span id="dso-mode-tag" class="px-1.5 py-0.5 rounded bg-blue-900/70 text-blue-200">R LOAD • α=45°</span>
+            </div>
+            <canvas id="dso-canvas" class="w-full h-[310px] block"></canvas>
+          </div>
+
+          <!-- DSO Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-1.5">
+              <button id="btn-dso-run" onclick="toggleDsoRun()" class="px-2.5 py-1 rounded-md bg-emerald-600 text-white font-semibold">RUN</button>
+              <button id="btn-dso-cycles" onclick="toggleDsoCycles()" class="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200 text-slate-700 font-medium">2 Cycles (40 ms)</button>
+            </div>
+            <div class="flex items-center gap-2 text-[11px]">
+              <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="chk-vs" checked onchange="renderDsoCanvas()" class="accent-slate-500" /><span class="text-slate-600 font-mono-tech">vs</span></label>
+              <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="chk-vo" checked onchange="renderDsoCanvas()" class="accent-amber-500" /><span class="text-amber-700 font-mono-tech font-semibold">vo</span></label>
+              <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="chk-io" checked onchange="renderDsoCanvas()" class="accent-cyan-600" /><span class="text-cyan-700 font-mono-tech font-semibold">io</span></label>
+              <label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" id="chk-ig" checked onchange="renderDsoCanvas()" class="accent-violet-600" /><span class="text-violet-700 font-mono-tech font-semibold">ig</span></label>
+            </div>
+          </div>
+
+          <!-- Live SI Readout Cards -->
+          <div class="grid grid-cols-3 gap-2 font-mono-tech">
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-[10px] font-sans text-slate-500">Avg DC Voltage (Vdc)</div>
+              <div id="dso-vdc" class="text-sm font-bold text-slate-900">0.00 V</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-[10px] font-sans text-slate-500">RMS Voltage (Vrms)</div>
+              <div id="dso-vrms" class="text-sm font-bold text-slate-900">0.00 V</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-[10px] font-sans text-slate-500">Avg DC Current (Idc)</div>
+              <div id="dso-idc" class="text-sm font-bold text-blue-700">0.000 A</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-[10px] font-sans text-slate-500">Form Factor (FF)</div>
+              <div id="dso-ff" class="text-sm font-bold text-slate-900">—</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-[10px] font-sans text-slate-500">Ripple Factor (RF)</div>
+              <div id="dso-rf" class="text-sm font-bold text-amber-700">—</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-[10px] font-sans text-slate-500">Input Power Factor</div>
+              <div id="dso-pf" class="text-sm font-bold text-emerald-700">—</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DRAWER 4: CONTROL CHARACTERISTIC CURVE (Vdc vs α) -->
+      <section id="drawer-curve" class="feature-drawer closed w-[420px] sm:w-[470px] max-w-[90vw] h-full bg-white/95 backdrop-blur-md border-r border-slate-200 shadow-xl flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Control Characteristic Curve</h2>
+            <p class="text-[11px] text-slate-500">Average Output Voltage Vdc vs Firing Angle α (0°–180°)</p>
+          </div>
+          <button onclick="closeAllDrawers()" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-500">&times;</button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-4 space-y-3">
+          <div class="rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
+            <canvas id="curve-canvas" class="w-full h-[290px] block"></canvas>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-[11px]">
+            <div class="p-2 rounded-lg bg-amber-50 border border-amber-200">
+              <div class="font-semibold text-amber-900 flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-amber-500 inline-block"></span>R Load</div>
+              <div class="font-mono-tech text-[10px] text-amber-800 mt-0.5">(Vm/π)(1+cosα)</div>
+            </div>
+            <div class="p-2 rounded-lg bg-rose-50 border border-rose-200">
+              <div class="font-semibold text-rose-900 flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-rose-600 inline-block"></span>RL (CCM)</div>
+              <div class="font-mono-tech text-[10px] text-rose-800 mt-0.5">(2Vm/π)cosα</div>
+            </div>
+            <div class="p-2 rounded-lg bg-cyan-50 border border-cyan-200">
+              <div class="font-semibold text-cyan-900 flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-cyan-600 inline-block"></span>RL + FWD</div>
+              <div class="font-mono-tech text-[10px] text-cyan-800 mt-0.5">Clamped ≥ 0 V</div>
+            </div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+            <div class="font-semibold text-slate-900">Operating Point Analysis</div>
+            <div id="curve-insight" class="text-slate-700 leading-relaxed">
+              Adjust α using the top bar slider to trace the live operating point across Rectifier (0°–90°) and Inverter (90°–180°) regions.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DRAWER 5: OBSERVATION TABLE & CSV EXPORT -->
+      <section id="drawer-table" class="feature-drawer closed w-[450px] sm:w-[540px] max-w-[94vw] h-full bg-white/95 backdrop-blur-md border-r border-slate-200 shadow-xl flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Observation Table &amp; CSV Export</h2>
+            <p class="text-[11px] text-slate-500">Record verified SI readings across R, RL &amp; RL+FWD loads</p>
+          </div>
+          <button onclick="closeAllDrawers()" class="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-500">&times;</button>
+        </div>
+        <div class="p-3 border-b border-slate-200 flex flex-wrap items-center gap-2 bg-white">
+          <button onclick="recordObservation()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition-colors">+ Record Reading</button>
+          <button onclick="exportObservationsCSV()" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors">Export CSV</button>
+          <button onclick="clearObservations()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium hover:bg-slate-200 ml-auto">Clear</button>
+        </div>
+        <div class="flex-1 overflow-auto p-3">
+          <table class="w-full text-left border-collapse text-[11px] font-mono-tech">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 font-sans">
+                <th class="py-2 px-2">#</th>
+                <th class="py-2 px-2">Load</th>
+                <th class="py-2 px-2">α (°)</th>
+                <th class="py-2 px-2">Vdc (V)</th>
+                <th class="py-2 px-2">Vrms (V)</th>
+                <th class="py-2 px-2">Idc (A)</th>
+                <th class="py-2 px-2">RF</th>
+                <th class="py-2 px-2">PF</th>
+                <th class="py-2 px-1"></th>
+              </tr>
+            </thead>
+            <tbody id="obs-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+          <div id="obs-empty" class="text-center py-10 text-xs text-slate-400">
+            No readings recorded yet. Energize AC Mains and click <strong>+ Record Reading</strong>.
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- =====================================================================
+         3D WEBGL BENCH VIEWPORT (DOMINATES THE SCREEN)
+         ===================================================================== -->
+    <main id="viewport-wrap" class="relative flex-1 bg-[#111827] overflow-hidden">
+      <div id="three-container" class="w-full h-full"></div>
+
+      <!-- Raycaster Hover Tooltip -->
+      <div id="hover-tooltip" class="hidden fixed pointer-events-none z-50 px-3 py-2 rounded-lg bg-slate-900/95 text-white border border-slate-700 shadow-xl max-w-[240px]">
+        <div id="tt-title" class="text-xs font-semibold text-blue-300"></div>
+        <div id="tt-desc" class="text-[11px] text-slate-300 mt-0.5 leading-snug"></div>
+      </div>
+
+      <!-- Floating Live Telemetry HUD (Top-Right of 3D Canvas, hidden in Clean View) -->
+      <div id="bench-hud" class="absolute top-3 right-3 z-10 flex flex-col gap-2 pointer-events-auto max-w-[250px]">
+        <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl p-3 text-white shadow-lg">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Live Bench Telemetry</span>
+            <span id="hud-regime" class="text-[10px] font-mono-tech font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">STANDBY</span>
+          </div>
+          <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 font-mono-tech text-xs">
+            <div>
+              <div class="text-[10px] font-sans text-slate-400">Vdc (Avg)</div>
+              <div id="hud-vdc" class="font-bold text-amber-400 text-sm">0.00 V</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-sans text-slate-400">Idc (Avg)</div>
+              <div id="hud-idc" class="font-bold text-cyan-400 text-sm">0.000 A</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-sans text-slate-400">Vrms</div>
+              <div id="hud-vrms" class="font-semibold text-slate-100">0.00 V</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-sans text-slate-400">Input PF</div>
+              <div id="hud-pf" class="font-semibold text-emerald-400">—</div>
+            </div>
+          </div>
+          <div class="mt-2 pt-2 border-t border-slate-700/80 flex items-center justify-between text-[10px] text-slate-300">
+            <span id="hud-conduction">SCRs: OFF</span>
+            <span id="hud-fwd" class="font-mono-tech text-slate-400">FWD: OUT</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom-Right Camera Quick Focus Pill Bar -->
+      <div id="camera-quick-bar" class="absolute bottom-3 right-3 z-10 flex items-center gap-1 bg-slate-900/80 backdrop-blur-md border border-slate-700/80 rounded-full px-2 py-1 text-[11px] text-slate-200 shadow-lg">
+        <button onclick="resetCameraView()" class="px-2 py-0.5 rounded-full hover:bg-slate-700 transition-colors">Bench</button>
+        <button onclick="focusEquipment('transformer')" class="px-2 py-0.5 rounded-full hover:bg-slate-700 transition-colors">Xfmr</button>
+        <button onclick="focusEquipment('bridge')" class="px-2 py-0.5 rounded-full hover:bg-slate-700 transition-colors">SCR Bridge</button>
+        <button onclick="focusEquipment('trigger')" class="px-2 py-0.5 rounded-full hover:bg-slate-700 transition-colors">Trigger</button>
+        <button onclick="focusEquipment('load')" class="px-2 py-0.5 rounded-full hover:bg-slate-700 transition-colors">R-L Load</button>
+        <button onclick="focusEquipment('dso')" class="px-2 py-0.5 rounded-full hover:bg-slate-700 transition-colors">3D DSO</button>
+      </div>
+
+      <!-- Toast Notification -->
+      <div id="toast-banner" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900/95 text-white text-xs font-medium border border-slate-700 shadow-2xl"></div>
+    </main>
+  </div>
+
+  <!-- =======================================================================
+       CORE SIMULATION, PHYSICS ENGINE, 3D SCENE & INSTRUMENTATION SCRIPT
+       ======================================================================= -->
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // 1. GLOBAL LAB STATE & SI CONSTANTS (ENG-01 VERIFIED)
+    // =========================================================================
+    const VS_RMS = 50.0;                      // 50 V rms secondary
+    const VM_PEAK = VS_RMS * Math.SQRT2;      // 70.710678 V peak
+    const FREQ_HZ = 50.0;                     // 50 Hz Indian mains
+    const OMEGA = 2 * Math.PI * FREQ_HZ;      // 314.159 rad/s
+
+    const state = {
+      mainsOn: false,
+      loadMode: 'R',        // 'R' | 'RL' | 'RL_FWD'
+      alphaDeg: 45,         // 0 to 180 deg
+      R: 50,                // Ohms
+      L_mH: 150,            // milliHenries
+      cutaway: false,
+      exploded: false,
+      cleanView: false,
+      wiresVisible: true,
+      dsoRunning: true,
+      dsoCycles: 2,
+      activeDrawer: null,
+      simTime: 0,
+      observations: [],
+      // Computed live SI metrics
+      metrics: {
+        vdc: 0, vrms: 0, idc: 0, irms: 0,
+        ff: null, rf: null, pf: null,
+        regime: 'STANDBY',
+        fwdConducting: false
+      }
+    };
+
+    // =========================================================================
+    // 2. VERIFIED SI PHYSICS ENGINE (R, RL CONTINUOUS, RL + FREEWHEELING DIODE)
+    // =========================================================================
+    function computePhysics() {
+      const alphaRad = (state.alphaDeg * Math.PI) / 180;
+      const R = state.R;
+      const L = state.L_mH / 1000;
+      const m = state.metrics;
+
+      if (!state.mainsOn || !isCircuitValid()) {
+        m.vdc = 0; m.vrms = 0; m.idc = 0; m.irms = 0;
+        m.ff = null; m.rf = null; m.pf = null;
+        m.regime = state.mainsOn ? 'UNWIRED' : 'STANDBY';
+        m.fwdConducting = false;
+        return m;
+      }
+
+      if (state.loadMode === 'R') {
+        const vdc = (VM_PEAK / Math.PI) * (1 + Math.cos(alphaRad));
+        const rmsTerm = Math.max(0, (Math.PI - alphaRad + 0.5 * Math.sin(2 * alphaRad)) / Math.PI);
+        const vrms = VS_RMS * Math.sqrt(rmsTerm);
+        const idc = vdc / R;
+        const irms = vrms / R;
+        const ff = vdc > 1e-4 ? vrms / vdc : null;
+        const rf = ff !== null ? Math.sqrt(Math.max(0, ff * ff - 1)) : null;
+        const pf = Math.sqrt(rmsTerm);
+
+        m.vdc = vdc; m.vrms = vrms; m.idc = idc; m.irms = irms;
+        m.ff = ff; m.rf = rf; m.pf = pf;
+        m.regime = state.alphaDeg >= 179 ? 'BLOCKED' : 'RECTIFIER (R)';
+        m.fwdConducting = false;
+      } else if (state.loadMode === 'RL') {
+        // Continuous conduction mode (highly inductive load / active DC link for α > 90°)
+        const vdc = (2 * VM_PEAK / Math.PI) * Math.cos(alphaRad);
+        const vrms = VS_RMS;
+        // In rectifier mode Idc = Vdc/R; in inverter mode (α > 90°) external DC EMF sustains continuous current
+        const idcMag = Math.max(0.18, Math.abs(vdc) / R);
+        const idc = vdc >= 0 ? vdc / R : idcMag;
+        // Slight realistic ripple factor in current based on ωL/R
+        const rippleRatio = Math.min(0.18, (R / (OMEGA * L)) * 0.45 * Math.sin(alphaRad));
+        const irms = idc * Math.sqrt(1 + 0.5 * rippleRatio * rippleRatio);
+        const absVdc = Math.abs(vdc);
+        const ff = absVdc > 0.25 ? vrms / absVdc : null;
+        const rf = ff !== null ? Math.sqrt(Math.max(0, ff * ff - 1)) : null;
+        const pf = (2 * Math.SQRT2 / Math.PI) * Math.cos(alphaRad);
+
+        m.vdc = vdc; m.vrms = vrms; m.idc = idc; m.irms = irms;
+        m.ff = ff; m.rf = rf; m.pf = pf;
+        if (state.alphaDeg > 90) {
+          m.regime = 'INVERTER MODE';
+        } else if (state.alphaDeg === 90) {
+          m.regime = 'ZERO AVG (90°)';
+        } else {
+          m.regime = 'RECTIFIER (RL)';
+        }
+        m.fwdConducting = false;
+      } else {
+        // RL + Freewheeling Diode (negative excursion clamped to 0 V)
+        const vdc = (VM_PEAK / Math.PI) * (1 + Math.cos(alphaRad));
+        const rmsTerm = Math.max(0, (Math.PI - alphaRad + 0.5 * Math.sin(2 * alphaRad)) / Math.PI);
+        const vrms = VS_RMS * Math.sqrt(rmsTerm);
+        const idc = vdc / R;
+        const rippleRatio = Math.min(0.16, (R / (OMEGA * L)) * 0.38 * Math.sin(alphaRad));
+        const irms = idc * Math.sqrt(1 + 0.5 * rippleRatio * rippleRatio);
+        const ff = vdc > 1e-4 ? vrms / vdc : null;
+        const rf = ff !== null ? Math.sqrt(Math.max(0, ff * ff - 1)) : null;
+        const denom = Math.PI * Math.max(1e-4, Math.PI - alphaRad);
+        const pf = state.alphaDeg >= 179 ? 0 : Math.min(1, (Math.SQRT2 * (1 + Math.cos(alphaRad))) / Math.sqrt(denom));
+
+        m.vdc = vdc; m.vrms = vrms; m.idc = idc; m.irms = irms;
+        m.ff = ff; m.rf = rf; m.pf = pf;
+        m.regime = state.alphaDeg >= 179 ? 'BLOCKED' : (state.alphaDeg > 5 ? 'FREEWHEELING' : 'RECTIFIER (FWD)');
+        m.fwdConducting = state.alphaDeg > 2 && state.alphaDeg < 179;
+      }
+      return m;
+    }
+
+    // Instantaneous waveform evaluator for theta in [0, 2*PI)
+    function evaluateInstantaneous(thetaRaw) {
+      const twoPi = 2 * Math.PI;
+      const theta = ((thetaRaw % twoPi) + twoPi) % twoPi;
+      const alpha = (state.alphaDeg * Math.PI) / 180;
+      const vs = VM_PEAK * Math.sin(theta);
+
+      // Gate pulses (width ~ 10 deg = 0.175 rad)
+      const pw = 0.175;
+      const ig12 = (theta >= alpha && theta < Math.min(Math.PI, alpha + pw)) ? 1 : 0;
+      const ig34 = (theta >= (Math.PI + alpha) && theta < Math.min(twoPi, Math.PI + alpha + pw)) ? 1 : 0;
+
+      if (!state.mainsOn || !isCircuitValid()) {
+        return { vs: 0, vo: 0, io: 0, ig12: 0, ig34: 0, isFwd: false, isNeg: false };
+      }
+
+      let vo = 0;
+      let io = 0;
+      let isFwd = false;
+      let isNeg = false;
+      const R = state.R;
+      const L = state.L_mH / 1000;
+      const tauTheta = (OMEGA * L) / R; // dimensionless inductive time constant
+
+      if (state.loadMode === 'R') {
+        if (theta >= alpha && theta <= Math.PI) {
+          vo = vs;
+        } else if (theta >= Math.PI + alpha && theta <= twoPi) {
+          vo = -vs;
+        } else {
+          vo = 0;
+        }
+        io = vo / R;
+      } else if (state.loadMode === 'RL') {
+        // Continuous conduction: T1,T2 on [alpha, pi+alpha); T3,T4 on [pi+alpha, 2pi+alpha)
+        const inT12 = (theta >= alpha && theta < Math.PI + alpha);
+        const inT34Wrap = (theta < alpha) || (theta >= Math.PI + alpha);
+        if (inT12) {
+          vo = vs;
+        } else if (inT34Wrap) {
+          vo = -vs;
+        }
+        if (vo < -0.5) isNeg = true;
+        // Realistic rippled continuous current
+        const idc = state.metrics.idc;
+        const rippleAmp = Math.min(idc * 0.22, (VM_PEAK / (OMEGA * L)) * 0.24 * Math.sin(Math.min(Math.PI * 0.9, alpha + 0.15)));
+        const localPhase = ((theta - alpha + twoPi) % Math.PI);
+        io = Math.max(0.04, idc + rippleAmp * Math.sin(localPhase * 2 - Math.PI * 0.35));
+      } else {
+        // RL + Freewheeling Diode
+        const idc = state.metrics.idc;
+        if (theta >= alpha && theta <= Math.PI) {
+          vo = vs;
+          const prog = (theta - alpha) / Math.max(0.05, Math.PI - alpha);
+          const ripple = Math.min(idc * 0.20, (VM_PEAK / (OMEGA * L)) * 0.20 * Math.sin(alpha));
+          io = Math.max(0, idc + ripple * Math.sin(prog * Math.PI - 0.4));
+        } else if (theta >= Math.PI + alpha && theta <= twoPi) {
+          vo = -vs;
+          const prog = (theta - Math.PI - alpha) / Math.max(0.05, Math.PI - alpha);
+          const ripple = Math.min(idc * 0.20, (VM_PEAK / (OMEGA * L)) * 0.20 * Math.sin(alpha));
+          io = Math.max(0, idc + ripple * Math.sin(prog * Math.PI - 0.4));
+        } else {
+          vo = 0;
+          isFwd = state.alphaDeg < 179;
+          // Exponential freewheeling decay
+          const fwStart = (theta < alpha) ? 0 : Math.PI;
+          const dt = theta - fwStart;
+          const decay = Math.exp(-dt / Math.max(0.8, tauTheta));
+          io = Math.max(0, idc * (0.92 + 0.14 * decay));
+        }
+      }
+
+      return { vs, vo, io, ig12, ig34, isFwd, isNeg };
+    }
+
+    // =========================================================================
+    // 3. INTERACTIVE BRIDGE WIRING DEFINITIONS
+    // =========================================================================
+    const REQUIRED_WIRES = [
+      { id: 'W1', from: 'XFMR_AC1', to: 'BR_AC1',   color: 0xdc2626, hex: '#DC2626', label: 'Xfmr AC1 → Bridge AC1 (Phase)' },
+      { id: 'W2', from: 'XFMR_AC2', to: 'BR_AC2',   color: 0x1e293b, hex: '#1E293B', label: 'Xfmr AC2 → Bridge AC2 (Return)' },
+      { id: 'W3', from: 'BR_DCP',   to: 'AMM_P',    color: 0xef4444, hex: '#EF4444', label: 'Bridge DC+ → Ammeter (+)' },
+      { id: 'W4', from: 'AMM_N',    to: 'LOAD_P',   color: 0xf97316, hex: '#F97316', label: 'Ammeter (−) → Load Bank (+)' },
+      { id: 'W5', from: 'LOAD_N',   to: 'BR_DCN',   color: 0x2563eb, hex: '#2563EB', label: 'Load Bank (−) → Bridge DC−' },
+      { id: 'W6', from: 'LOAD_P',   to: 'VOLT_P',   color: 0xeab308, hex: '#EAB308', label: 'Load (+) → DC Voltmeter (+)' },
+      { id: 'W7', from: 'LOAD_N',   to: 'VOLT_N',   color: 0x475569, hex: '#475569', label: 'Load (−) → DC Voltmeter (−)' },
+      { id: 'W8', from: 'TRIG_OUT', to: 'BR_GATE',  color: 0x16a34a, hex: '#16A34A', label: 'Trigger Unit → SCR Gate Bus' }
+    ];
+
+    const TERMINALS = {
+      XFMR_AC1: { label: 'Xfmr AC1 (50V)',  pos: [-3.45, 0.88, -0.55] },
+      XFMR_AC2: { label: 'Xfmr AC2 (0V)',   pos: [-3.45, 0.88, -0.15] },
+      BR_AC1:   { label: 'Bridge AC1',      pos: [-1.72, 0.62, -0.52] },
+      BR_AC2:   { label: 'Bridge AC2',      pos: [-1.72, 0.62, -0.12] },
+      BR_GATE:  { label: 'Bridge Gates',    pos: [-0.85, 0.62,  0.58] },
+      BR_DCP:   { label: 'Bridge DC+',      pos: [ 0.02, 0.62, -0.52] },
+      BR_DCN:   { label: 'Bridge DC−',      pos: [ 0.02, 0.62, -0.12] },
+      TRIG_OUT: { label: 'Trigger G1-G4',   pos: [-2.15, 0.56,  1.22] },
+      AMM_P:    { label: 'Ammeter (+)',     pos: [ 0.95, 0.62,  1.15] },
+      AMM_N:    { label: 'Ammeter (−)',     pos: [ 1.35, 0.62,  1.15] },
+      VOLT_P:   { label: 'Voltmeter (+)',   pos: [ 2.25, 0.62,  1.15] },
+      VOLT_N:   { label: 'Voltmeter (−)',   pos: [ 2.65, 0.62,  1.15] },
+      LOAD_P:   { label: 'Load Bank (+)',   pos: [ 2.15, 0.72, -0.45] },
+      LOAD_N:   { label: 'Load Bank (−)',   pos: [ 2.15, 0.72, -0.05] }
+    };
+
+    const connectedWireIds = new Set(REQUIRED_WIRES.map(w => w.id)); // Default auto-wired on load
+    let selectedTerminalKey = null;
+
+    function isCircuitValid() {
+      return connectedWireIds.size === REQUIRED_WIRES.length;
+    }
+
+    // =========================================================================
+    // 4. THREE.JS 3D LABORATORY BENCH SCENE (SIM-01 GOLD STANDARD)
+    // =========================================================================
+    let scene, camera, renderer, controls, raycaster, mouseNDC;
+    const interactiveMeshes = [];
+    const equipmentGroups = {};
+    const cutawayParts = [];
+    const explodeParts = [];
+    const wireMeshes = {};
+
+    // Dynamic 3D visual elements updated every frame
+    let scrLeds = [];          // [T1, T2, T3, T4] emissive materials
+    let fwdLedMat = null;
+    let fwdTogglePivot = null;
+    let triggerKnobMesh = null;
+    let resistorGlowMat = null;
+    let triggerLcdTex = null, triggerLcdCtx = null;
+    let dso3DTex = null, dso3DCtx = null;
+    let voltMeterTex = null, voltMeterCtx = null;
+    let ampMeterTex = null, ampMeterCtx = null;
+
+    // Camera tweening
+    const camTween = {
+      active: false,
+      startPos: new THREE.Vector3(),
+      endPos: new THREE.Vector3(),
+      startTarget: new THREE.Vector3(),
+      endTarget: new THREE.Vector3(),
+      progress: 0
+    };
+
+    const CAMERA_PRESETS = {
+      bench:       { pos: [0.3, 4.9, 6.9],   target: [0.0, 0.6, 0.1] },
+      transformer: { pos: [-4.2, 2.5, 2.3],  target: [-3.9, 0.7, -0.4] },
+      bridge:      { pos: [-0.85, 2.6, 2.5], target: [-0.85, 0.65, -0.25] },
+      trigger:     { pos: [-2.4, 2.1, 3.6],  target: [-2.3, 0.45, 1.35] },
+      load:        { pos: [2.9, 2.5, 2.3],   target: [2.9, 0.75, -0.35] },
+      dso:         { pos: [0.9, 2.7, 0.5],   target: [0.7, 1.15, -1.75] },
+      meters:      { pos: [1.8, 2.1, 3.6],   target: [1.8, 0.55, 1.35] }
+    };
+
+    // --- Procedural CanvasTexture Helpers ---
+    function createESDMatTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1E293B';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 512; i += 32) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.18)';
+      ctx.font = 'bold 14px Inter, sans-serif';
+      ctx.fillText('ESD SAFE LAB BENCH • BPUT ECPC2202', 22, 488);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 2);
+      return tex;
+    }
+
+    function createNameplateTexture(title, subtitle, accentHex) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(0, 0, 512, 128);
+      ctx.strokeStyle = accentHex || '#3B82F6';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(4, 4, 504, 120);
+      ctx.fillStyle = accentHex || '#60A5FA';
+      ctx.fillRect(14, 16, 8, 96);
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = 'bold 28px Inter, sans-serif';
+      ctx.fillText(title, 36, 56);
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '500 20px "JetBrains Mono", monospace';
+      ctx.fillText(subtitle, 36, 94);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createCopperWindingTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#B45309';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 6) {
+        ctx.fillStyle = y % 12 === 0 ? '#D97706' : '#92400E';
+        ctx.fillRect(0, y, 256, 3);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createLaminatedCoreTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let x = 0; x < 256; x += 4) {
+        ctx.fillStyle = x % 8 === 0 ? '#475569' : '#1E293B';
+        ctx.fillRect(x, 0, 2, 256);
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createBindingPost(colorHex, x, y, z, parent) {
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+      const collar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.065, 0.075, 0.09, 16),
+        new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.2 })
+      );
+      collar.position.y = 0.045;
+      const brass = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.032, 0.032, 0.06, 12),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.85 })
+      );
+      brass.position.y = 0.10;
+      g.add(collar, brass);
+      parent.add(g);
+      return g;
+    }
+
+    function registerInteractive(mesh, key, title, desc) {
+      mesh.userData.equipKey = key;
+      mesh.userData.title = title;
+      mesh.userData.desc = desc;
+      interactiveMeshes.push(mesh);
+    }
+
+    function registerExplode(obj, offsetVec) {
+      explodeParts.push({
+        obj,
+        basePos: obj.position.clone(),
+        targetPos: obj.position.clone().add(offsetVec)
+      });
+    }
+
+    function initThreeScene() {
+      const container = document.getElementById('three-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0f172a);
+      scene.fog = new THREE.Fog(0x0f172a, 13, 28);
+
+      camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 60);
+      camera.position.set(...CAMERA_PRESETS.bench.pos);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.maxPolarAngle = Math.PI / 2 - 0.04;
+      controls.minDistance = 2.1;
+      controls.maxDistance = 14.5;
+      controls.target.set(...CAMERA_PRESETS.bench.target);
+
+      raycaster = new THREE.Raycaster();
+      mouseNDC = new THREE.Vector2();
+
+      // Studio Lighting
+      const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 0.82);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
+      keyLight.position.set(5.5, 9.5, 6.5);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 2048;
+      keyLight.shadow.mapSize.height = 2048;
+      keyLight.shadow.camera.near = 1;
+      keyLight.shadow.camera.far = 24;
+      const d = 6.8;
+      keyLight.shadow.camera.left = -d;
+      keyLight.shadow.camera.right = d;
+      keyLight.shadow.camera.top = d;
+      keyLight.shadow.camera.bottom = -d;
+      keyLight.shadow.bias = -0.0005;
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.45);
+      rimLight.position.set(-6, 5, -5);
+      scene.add(rimLight);
+
+      buildWorkbench();
+      buildIsolationTransformer();
+      buildSCRBridgeModule();
+      buildTriggerUnit();
+      buildRLLoadBank();
+      build3DDSO();
+      buildDCMeters();
+      rebuildAll3DWires();
+
+      // Pointer Events
+      renderer.domElement.addEventListener('pointermove', on3DPointerMove);
+      renderer.domElement.addEventListener('click', on3DClick);
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    // --- 4.1 Grounded ESD Laboratory Workbench ---
+    function buildWorkbench() {
+      const benchGroup = new THREE.Group();
+
+      // Main Table Top
+      const topMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(11.4, 0.24, 5.2),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65, metalness: 0.15 })
+      );
+      topMesh.position.set(0, -0.12, -0.15);
+      topMesh.receiveShadow = true;
+      benchGroup.add(topMesh);
+
+      // Brushed Aluminum Edge Trim
+      const trim = new THREE.Mesh(
+        new THREE.BoxGeometry(11.48, 0.08, 5.28),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.75 })
+      );
+      trim.position.set(0, -0.03, -0.15);
+      benchGroup.add(trim);
+
+      // ESD Rubber Mat
+      const esdMat = new THREE.Mesh(
+        new THREE.BoxGeometry(10.6, 0.025, 4.5),
+        new THREE.MeshStandardMaterial({ map: createESDMatTexture(), roughness: 0.85, metalness: 0.05 })
+      );
+      esdMat.position.set(0, 0.012, -0.12);
+      esdMat.receiveShadow = true;
+      benchGroup.add(esdMat);
+
+      // Floor plane
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(40, 40),
+        new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: 0.95 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -2.2;
+      benchGroup.add(floor);
+
+      scene.add(benchGroup);
+    }
+
+    // --- 4.2 3D Isolation Transformer (230V / 50V AC, 50Hz) ---
+    function buildIsolationTransformer() {
+      const g = new THREE.Group();
+      g.position.set(-3.95, 0.025, -0.35);
+
+      const coreTex = createLaminatedCoreTexture();
+      const copperTex = createCopperWindingTexture();
+
+      // Base Plate
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(1.55, 0.12, 1.45),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.6 })
+      );
+      base.position.y = 0.06;
+      base.castShadow = true;
+      base.receiveShadow = true;
+      g.add(base);
+
+      // Internal Laminated Silicon-Steel Core
+      const coreMat = new THREE.MeshStandardMaterial({ map: coreTex, roughness: 0.45, metalness: 0.72 });
+      const coreLeft = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.05, 0.72), coreMat);
+      coreLeft.position.set(-0.42, 0.65, 0);
+      const coreRight = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.05, 0.72), coreMat);
+      coreRight.position.set(0.42, 0.65, 0);
+      const coreTop = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.22, 0.72), coreMat);
+      coreTop.position.set(0, 1.07, 0);
+      const coreBot = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.22, 0.72), coreMat);
+      coreBot.position.set(0, 0.23, 0);
+      g.add(coreLeft, coreRight, coreTop, coreBot);
+
+      // Copper Primary & Secondary Windings
+      const coilMat = new THREE.MeshStandardMaterial({ map: copperTex, roughness: 0.32, metalness: 0.78 });
+      const priCoil = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.68, 24), coilMat);
+      priCoil.position.set(-0.18, 0.65, 0);
+      const secCoil = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.68, 24), coilMat);
+      secCoil.position.set(0.22, 0.65, 0);
+      g.add(priCoil, secCoil);
+      registerExplode(priCoil, new THREE.Vector3(0, 0.45, 0));
+      registerExplode(secCoil, new THREE.Vector3(0, 0.65, 0));
+
+      // Outer Ventilated Steel Housing (Cutaway + Explode)
+      const shellMat = new THREE.MeshStandardMaterial({
+        color: 0x334155, roughness: 0.42, metalness: 0.65, transparent: true, opacity: 1.0
+      });
+      const shell = new THREE.Mesh(new THREE.BoxGeometry(1.48, 1.28, 1.32), shellMat);
+      shell.position.set(0, 0.76, 0);
+      shell.castShadow = true;
+      g.add(shell);
+      cutawayParts.push(shellMat);
+      registerExplode(shell, new THREE.Vector3(0, 1.15, 0));
+
+      // Front Nameplate
+      const plate = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.22, 0.30),
+        new THREE.MeshStandardMaterial({ map: createNameplateTexture('ISOLATION XFMR', '230V / 50V AC • 50Hz', '#F59E0B'), roughness: 0.35 })
+      );
+      plate.position.set(0, 1.08, 0.67);
+      g.add(plate);
+
+      // Output Binding Posts on right side matching TERMINALS.XFMR_AC1 / AC2
+      createBindingPost(0xdc2626, 0.50, 0.85, -0.20, g);
+      createBindingPost(0x1e293b, 0.50, 0.85,  0.20, g);
+
+      registerInteractive(shell, 'transformer', 'Isolation Transformer (230/50 V AC)', 'Steps down 230 V mains to isolated 50 V rms (70.71 V peak), 50 Hz AC for safe SCR bridge operation.');
+      scene.add(g);
+      equipmentGroups.transformer = g;
+    }
+
+    // --- 4.3 3D 4-SCR Power Bridge Module with Finned Heat Sinks & FWD ---
+    function buildSCRBridgeModule() {
+      const g = new THREE.Group();
+      g.position.set(-0.85, 0.025, -0.25);
+
+      // Chassis Base
+      const chassis = new THREE.Mesh(
+        new THREE.BoxGeometry(2.15, 0.42, 1.65),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.55 })
+      );
+      chassis.position.y = 0.21;
+      chassis.castShadow = true;
+      chassis.receiveShadow = true;
+      g.add(chassis);
+
+      // Brushed Aluminum Top Deck
+      const deck = new THREE.Mesh(
+        new THREE.BoxGeometry(2.05, 0.05, 1.55),
+        new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.35, metalness: 0.72 })
+      );
+      deck.position.y = 0.44;
+      g.add(deck);
+
+      // Nameplate on front bezel
+      const plate = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.75, 0.28),
+        new THREE.MeshStandardMaterial({ map: createNameplateTexture('4-SCR BRIDGE MODULE', 'T1-T4 TYN612 + FREEWHEEL DIODE', '#2563EB'), roughness: 0.35 })
+      );
+      plate.position.set(0, 0.22, 0.835);
+      g.add(plate);
+
+      // 4 SCRs with Finned Extruded Aluminum Heat Sinks + Glowing Gate LEDs
+      const scrCoords = [
+        { name: 'T1', x: -0.58, z: -0.35, ledColor: 0x10b981 },
+        { name: 'T2', x:  0.58, z:  0.25, ledColor: 0x10b981 },
+        { name: 'T3', x:  0.58, z: -0.35, ledColor: 0xf59e0b },
+        { name: 'T4', x: -0.58, z:  0.25, ledColor: 0xf59e0b }
+      ];
+      const hsMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.88 });
+      const scrBodyMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.3 });
+
+      scrLeds = [];
+      scrCoords.forEach((sc, idx) => {
+        const sg = new THREE.Group();
+        sg.position.set(sc.x, 0.46, sc.z);
+
+        // Heat sink base block
+        const hsBase = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.38), hsMat);
+        hsBase.position.y = 0.04;
+        hsBase.castShadow = true;
+        sg.add(hsBase);
+
+        // 5 vertical cooling fins
+        for (let f = -2; f <= 2; f++) {
+          const fin = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.34, 0.36), hsMat);
+          fin.position.set(f * 0.085, 0.24, 0);
+          fin.castShadow = true;
+          sg.add(fin);
+        }
+
+        // Stud-mounted SCR package
+        const scrPkg = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.14, 16), scrBodyMat);
+        scrPkg.position.set(0, 0.44, 0);
+        sg.add(scrPkg);
+
+        // Glowing Gate-Trigger LED
+        const ledMat = new THREE.MeshStandardMaterial({
+          color: sc.ledColor,
+          emissive: sc.ledColor,
+          emissiveIntensity: 0.12,
+          roughness: 0.2
+        });
+        const led = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 14), ledMat);
+        led.position.set(0, 0.54, 0.12);
+        sg.add(led);
+        scrLeds.push(ledMat);
+
+        registerExplode(sg, new THREE.Vector3(sc.x * 0.35, 0.42 + idx * 0.06, sc.z * 0.35));
+        g.add(sg);
+      });
+
+      // Center Freewheeling Diode (D_fw) Assembly + Toggle Switch
+      const fwdGroup = new THREE.Group();
+      fwdGroup.position.set(0, 0.46, -0.05);
+      const fwdSink = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.30), hsMat);
+      fwdSink.position.y = 0.13;
+      const diodeCyl = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.065, 0.065, 0.24, 16),
+        new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.35 })
+      );
+      diodeCyl.rotation.z = Math.PI / 2;
+      diodeCyl.position.set(0, 0.32, 0);
+      const cathodeBand = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.067, 0.067, 0.05, 16),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 })
+      );
+      cathodeBand.rotation.z = Math.PI / 2;
+      cathodeBand.position.set(0.06, 0.32, 0);
+
+      // FWD Active Cyan LED
+      fwdLedMat = new THREE.MeshStandardMaterial({
+        color: 0x06b6d4, emissive: 0x06b6d4, emissiveIntensity: 0.08, roughness: 0.2
+      });
+      const fwdLed = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 14), fwdLedMat);
+      fwdLed.position.set(0, 0.42, 0.12);
+
+      // Physical Toggle Switch for FWD IN / OUT
+      fwdTogglePivot = new THREE.Group();
+      fwdTogglePivot.position.set(0, 0.27, 0.28);
+      const swStick = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.02, 0.02, 0.16, 10),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 })
+      );
+      swStick.position.y = 0.08;
+      fwdTogglePivot.add(swStick);
+      fwdTogglePivot.rotation.x = -0.45; // OFF initially
+
+      fwdGroup.add(fwdSink, diodeCyl, cathodeBand, fwdLed, fwdTogglePivot);
+      registerExplode(fwdGroup, new THREE.Vector3(0, 0.72, 0));
+      g.add(fwdGroup);
+
+      // Clear Acrylic Safety Hood (Translucent in Cutaway, lifts in Explode)
+      const hoodMat = new THREE.MeshPhysicalMaterial({
+        color: 0xdbeafe, roughness: 0.12, metalness: 0.05, transmission: 0.55, transparent: true, opacity: 0.34
+      });
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.68, 1.48), hoodMat);
+      hood.position.set(0, 0.80, 0);
+      g.add(hood);
+      cutawayParts.push(hoodMat);
+      registerExplode(hood, new THREE.Vector3(0, 1.35, 0));
+
+      // Binding posts on Bridge
+      createBindingPost(0xdc2626, -0.87, 0.45, -0.27, g); // BR_AC1
+      createBindingPost(0x1e293b, -0.87, 0.45,  0.13, g); // BR_AC2
+      createBindingPost(0x16a34a,  0.00, 0.45,  0.83, g); // BR_GATE
+      createBindingPost(0xef4444,  0.87, 0.45, -0.27, g); // BR_DCP
+      createBindingPost(0x2563eb,  0.87, 0.45,  0.13, g); // BR_DCN
+
+      registerInteractive(chassis, 'bridge', '4-SCR Full Bridge Module + FWD', 'Four stud-mounted SCRs (T1/T2 green LEDs, T3/T4 amber LEDs) on finned aluminum heat sinks with toggleable Freewheeling Diode.');
+      registerInteractive(hood, 'bridge', '4-SCR Full Bridge Module + FWD', 'Click to focus on the SCR heat sinks, pulsing gate LEDs, and antiparallel Freewheeling Diode.');
+      scene.add(g);
+      equipmentGroups.bridge = g;
+    }
+
+    // --- 4.4 3D Digital Firing-Angle Trigger Unit (α Dial + LCD CanvasTexture) ---
+    function buildTriggerUnit() {
+      const g = new THREE.Group();
+      g.position.set(-2.35, 0.025, 1.38);
+
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(1.65, 0.64, 0.95),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.5 })
+      );
+      body.position.y = 0.32;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      g.add(body);
+
+      // Slanted Front Faceplate
+      const face = new THREE.Mesh(
+        new THREE.BoxGeometry(1.56, 0.54, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.6 })
+      );
+      face.position.set(0, 0.33, 0.47);
+      g.add(face);
+
+      // Live LCD CanvasTexture
+      const lcdCanvas = document.createElement('canvas');
+      lcdCanvas.width = 384; lcdCanvas.height = 192;
+      triggerLcdCtx = lcdCanvas.getContext('2d');
+      triggerLcdTex = new THREE.CanvasTexture(lcdCanvas);
+      const lcdMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.86, 0.38),
+        new THREE.MeshBasicMaterial({ map: triggerLcdTex })
+      );
+      lcdMesh.position.set(-0.26, 0.35, 0.51);
+      g.add(lcdMesh);
+
+      // Rotary α Dial Knob
+      const knobGroup = new THREE.Group();
+      knobGroup.position.set(0.46, 0.35, 0.52);
+      const knobCyl = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.15, 0.17, 0.14, 24),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.7 })
+      );
+      knobCyl.rotation.x = Math.PI / 2;
+      const pointer = new THREE.Mesh(
+        new THREE.BoxGeometry(0.03, 0.13, 0.04),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.5 })
+      );
+      pointer.position.set(0, 0.05, 0.07);
+      knobGroup.add(knobCyl, pointer);
+      g.add(knobGroup);
+      triggerKnobMesh = knobGroup;
+
+      createBindingPost(0x16a34a, 0.20, 0.55, -0.16, g); // TRIG_OUT
+
+      registerInteractive(body, 'trigger', 'Digital Firing-Angle Trigger Unit', 'Zero-crossing synchronized SCR gate-pulse generator (α = 0°–180°, 50 Hz) driving T1/T2 and T3/T4 pairs.');
+      scene.add(g);
+      equipmentGroups.trigger = g;
+    }
+
+    // --- 4.5 3D R-L Load Bank ---
+    function buildRLLoadBank() {
+      const g = new THREE.Group();
+      g.position.set(2.95, 0.025, -0.25);
+
+      const frame = new THREE.Mesh(
+        new THREE.BoxGeometry(1.75, 0.14, 1.48),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.6 })
+      );
+      frame.position.y = 0.07;
+      frame.castShadow = true;
+      g.add(frame);
+
+      // Porcelain-Core Wirewound Power Resistors (glows subtly at high power)
+      resistorGlowMat = new THREE.MeshStandardMaterial({
+        color: 0xd97706, emissive: 0xea580c, emissiveIntensity: 0.0, roughness: 0.45, metalness: 0.35
+      });
+      for (let i = 0; i < 2; i++) {
+        const resTube = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.95, 20), resistorGlowMat);
+        resTube.rotation.z = Math.PI / 2;
+        resTube.position.set(0, 0.45 + i * 0.36, -0.32);
+        resTube.castShadow = true;
+        g.add(resTube);
+        registerExplode(resTube, new THREE.Vector3(0, 0.45 + i * 0.25, -0.25));
+      }
+
+      // Iron-Core Choke Inductor (L = 150 mH)
+      const chokeCore = new THREE.Mesh(
+        new THREE.BoxGeometry(0.95, 0.62, 0.42),
+        new THREE.MeshStandardMaterial({ map: createLaminatedCoreTexture(), roughness: 0.48, metalness: 0.72 })
+      );
+      chokeCore.position.set(0, 0.52, 0.32);
+      const chokeCoil = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.28, 0.28, 0.54, 24),
+        new THREE.MeshStandardMaterial({ map: createCopperWindingTexture(), roughness: 0.32, metalness: 0.78 })
+      );
+      chokeCoil.position.set(0, 0.52, 0.32);
+      g.add(chokeCore, chokeCoil);
+      registerExplode(chokeCoil, new THREE.Vector3(0, 0.55, 0.35));
+
+      // Ventilated Load Cage Housing
+      const cageMat = new THREE.MeshStandardMaterial({
+        color: 0x334155, roughness: 0.48, metalness: 0.58, transparent: true, opacity: 1.0
+      });
+      const cage = new THREE.Mesh(new THREE.BoxGeometry(1.68, 1.14, 1.38), cageMat);
+      cage.position.set(0, 0.71, 0);
+      cage.castShadow = true;
+      g.add(cage);
+      cutawayParts.push(cageMat);
+      registerExplode(cage, new THREE.Vector3(0, 1.15, 0));
+
+      const plate = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.42, 0.28),
+        new THREE.MeshStandardMaterial({ map: createNameplateTexture('R-L LOAD BANK', 'R: 25–150 Ω • L: 50–400 mH', '#10B981'), roughness: 0.35 })
+      );
+      plate.position.set(0, 0.98, 0.70);
+      g.add(plate);
+
+      createBindingPost(0xf97316, -0.80, 0.70, -0.20, g); // LOAD_P
+      createBindingPost(0x2563eb, -0.80, 0.70,  0.20, g); // LOAD_N
+
+      registerInteractive(cage, 'load', 'R-L Power Load Bank', 'Wirewound resistive load (50 Ω) + laminated iron-core choke inductor (150 mH) for R, RL, and RL+FWD testing.');
+      scene.add(g);
+      equipmentGroups.load = g;
+    }
+
+    // --- 4.6 3D Dual-Channel Benchtop DSO (Live CanvasTexture Screen) ---
+    function build3DDSO() {
+      const g = new THREE.Group();
+      g.position.set(0.65, 0.025, -1.75);
+
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(2.65, 1.48, 0.88),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.45 })
+      );
+      body.position.y = 0.74;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      g.add(body);
+
+      // Bezel Frame
+      const bezel = new THREE.Mesh(
+        new THREE.BoxGeometry(2.52, 1.34, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.5 })
+      );
+      bezel.position.set(0, 0.75, 0.42);
+      g.add(bezel);
+
+      // Live 3D DSO CanvasTexture Screen
+      const sc = document.createElement('canvas');
+      sc.width = 512; sc.height = 320;
+      dso3DCtx = sc.getContext('2d');
+      dso3DTex = new THREE.CanvasTexture(sc);
+      const screenMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.74, 1.08),
+        new THREE.MeshBasicMaterial({ map: dso3DTex })
+      );
+      screenMesh.position.set(-0.30, 0.78, 0.47);
+      g.add(screenMesh);
+
+      // Right-hand DSO rotary knobs
+      const knobMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.3, metalness: 0.8 });
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 2; c++) {
+          const k = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.10, 16), knobMat);
+          k.rotation.x = Math.PI / 2;
+          k.position.set(0.78 + c * 0.28, 1.12 - r * 0.30, 0.48);
+          g.add(k);
+        }
+      }
+
+      registerInteractive(body, 'dso', 'Dual-Channel Digital Storage Oscilloscope', 'Live 3D bench DSO showing chopped load voltage vo(ωt) in amber and load current io(ωt) in cyan.');
+      scene.add(g);
+      equipmentGroups.dso = g;
+    }
+
+    // --- 4.7 3D DC Ammeter & DC Voltmeter (Live CanvasTexture Dials) ---
+    function buildDCMeters() {
+      const g = new THREE.Group();
+      g.position.set(1.80, 0.025, 1.38);
+
+      function makeMeterBox(xOffset, label, accent) {
+        const mg = new THREE.Group();
+        mg.position.set(xOffset, 0, 0);
+        const box = new THREE.Mesh(
+          new THREE.BoxGeometry(1.12, 0.72, 0.82),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.5 })
+        );
+        box.position.y = 0.36;
+        box.castShadow = true;
+        mg.add(box);
+
+        const c = document.createElement('canvas');
+        c.width = 320; c.height = 200;
+        const ctx = c.getContext('2d');
+        const tex = new THREE.CanvasTexture(c);
+        const face = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.56), new THREE.MeshBasicMaterial({ map: tex }));
+        face.position.set(0, 0.38, 0.42);
+        mg.add(face);
+
+        createBindingPost(0xef4444, -0.20, 0.62, -0.23, mg);
+        createBindingPost(0x1e293b,  0.20, 0.62, -0.23, mg);
+        g.add(mg);
+        return { box, ctx, tex };
+      }
+
+      const amp = makeMeterBox(-0.65, 'DC AMMETER', '#06B6D4');
+      ampMeterCtx = amp.ctx; ampMeterTex = amp.tex;
+
+      const volt = makeMeterBox(0.65, 'DC VOLTMETER', '#F59E0B');
+      voltMeterCtx = volt.ctx; voltMeterTex = volt.tex;
+
+      registerInteractive(amp.box, 'meters', 'Moving-Coil DC Ammeter (0–2.0 A)', 'Measures average DC load current Idc in series with the R-L load bank.');
+      registerInteractive(volt.box, 'meters', 'Center-Zero DC Voltmeter (±60 V)', 'Measures average DC output voltage Vdc across the load, including negative Vdc in RL Inverter Mode.');
+
+      scene.add(g);
+      equipmentGroups.meters = g;
+    }
+
+    // --- 4.8 Draped 3D Wiring Harness (CatmullRomCurve3 + TubeGeometry) ---
+    function rebuildAll3DWires() {
+      Object.values(wireMeshes).forEach(m => {
+        scene.remove(m);
+        if (m.geometry) m.geometry.dispose();
+        if (m.material) m.material.dispose();
+      });
+      for (const k in wireMeshes) delete wireMeshes[k];
+
+      REQUIRED_WIRES.forEach((w, idx) => {
+        if (!connectedWireIds.has(w.id)) return;
+        const p1 = new THREE.Vector3(...TERMINALS[w.from].pos);
+        const p2 = new THREE.Vector3(...TERMINALS[w.to].pos);
+        const mid1 = p1.clone().lerp(p2, 0.28);
+        const mid2 = p1.clone().lerp(p2, 0.72);
+        const sag = 0.08 + (idx % 3) * 0.06;
+        mid1.y = Math.max(0.08, Math.min(p1.y, p2.y) - 0.18 + sag);
+        mid2.y = Math.max(0.08, Math.min(p1.y, p2.y) - 0.18 + sag);
+        mid1.z += (idx % 2 === 0 ? 0.18 : -0.14);
+        mid2.z += (idx % 2 === 0 ? 0.16 : -0.12);
+
+        const curve = new THREE.CatmullRomCurve3([p1, mid1, mid2, p2]);
+        const geom = new THREE.TubeGeometry(curve, 28, 0.024, 8, false);
+        const mat = new THREE.MeshStandardMaterial({ color: w.color, roughness: 0.45, metalness: 0.15 });
+        const mesh = new THREE.Mesh(geom, mat);
+        mesh.castShadow = true;
+        mesh.visible = state.wiresVisible;
+        scene.add(mesh);
+        wireMeshes[w.id] = mesh;
+      });
+    }
+
+    // =========================================================================
+    // 5. LIVE 3D INSTRUMENT TEXTURE UPDATES (LCD, DSO, METERS)
+    // =========================================================================
+    function updateTriggerLCD() {
+      if (!triggerLcdCtx) return;
+      const ctx = triggerLcdCtx;
+      ctx.fillStyle = '#06281E';
+      ctx.fillRect(0, 0, 384, 192);
+      ctx.strokeStyle = '#10B981';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(4, 4, 376, 184);
+
+      const tdMs = ((state.alphaDeg / 180) * 10).toFixed(2);
+      ctx.fillStyle = '#34D399';
+      ctx.font = 'bold 20px "JetBrains Mono", monospace';
+      ctx.fillText('SCR GATE TRIGGER', 18, 34);
+
+      ctx.fillStyle = state.mainsOn ? '#A7F3D0' : '#64748B';
+      ctx.font = 'bold 54px "JetBrains Mono", monospace';
+      ctx.fillText(`α = ${state.alphaDeg}°`, 18, 104);
+
+      ctx.fillStyle = '#6EE7B7';
+      ctx.font = '600 18px "JetBrains Mono", monospace';
+      ctx.fillText(`td: ${tdMs} ms   50.0 Hz`, 18, 144);
+      ctx.fillStyle = state.mainsOn ? '#38BDF8' : '#F87171';
+      ctx.fillText(`LOAD: ${state.loadMode.replace('_', '+')}  [${state.mainsOn ? 'RUN' : 'OFF'}]`, 18, 174);
+      triggerLcdTex.needsUpdate = true;
+    }
+
+    function updateAnalogMeter(ctx, tex, title, value, minVal, maxVal, unit, accent) {
+      if (!ctx) return;
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillRect(0, 0, 320, 200);
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, 314, 194);
+
+      // Scale Arc
+      const cx = 160, cy = 148, r = 98;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Ticks
+      for (let i = 0; i <= 10; i++) {
+        const ang = Math.PI * (1.15 + 0.70 * (i / 10));
+        const x1 = cx + Math.cos(ang) * (r - 10);
+        const y1 = cy + Math.sin(ang) * (r - 10);
+        const x2 = cx + Math.cos(ang) * (r + 2);
+        const y2 = cy + Math.sin(ang) * (r + 2);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+        ctx.strokeStyle = i % 5 === 0 ? accent : '#64748B';
+        ctx.lineWidth = i % 5 === 0 ? 3 : 1.5;
+        ctx.stroke();
+      }
+
+      // Needle
+      const clamped = Math.max(minVal, Math.min(maxVal, value));
+      const frac = (clamped - minVal) / (maxVal - minVal);
+      const nAng = Math.PI * (1.15 + 0.70 * frac);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(nAng) * (r - 12), cy + Math.sin(nAng) * (r - 12));
+      ctx.strokeStyle = '#DC2626';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+      ctx.fillStyle = '#0F172A';
+      ctx.fill();
+
+      // Header & Digital Readout Strip
+      ctx.fillStyle = '#0F172A';
+      ctx.font = 'bold 18px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, 160, 30);
+
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(66, 154, 188, 34);
+      ctx.fillStyle = accent;
+      ctx.font = 'bold 22px "JetBrains Mono", monospace';
+      ctx.fillText(`${value.toFixed(unit === 'A' ? 3 : 2)} ${unit}`, 160, 178);
+      ctx.textAlign = 'left';
+      tex.needsUpdate = true;
+    }
+
+    function update3DDSOScreen(phaseShift) {
+      if (!dso3DCtx) return;
+      const ctx = dso3DCtx;
+      const W = 512, H = 320;
+      ctx.fillStyle = '#07111F';
+      ctx.fillRect(0, 0, W, H);
+
+      // Grid
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= W; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 0; y <= H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+      // Zero axis
+      const midY = H * 0.54;
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+      ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(W, midY); ctx.stroke();
+
+      // CH1: vo(ωt) in Amber
+      ctx.beginPath();
+      for (let px = 0; px < W; px += 2) {
+        const theta = (px / W) * 4 * Math.PI + phaseShift;
+        const sample = evaluateInstantaneous(theta);
+        const y = midY - (sample.vo / VM_PEAK) * 105;
+        if (px === 0) ctx.moveTo(px, y); else ctx.lineTo(px, y);
+      }
+      ctx.strokeStyle = '#F59E0B';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // CH2: io(ωt) in Cyan
+      const iScale = Math.max(1.2, VM_PEAK / state.R);
+      ctx.beginPath();
+      for (let px = 0; px < W; px += 2) {
+        const theta = (px / W) * 4 * Math.PI + phaseShift;
+        const sample = evaluateInstantaneous(theta);
+        const y = midY - (sample.io / iScale) * 95;
+        if (px === 0) ctx.moveTo(px, y); else ctx.lineTo(px, y);
+      }
+      ctx.strokeStyle = '#22D3EE';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      // Top status bar
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fillRect(0, 0, W, 32);
+      ctx.fillStyle = '#F59E0B';
+      ctx.font = 'bold 15px "JetBrains Mono", monospace';
+      ctx.fillText(`CH1 vo: ${state.metrics.vdc.toFixed(1)}Vdc`, 12, 21);
+      ctx.fillStyle = '#22D3EE';
+      ctx.fillText(`CH2 io: ${state.metrics.idc.toFixed(2)}Adc`, 210, 21);
+      ctx.fillStyle = '#A7F3D0';
+      ctx.fillText(`α=${state.alphaDeg}°`, 425, 21);
+
+      dso3DTex.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // 6. DRAWER 2D CANVASES: 4-TRACE DSO & CONTROL CHARACTERISTIC CURVE
+    // =========================================================================
+    function renderDsoCanvas() {
+      const canvas = document.getElementById('dso-canvas');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width < 20) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const W = Math.floor(rect.width);
+      const H = Math.floor(rect.height);
+      if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      ctx.fillStyle = '#09101D';
+      ctx.fillRect(0, 0, W, H);
+
+      const showVs = document.getElementById('chk-vs').checked;
+      const showVo = document.getElementById('chk-vo').checked;
+      const showIo = document.getElementById('chk-io').checked;
+      const showIg = document.getElementById('chk-ig').checked;
+
+      // 3 horizontal bands: Band 1 (vs & vo), Band 2 (io), Band 3 (gate pulses ig12 / ig34)
+      const padL = 42, padR = 12, plotW = W - padL - padR;
+      const b1Mid = H * 0.29, b1Amp = H * 0.21;
+      const b2Base = H * 0.72, b2Amp = H * 0.16;
+      const b3Base = H * 0.93, b3Amp = H * 0.10;
+      const totalRad = state.dsoCycles * 2 * Math.PI;
+
+      // Vertical degree gridlines every 90 deg
+      ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+      ctx.lineWidth = 1;
+      const steps = state.dsoCycles * 4;
+      for (let i = 0; i <= steps; i++) {
+        const x = padL + (i / steps) * plotW;
+        ctx.beginPath(); ctx.moveTo(x, 8); ctx.lineTo(x, H - 14); ctx.stroke();
+        ctx.fillStyle = '#64748B';
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.fillText(`${i * 90}°`, x - 8, H - 3);
+      }
+
+      // Horizontal baselines
+      [b1Mid, b2Base, b3Base].forEach(y => {
+        ctx.strokeStyle = 'rgba(226,232,240,0.22)';
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      });
+
+      // Band labels
+      ctx.font = 'bold 10px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#F59E0B'; ctx.fillText('vo/vs', 4, b1Mid - 6);
+      ctx.fillStyle = '#22D3EE'; ctx.fillText('io(A)', 4, b2Base - 14);
+      ctx.fillStyle = '#C084FC'; ctx.fillText('ig1-4', 4, b3Base - 8);
+
+      const N = 360;
+      const phaseAnim = state.dsoRunning ? 0 : 0; // Trigger-locked to line zero-crossing!
+
+      // Trace 1: vs (reference sine)
+      if (showVs) {
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const theta = (i / N) * totalRad + phaseAnim;
+          const x = padL + (i / N) * plotW;
+          const y = b1Mid - Math.sin(theta) * b1Amp;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.48)';
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Trace 2: vo(ωt) with shaded negative excursion / freewheeling highlight
+      if (showVo) {
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const theta = (i / N) * totalRad;
+          const s = evaluateInstantaneous(theta);
+          const x = padL + (i / N) * plotW;
+          const y = b1Mid - (s.vo / VM_PEAK) * b1Amp;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = (state.loadMode === 'RL' && state.alphaDeg > 90 && state.mainsOn) ? '#FB7185' : '#F59E0B';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        // Highlight Vdc average dashed line
+        if (state.mainsOn && isCircuitValid()) {
+          const yVdc = b1Mid - (state.metrics.vdc / VM_PEAK) * b1Amp;
+          ctx.save();
+          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = '#38BDF8';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.moveTo(padL, yVdc); ctx.lineTo(W - padR, yVdc); ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Trace 3: Load Current io(ωt)
+      if (showIo) {
+        const iMax = Math.max(1.2, VM_PEAK / state.R);
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const theta = (i / N) * totalRad;
+          const s = evaluateInstantaneous(theta);
+          const x = padL + (i / N) * plotW;
+          const y = b2Base - (s.io / iMax) * b2Amp;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#22D3EE';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      }
+
+      // Trace 4: Gate Trigger Pulses ig1,2 (emerald) & ig3,4 (violet)
+      if (showIg) {
+        // ig1,2
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const theta = (i / N) * totalRad;
+          const s = evaluateInstantaneous(theta);
+          const x = padL + (i / N) * plotW;
+          const y = b3Base - s.ig12 * b3Amp;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#34D399';
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
+
+        // ig3,4
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const theta = (i / N) * totalRad;
+          const s = evaluateInstantaneous(theta);
+          const x = padL + (i / N) * plotW;
+          const y = b3Base - s.ig34 * (b3Amp * 0.82);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#C084FC';
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
+      }
+    }
+
+    function renderControlCurve() {
+      const canvas = document.getElementById('curve-canvas');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width < 20) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const W = Math.floor(rect.width);
+      const H = Math.floor(rect.height);
+      if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, W, H);
+
+      const padL = 48, padR = 16, padT = 18, padB = 34;
+      const pW = W - padL - padR;
+      const pH = H - padT - padB;
+      const vMax = 50; // +50 V to -50 V
+
+      const mapX = deg => padL + (deg / 180) * pW;
+      const mapY = v => padT + ((vMax - v) / (2 * vMax)) * pH;
+
+      // Shade Inverter Quadrant (α > 90°, Vdc < 0)
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.06)';
+      ctx.fillRect(mapX(90), mapY(0), mapX(180) - mapX(90), mapY(-vMax) - mapY(0));
+      ctx.fillStyle = '#E11D48';
+      ctx.font = '600 10px Inter, sans-serif';
+      ctx.fillText('Inverter Mode (RL, α > 90°)', mapX(96), mapY(-42));
+
+      // Grid
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1;
+      for (let d = 0; d <= 180; d += 30) {
+        const x = mapX(d);
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke();
+        ctx.fillStyle = '#64748B';
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.fillText(`${d}°`, x - 9, H - 14);
+      }
+      for (let v = -40; v <= 40; v += 20) {
+        const y = mapY(v);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.fillStyle = '#64748B';
+        ctx.fillText(`${v}V`, 6, y + 3);
+      }
+
+      // Zero Voltage Axis
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(padL, mapY(0)); ctx.lineTo(W - padR, mapY(0)); ctx.stroke();
+
+      // Curve 1: RL Continuous (2Vm/π cosα)
+      ctx.beginPath();
+      for (let d = 0; d <= 180; d += 2) {
+        const v = (2 * VM_PEAK / Math.PI) * Math.cos(d * Math.PI / 180);
+        const x = mapX(d), y = mapY(v);
+        if (d === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#E11D48';
+      ctx.lineWidth = state.loadMode === 'RL' ? 3 : 1.8;
+      ctx.stroke();
+
+      // Curve 2: R Load (Vm/π (1 + cosα))
+      ctx.beginPath();
+      for (let d = 0; d <= 180; d += 2) {
+        const v = (VM_PEAK / Math.PI) * (1 + Math.cos(d * Math.PI / 180));
+        const x = mapX(d), y = mapY(v);
+        if (d === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#D97706';
+      ctx.lineWidth = state.loadMode === 'R' ? 3.2 : 2.0;
+      ctx.stroke();
+
+      // Curve 3: RL + FWD (Dashed Cyan overlay on (Vm/π)(1+cosα))
+      ctx.save();
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      for (let d = 0; d <= 180; d += 2) {
+        const v = (VM_PEAK / Math.PI) * (1 + Math.cos(d * Math.PI / 180));
+        const x = mapX(d), y = mapY(v);
+        if (d === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#0891B2';
+      ctx.lineWidth = state.loadMode === 'RL_FWD' ? 3.0 : 1.8;
+      ctx.stroke();
+      ctx.restore();
+
+      // Recorded observation points
+      state.observations.forEach(obs => {
+        const x = mapX(obs.alphaDeg), y = mapY(obs.vdc);
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = obs.loadMode === 'RL' ? '#E11D48' : (obs.loadMode === 'RL_FWD' ? '#0891B2' : '#D97706');
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+
+      // Live Operating Point
+      if (state.mainsOn && isCircuitValid()) {
+        const ox = mapX(state.alphaDeg);
+        const oy = mapY(state.metrics.vdc);
+        ctx.beginPath();
+        ctx.arc(ox, oy, 7, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(37, 99, 235, 0.25)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(ox, oy, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#2563EB';
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+
+    // =========================================================================
+    // 7. UI & CONTROL HANDLERS
+    // =========================================================================
+    function setLoadMode(mode) {
+      state.loadMode = mode;
+      ['R', 'RL', 'RL_FWD'].forEach(m => {
+        const btn = document.getElementById(`btn-load-${m}`);
+        if (m === mode) {
+          btn.className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition-all bg-blue-600 text-white shadow-sm';
+        } else {
+          btn.className = 'px-2.5 py-1 text-xs font-semibold rounded-md transition-all text-slate-600 hover:text-slate-900';
+        }
+      });
+      if (fwdTogglePivot) {
+        fwdTogglePivot.rotation.x = mode === 'RL_FWD' ? 0.45 : -0.45;
+      }
+      refreshAll();
+    }
+
+    function toggleMainsPower() {
+      if (!state.mainsOn && !isCircuitValid()) {
+        showToast('Circuit incomplete! Auto-wire or complete all 8 connections in the Wiring drawer first.');
+        openDrawer('wiring');
+        return;
+      }
+      state.mainsOn = !state.mainsOn;
+      const btn = document.getElementById('btn-mains-toggle');
+      const dot = document.getElementById('mains-dot');
+      const lbl = document.getElementById('mains-label');
+      if (state.mainsOn) {
+        btn.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all bg-emerald-600 text-white border-emerald-700 shadow-sm hover:bg-emerald-700';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-200 pulse-live';
+        lbl.textContent = 'AC Mains: ON';
+      } else {
+        btn.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+        lbl.textContent = 'AC Mains: OFF';
+      }
+      refreshAll();
+    }
+
+    function setFiringAngle(val) {
+      state.alphaDeg = Number(val);
+      document.getElementById('alpha-readout').textContent = `${state.alphaDeg}°`;
+      if (triggerKnobMesh) {
+        triggerKnobMesh.rotation.z = -((state.alphaDeg - 90) * Math.PI) / 180;
+      }
+      refreshAll();
+    }
+
+    function setLoadParams() {
+      state.R = Number(document.getElementById('param-R').value);
+      state.L_mH = Number(document.getElementById('param-L').value);
+      document.getElementById('param-R-val').textContent = `${state.R} Ω`;
+      document.getElementById('param-L-val').textContent = `${state.L_mH} mH`;
+      refreshAll();
+    }
+
+    function toggleCutawayView() {
+      state.cutaway = !state.cutaway;
+      cutawayParts.forEach(mat => {
+        mat.opacity = state.cutaway ? 0.22 : (mat.transmission ? 0.34 : 1.0);
+        mat.depthWrite = !state.cutaway;
+      });
+      const btn = document.getElementById('btn-cutaway');
+      btn.className = state.cutaway
+        ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-blue-600 bg-blue-600 text-white transition-colors'
+        : 'px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors';
+    }
+
+    function toggleExplodeView() {
+      state.exploded = !state.exploded;
+      const btn = document.getElementById('btn-explode');
+      btn.className = state.exploded
+        ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-blue-600 bg-blue-600 text-white transition-colors'
+        : 'px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors';
+    }
+
+    function toggleCleanView() {
+      state.cleanView = !state.cleanView;
+      document.body.classList.toggle('clean-view', state.cleanView);
+      const btn = document.getElementById('btn-clean-view');
+      btn.textContent = state.cleanView ? 'Exit Clean' : 'Clean View';
+      btn.className = state.cleanView
+        ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-blue-600 bg-blue-600 text-white transition-colors'
+        : 'px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors';
+      setTimeout(onWindowResize, 60);
+    }
+
+    function toggleFullscreen3D() {
+      // CRITICAL: Request fullscreen on documentElement so #top-control-bar remains visible!
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        const el = document.documentElement;
+        if (el.requestFullscreen) {
+          el.requestFullscreen().catch(() => showToast('Fullscreen blocked by iframe sandbox.'));
+        } else if (el.webkitRequestFullscreen) {
+          el.webkitRequestFullscreen();
+        }
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const btn = document.getElementById('btn-fullscreen');
+      btn.textContent = document.fullscreenElement ? 'Exit Fullscreen' : 'Fullscreen';
+      setTimeout(onWindowResize, 80);
+    });
+
+    function toggleDrawer(id) {
+      if (state.activeDrawer === id) {
+        closeAllDrawers();
+      } else {
+        openDrawer(id);
+      }
+    }
+
+    function openDrawer(id) {
+      state.activeDrawer = id;
+      document.querySelectorAll('.feature-drawer').forEach(el => {
+        el.classList.remove('open');
+        el.classList.add('closed');
+      });
+      const target = document.getElementById(`drawer-${id}`);
+      if (target) {
+        target.classList.remove('closed');
+        target.classList.add('open');
+      }
+      document.querySelectorAll('.rail-btn[data-drawer]').forEach(btn => {
+        const active = btn.getAttribute('data-drawer') === id;
+        btn.classList.toggle('bg-blue-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-slate-600', !active);
+      });
+      if (id === 'dso') setTimeout(renderDsoCanvas, 80);
+      if (id === 'curve') setTimeout(renderControlCurve, 80);
+    }
+
+    function closeAllDrawers() {
+      state.activeDrawer = null;
+      document.querySelectorAll('.feature-drawer').forEach(el => {
+        el.classList.remove('open');
+        el.classList.add('closed');
+      });
+      document.querySelectorAll('.rail-btn[data-drawer]').forEach(btn => {
+        btn.classList.remove('bg-blue-600', 'text-white');
+        btn.classList.add('text-slate-600');
+      });
+    }
+
+    function toggleDsoRun() {
+      state.dsoRunning = !state.dsoRunning;
+      const btn = document.getElementById('btn-dso-run');
+      btn.textContent = state.dsoRunning ? 'RUN' : 'STOP';
+      btn.className = state.dsoRunning
+        ? 'px-2.5 py-1 rounded-md bg-emerald-600 text-white font-semibold'
+        : 'px-2.5 py-1 rounded-md bg-rose-600 text-white font-semibold';
+    }
+
+    function toggleDsoCycles() {
+      state.dsoCycles = state.dsoCycles === 2 ? 1 : 2;
+      document.getElementById('btn-dso-cycles').textContent = state.dsoCycles === 2 ? '2 Cycles (40 ms)' : '1 Cycle (20 ms)';
+      renderDsoCanvas();
+    }
+
+    // --- Interactive Wiring Drawer UI ---
+    function renderWiringUI() {
+      const grid = document.getElementById('terminal-grid');
+      const list = document.getElementById('wire-checklist');
+      grid.innerHTML = '';
+      list.innerHTML = '';
+
+      Object.entries(TERMINALS).forEach(([key, t]) => {
+        const isConn = REQUIRED_WIRES.some(w => connectedWireIds.has(w.id) && (w.from === key || w.to === key));
+        const btn = document.createElement('button');
+        btn.className = `term-btn text-left px-2.5 py-1.5 rounded-lg border text-[11px] font-medium ${selectedTerminalKey === key ? 'selected' : (isConn ? 'connected text-emerald-900' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50')}`;
+        btn.textContent = t.label;
+        btn.onclick = () => handleTerminalClick(key);
+        grid.appendChild(btn);
+      });
+
+      REQUIRED_WIRES.forEach(w => {
+        const ok = connectedWireIds.has(w.id);
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-[11px] ${ok ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-slate-50 border-slate-200 text-slate-600'}`;
+        row.innerHTML = `<span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${w.hex}"></span>${w.label}</span><span class="font-mono-tech font-bold">${ok ? 'OK' : 'OPEN'}</span>`;
+        list.appendChild(row);
+      });
+
+      const valid = isCircuitValid();
+      const box = document.getElementById('wiring-status-box');
+      const title = document.getElementById('wiring-status-title');
+      const badge = document.getElementById('wiring-badge');
+      const msg = document.getElementById('wiring-status-msg');
+      if (valid) {
+        box.className = 'p-3 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-900';
+        title.textContent = `Circuit Validated (${connectedWireIds.size}/${REQUIRED_WIRES.length} Cables)`;
+        badge.className = 'font-mono-tech text-[11px] px-1.5 py-0.5 rounded bg-emerald-600 text-white';
+        badge.textContent = 'READY';
+        msg.textContent = 'All power, load, gate-trigger, and metering leads verified. Safe to energize AC Mains.';
+      } else {
+        box.className = 'p-3 rounded-xl border bg-amber-50 border-amber-200 text-amber-900';
+        title.textContent = `Incomplete Wiring (${connectedWireIds.size}/${REQUIRED_WIRES.length} Cables)`;
+        badge.className = 'font-mono-tech text-[11px] px-1.5 py-0.5 rounded bg-amber-500 text-white';
+        badge.textContent = 'OPEN';
+        msg.textContent = 'Patch remaining terminals or click Auto-Wire All before switching AC Mains ON.';
+      }
+    }
+
+    function handleTerminalClick(key) {
+      const hint = document.getElementById('selected-term-hint');
+      if (!selectedTerminalKey) {
+        selectedTerminalKey = key;
+        hint.textContent = `From: ${TERMINALS[key].label}`;
+        renderWiringUI();
+        return;
+      }
+      if (selectedTerminalKey === key) {
+        selectedTerminalKey = null;
+        hint.textContent = 'Select start terminal';
+        renderWiringUI();
+        return;
+      }
+      const match = REQUIRED_WIRES.find(w =>
+        (w.from === selectedTerminalKey && w.to === key) ||
+        (w.to === selectedTerminalKey && w.from === key)
+      );
+      if (match) {
+        connectedWireIds.add(match.id);
+        showToast(`Connected: ${match.label}`);
+        rebuildAll3DWires();
+      } else {
+        showToast('Invalid terminal pair! Check the Required Lab Connections list.');
+      }
+      selectedTerminalKey = null;
+      hint.textContent = 'Select start terminal';
+      renderWiringUI();
+      refreshAll();
+    }
+
+    function autoCompleteWiring() {
+      REQUIRED_WIRES.forEach(w => connectedWireIds.add(w.id));
+      rebuildAll3DWires();
+      renderWiringUI();
+      refreshAll();
+      showToast('All 8 bridge, load, trigger & meter cables auto-wired!');
+    }
+
+    function clearAllWires() {
+      if (state.mainsOn) toggleMainsPower();
+      connectedWireIds.clear();
+      selectedTerminalKey = null;
+      rebuildAll3DWires();
+      renderWiringUI();
+      refreshAll();
+      showToast('All bench cables cleared.');
+    }
+
+    function toggle3DWiresVisibility() {
+      state.wiresVisible = !state.wiresVisible;
+      Object.values(wireMeshes).forEach(m => { m.visible = state.wiresVisible; });
+      document.getElementById('btn-toggle-wires-vis').textContent = state.wiresVisible ? 'Hide 3D Cables' : 'Show 3D Cables';
+    }
+
+    // --- Observations & CSV Export ---
+    function recordObservation() {
+      if (!state.mainsOn || !isCircuitValid()) {
+        showToast('Switch AC Mains ON before recording an observation.');
+        return;
+      }
+      const m = state.metrics;
+      state.observations.push({
+        id: Date.now(),
+        loadMode: state.loadMode,
+        alphaDeg: state.alphaDeg,
+        vdc: m.vdc,
+        vrms: m.vrms,
+        idc: m.idc,
+        ff: m.ff,
+        rf: m.rf,
+        pf: m.pf,
+        regime: m.regime
+      });
+      renderObservationsTable();
+      renderControlCurve();
+      showToast(`Recorded ${state.loadMode.replace('_', '+')} at α = ${state.alphaDeg}° (Vdc = ${m.vdc.toFixed(2)} V)`);
+    }
+
+    function deleteObservation(id) {
+      state.observations = state.observations.filter(o => o.id !== id);
+      renderObservationsTable();
+      renderControlCurve();
+    }
+
+    function clearObservations() {
+      state.observations = [];
+      renderObservationsTable();
+      renderControlCurve();
+    }
+
+    function renderObservationsTable() {
+      const tbody = document.getElementById('obs-tbody');
+      const empty = document.getElementById('obs-empty');
+      tbody.innerHTML = '';
+      if (state.observations.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      state.observations.forEach((o, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50';
+        tr.innerHTML = `
+          <td class="py-1.5 px-2 text-slate-400">${idx + 1}</td>
+          <td class="py-1.5 px-2 font-sans font-semibold text-slate-800">${o.loadMode.replace('_', '+')}</td>
+          <td class="py-1.5 px-2">${o.alphaDeg}°</td>
+          <td class="py-1.5 px-2 font-semibold ${o.vdc < 0 ? 'text-rose-600' : 'text-slate-900'}">${o.vdc.toFixed(2)}</td>
+          <td class="py-1.5 px-2">${o.vrms.toFixed(2)}</td>
+          <td class="py-1.5 px-2 text-blue-700">${o.idc.toFixed(3)}</td>
+          <td class="py-1.5 px-2">${o.rf !== null ? o.rf.toFixed(2) : '—'}</td>
+          <td class="py-1.5 px-2 text-emerald-700">${o.pf !== null ? o.pf.toFixed(3) : '—'}</td>
+          <td class="py-1.5 px-1"><button onclick="deleteObservation(${o.id})" class="text-slate-400 hover:text-rose-600">&times;</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function exportObservationsCSV() {
+      if (state.observations.length === 0) {
+        showToast('Record at least one reading before exporting CSV.');
+        return;
+      }
+      const header = 'S.No,Load_Mode,Firing_Angle_deg,Vdc_V,Vrms_V,Idc_A,Form_Factor,Ripple_Factor,Input_PF,Regime\n';
+      const rows = state.observations.map((o, i) => [
+        i + 1,
+        o.loadMode.replace('_', '+'),
+        o.alphaDeg,
+        o.vdc.toFixed(3),
+        o.vrms.toFixed(3),
+        o.idc.toFixed(4),
+        o.ff !== null ? o.ff.toFixed(3) : '',
+        o.rf !== null ? o.rf.toFixed(3) : '',
+        o.pf !== null ? o.pf.toFixed(4) : '',
+        `"${o.regime}"`
+      ].join(',')).join('\n');
+
+      const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ecpc2202_exp01_scr_bridge_observations.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV exported successfully.');
+    }
+
+    // --- Camera Focus & Raycaster ---
+    function focusEquipment(key) {
+      const preset = CAMERA_PRESETS[key] || CAMERA_PRESETS.bench;
+      camTween.startPos.copy(camera.position);
+      camTween.endPos.set(...preset.pos);
+      camTween.startTarget.copy(controls.target);
+      camTween.endTarget.set(...preset.target);
+      camTween.progress = 0;
+      camTween.active = true;
+    }
+
+    function resetCameraView() {
+      focusEquipment('bench');
+    }
+
+    function on3DPointerMove(ev) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouseNDC.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+      mouseNDC.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(mouseNDC, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      const tt = document.getElementById('hover-tooltip');
+      if (hits.length > 0) {
+        const ud = hits[0].object.userData;
+        document.getElementById('tt-title').textContent = ud.title;
+        document.getElementById('tt-desc').textContent = ud.desc;
+        tt.style.left = `${ev.clientX + 14}px`;
+        tt.style.top = `${ev.clientY + 14}px`;
+        tt.classList.remove('hidden');
+        renderer.domElement.style.cursor = 'pointer';
+      } else {
+        tt.classList.add('hidden');
+        renderer.domElement.style.cursor = 'grab';
+      }
+    }
+
+    function on3DClick() {
+      raycaster.setFromCamera(mouseNDC, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      if (hits.length > 0 && hits[0].object.userData.equipKey) {
+        focusEquipment(hits[0].object.userData.equipKey);
+      }
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById('three-container');
+      if (!container || !renderer || !camera) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w > 0 && h > 0) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+      renderDsoCanvas();
+      renderControlCurve();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    // =========================================================================
+    // 8. MASTER REFRESH & 60FPS ANIMATION LOOP
+    // =========================================================================
+    function refreshAll() {
+      const m = computePhysics();
+
+      // Update HUD
+      document.getElementById('hud-vdc').textContent = `${m.vdc.toFixed(2)} V`;
+      document.getElementById('hud-vdc').className = `font-bold text-sm ${m.vdc < 0 ? 'text-rose-400' : 'text-amber-400'}`;
+      document.getElementById('hud-idc').textContent = `${m.idc.toFixed(3)} A`;
+      document.getElementById('hud-vrms').textContent = `${m.vrms.toFixed(2)} V`;
+      document.getElementById('hud-pf').textContent = m.pf !== null ? m.pf.toFixed(3) : '—';
+      document.getElementById('hud-regime').textContent = m.regime;
+      document.getElementById('hud-regime').className = `text-[10px] font-mono-tech font-bold px-1.5 py-0.5 rounded ${
+        m.regime === 'INVERTER MODE' ? 'bg-rose-600 text-white' :
+        m.regime === 'FREEWHEELING' ? 'bg-cyan-600 text-white' :
+        state.mainsOn ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'
+      }`;
+      document.getElementById('hud-conduction').textContent = state.mainsOn ? `SCRs: α=${state.alphaDeg}°` : 'SCRs: OFF';
+      document.getElementById('hud-fwd').textContent = state.loadMode === 'RL_FWD' ? 'FWD: IN' : 'FWD: OUT';
+      document.getElementById('hud-fwd').className = `font-mono-tech ${state.loadMode === 'RL_FWD' ? 'text-cyan-400 font-semibold' : 'text-slate-400'}`;
+
+      // Update DSO drawer readouts
+      document.getElementById('dso-mode-tag').textContent = `${state.loadMode.replace('_', '+')} • α=${state.alphaDeg}°`;
+      document.getElementById('dso-vdc').textContent = `${m.vdc.toFixed(2)} V`;
+      document.getElementById('dso-vrms').textContent = `${m.vrms.toFixed(2)} V`;
+      document.getElementById('dso-idc').textContent = `${m.idc.toFixed(3)} A`;
+      document.getElementById('dso-ff').textContent = m.ff !== null ? m.ff.toFixed(3) : '—';
+      document.getElementById('dso-rf').textContent = m.rf !== null ? m.rf.toFixed(3) : '—';
+      document.getElementById('dso-pf').textContent = m.pf !== null ? m.pf.toFixed(3) : '—';
+
+      // Control curve insight
+      const insight = document.getElementById('curve-insight');
+      if (!state.mainsOn) {
+        insight.textContent = 'AC Mains is OFF. Switch Mains ON to trace live operating points.';
+      } else if (state.loadMode === 'RL' && state.alphaDeg > 90) {
+        insight.textContent = `Inverter Mode Active (α = ${state.alphaDeg}° > 90°): Continuous inductive current forces negative voltage excursion, giving Vdc = ${m.vdc.toFixed(2)} V (< 0) and regenerating power back to the AC supply.`;
+      } else if (state.loadMode === 'RL_FWD') {
+        insight.textContent = `Freewheeling Diode Active: Clamps negative output voltage to 0 V, keeping Vdc = ${m.vdc.toFixed(2)} V ≥ 0 while boosting input power factor to ${m.pf !== null ? m.pf.toFixed(3) : '—'}.`;
+      } else {
+        insight.textContent = `Rectifier Mode (${state.loadMode}): At α = ${state.alphaDeg}°, Vdc = ${m.vdc.toFixed(2)} V, Vrms = ${m.vrms.toFixed(2)} V, Ripple Factor = ${m.rf !== null ? m.rf.toFixed(2) : '—'}, Input PF = ${m.pf !== null ? m.pf.toFixed(3) : '—'}.`;
+      }
+
+      // Update 3D textures
+      updateTriggerLCD();
+      updateAnalogMeter(voltMeterCtx, voltMeterTex, 'DC VOLTMETER', m.vdc, -50, 50, 'V', '#F59E0B');
+      updateAnalogMeter(ampMeterCtx, ampMeterTex, 'DC AMMETER', m.idc, 0, 2.0, 'A', '#06B6D4');
+      renderDsoCanvas();
+      renderControlCurve();
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      state.simTime += 0.016;
+
+      // Smooth Explode View interpolation
+      explodeParts.forEach(item => {
+        const dest = state.exploded ? item.targetPos : item.basePos;
+        item.obj.position.lerp(dest, 0.12);
+      });
+
+      // Smooth Camera Focus Tweening
+      if (camTween.active) {
+        camTween.progress = Math.min(1, camTween.progress + 0.055);
+        const t = 1 - Math.pow(1 - camTween.progress, 3);
+        camera.position.lerpVectors(camTween.startPos, camTween.endPos, t);
+        controls.target.lerpVectors(camTween.startTarget, camTween.endTarget, t);
+        if (camTween.progress >= 1) camTween.active = false;
+      }
+
+      // Animate 3D SCR Gate LEDs (T1/T2 vs T3/T4 alternating) & FWD LED & Resistor thermal glow
+      const visualTheta = (state.simTime * 3.8) % (2 * Math.PI);
+      const alphaRad = (state.alphaDeg * Math.PI) / 180;
+      if (state.mainsOn && isCircuitValid() && state.alphaDeg < 179) {
+        const t12Active = visualTheta >= alphaRad && visualTheta <= Math.PI;
+        const t34Active = visualTheta >= (Math.PI + alphaRad) && visualTheta <= 2 * Math.PI;
+        if (scrLeds.length === 4) {
+          scrLeds[0].emissiveIntensity = t12Active ? 2.4 : 0.18;
+          scrLeds[1].emissiveIntensity = t12Active ? 2.4 : 0.18;
+          scrLeds[2].emissiveIntensity = t34Active ? 2.4 : 0.18;
+          scrLeds[3].emissiveIntensity = t34Active ? 2.4 : 0.18;
+        }
+        if (fwdLedMat) {
+          const fwInterval = state.loadMode === 'RL_FWD' && !t12Active && !t34Active;
+          fwdLedMat.emissiveIntensity = fwInterval ? 2.6 : (state.loadMode === 'RL_FWD' ? 0.35 : 0.05);
+        }
+        if (resistorGlowMat) {
+          const powerFrac = Math.min(1, (state.metrics.vrms * state.metrics.irms) / 60);
+          resistorGlowMat.emissiveIntensity = powerFrac * 0.75;
+        }
+      } else {
+        scrLeds.forEach(l => { l.emissiveIntensity = 0.06; });
+        if (fwdLedMat) fwdLedMat.emissiveIntensity = 0.05;
+        if (resistorGlowMat) resistorGlowMat.emissiveIntensity = 0.0;
+      }
+
+      // Update 3D DSO screen at ~20Hz for crisp 60fps performance
+      if (Math.floor(state.simTime * 60) % 3 === 0) {
+        update3DDSOScreen(state.dsoRunning && state.mainsOn ? state.simTime * 1.4 : 0);
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // Boot Sequence
+    window.addEventListener('DOMContentLoaded', () => {
+      initThreeScene();
+      renderWiringUI();
+      renderObservationsTable();
+      setFiringAngle(45);
+      refreshAll();
+      animate();
+    });
+  </script>
+</body>
+</html>

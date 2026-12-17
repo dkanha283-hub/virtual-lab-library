@@ -1,0 +1,2322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>23ES1201 BEE Lab • Exp 04: Series R-L-C Resonance, Q-Factor & Bandwidth 3D Virtual Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #F5F6F8;
+      --bg-panel: #FFFFFF;
+      --text-primary: #172033;
+      --text-secondary: #64748B;
+      --accent: #2563EB;
+      --success: #16A34A;
+      --warning: #D97706;
+      --danger: #DC2626;
+      --border: #E2E8F0;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      overflow: hidden;
+    }
+
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    /* Precision studio sliders */
+    input[type=range] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      height: 5px;
+      background: #CBD5E1;
+      border-radius: 999px;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 14px;
+      width: 14px;
+      border-radius: 50%;
+      background: #2563EB;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
+      margin-top: -4.5px;
+      transition: transform 0.12s ease;
+    }
+    input[type=range]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Slide-out drawer transition */
+    .feature-drawer {
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .feature-drawer.closed {
+      transform: translateX(-105%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .feature-drawer.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Left rail tooltip */
+    .rail-btn .rail-tooltip {
+      opacity: 0;
+      transform: translateX(-4px);
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .rail-btn:hover .rail-tooltip {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* CRITICAL FULLSCREEN & CLEAN VIEW RULE:
+       Top control bar (#top-studio-bar) is NEVER hidden in Clean View or Fullscreen */
+    body.clean-view #left-rail,
+    body.clean-view #drawer-container,
+    body.clean-view #hud-bottom-strip,
+    body.clean-view #camera-quickbar {
+      display: none !important;
+    }
+    #top-studio-bar {
+      display: flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      z-index: 60 !important;
+    }
+
+    .terminal-pill.selected {
+      ring: 2px solid #2563EB;
+      background-color: #DBEAFE;
+      border-color: #2563EB;
+      color: #1D4ED8;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-[#F5F6F8] text-[#172033]">
+
+  <!-- ====================================================================== -->
+  <!-- TOP STUDIO CONTROL BAR (ALWAYS VISIBLE IN NORMAL, CLEAN VIEW & FULLSCREEN) -->
+  <!-- ====================================================================== -->
+  <header id="top-studio-bar" class="w-full bg-white border-b border-slate-200 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 shadow-sm shrink-0 select-none">
+    <!-- Left: Brand + Power Toggle -->
+    <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2 pr-2 border-r border-slate-200">
+        <div class="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-xs shadow-sm">
+          RLC
+        </div>
+        <div class="leading-tight hidden sm:block">
+          <div class="text-[11px] font-bold text-slate-900 tracking-tight">BPUT 23ES1201 • Exp 04</div>
+          <div class="text-[10px] text-slate-500 font-medium">Series R-L-C Resonance &amp; Q-Factor</div>
+        </div>
+      </div>
+
+      <!-- Mains Power ON/OFF -->
+      <button id="btn-power" onclick="togglePower()"
+        class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border transition shadow-sm bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200">
+        <span id="power-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+        <span id="power-label">MAINS OFF</span>
+      </button>
+
+      <!-- Auto-Sweep Button -->
+      <button id="btn-sweep" onclick="toggleAutoSweep()"
+        class="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition"
+        title="Automatically sweep frequency across resonance">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M5 12h14M12 5l7 7-7 7"/>
+        </svg>
+        <span id="sweep-label">Auto-Sweep</span>
+      </button>
+    </div>
+
+    <!-- Center: Frequency Slider + R/L/C Knobs -->
+    <div class="flex flex-wrap items-center gap-3 flex-1 justify-center">
+      <!-- Frequency Control -->
+      <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Freq</span>
+        <button onclick="nudgeFreq(-10)" class="w-5 h-5 rounded bg-white border border-slate-200 text-[11px] font-bold text-slate-600 hover:bg-slate-100" title="-10 Hz">−</button>
+        <input id="slider-freq" type="range" min="100" max="3000" step="1" value="1007" oninput="onFreqChange(this.value)" class="w-28 md:w-36" />
+        <button onclick="nudgeFreq(10)" class="w-5 h-5 rounded bg-white border border-slate-200 text-[11px] font-bold text-slate-600 hover:bg-slate-100" title="+10 Hz">+</button>
+        <span id="val-freq" class="font-mono-tech text-xs font-bold text-blue-700 w-16 text-right">1007 Hz</span>
+        <button onclick="jumpToResonance()" class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100" title="Set to exact f0">f₀</button>
+      </div>
+
+      <!-- R Knob/Slider -->
+      <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+        <span class="text-[10px] font-bold text-amber-700">R</span>
+        <input id="slider-R" type="range" min="10" max="500" step="5" value="50" oninput="onRLCChange()" class="w-16 md:w-20" />
+        <span id="val-R" class="font-mono-tech text-[11px] font-semibold text-slate-800 w-11 text-right">50 Ω</span>
+      </div>
+
+      <!-- L Knob/Slider -->
+      <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+        <span class="text-[10px] font-bold text-indigo-700">L</span>
+        <input id="slider-L" type="range" min="10" max="200" step="5" value="100" oninput="onRLCChange()" class="w-16 md:w-20" />
+        <span id="val-L" class="font-mono-tech text-[11px] font-semibold text-slate-800 w-12 text-right">100 mH</span>
+      </div>
+
+      <!-- C Knob/Slider -->
+      <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+        <span class="text-[10px] font-bold text-teal-700">C</span>
+        <input id="slider-C" type="range" min="0.05" max="2.00" step="0.05" value="0.25" oninput="onRLCChange()" class="w-16 md:w-20" />
+        <span id="val-C" class="font-mono-tech text-[11px] font-semibold text-slate-800 w-13 text-right">0.25 µF</span>
+      </div>
+
+      <!-- Vs Voltage Selector -->
+      <div class="hidden xl:flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+        <span class="text-[10px] font-bold text-slate-500">Vs</span>
+        <select id="select-Vs" onchange="onRLCChange()" class="font-mono-tech text-[11px] font-semibold bg-transparent text-slate-800 outline-none cursor-pointer">
+          <option value="5">5 V</option>
+          <option value="10" selected>10 V</option>
+          <option value="15">15 V</option>
+          <option value="20">20 V</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Right: Inspection & View Controls -->
+    <div class="flex items-center gap-1">
+      <button id="btn-cutaway" onclick="toggleCutaway()" title="Cutaway View (Inspect Internal Coils/Resistors/Capacitors)"
+        class="px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition">
+        Cutaway
+      </button>
+      <button id="btn-explode" onclick="toggleExplode()" title="Exploded Assembly View"
+        class="px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition">
+        Explode
+      </button>
+      <button id="btn-clean" onclick="toggleCleanView()" title="Clean View (Hides side panels, keeps top controls)"
+        class="px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition">
+        Clean
+      </button>
+      <button id="btn-fullscreen" onclick="toggleFullscreen()" title="Fullscreen (Top controls remain visible)"
+        class="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 flex items-center justify-center transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+        </svg>
+      </button>
+      <button onclick="resetLab()" title="Reset Camera &amp; Parameters"
+        class="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 flex items-center justify-center transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ====================================================================== -->
+  <!-- MAIN WORKSPACE: LEFT ICON RAIL + COLLAPSIBLE DRAWERS + 3D WEBGL BENCH  -->
+  <!-- ====================================================================== -->
+  <div class="relative flex flex-1 overflow-hidden w-full h-full">
+
+    <!-- LEFT VERTICAL ICON RAIL (5 DRAWERS) -->
+    <aside id="left-rail" class="w-12 bg-white border-r border-slate-200 flex flex-col items-center py-2.5 gap-2 z-40 shrink-0 select-none">
+      <!-- Drawer 1: Apparatus & Procedure -->
+      <button id="rail-apparatus" onclick="toggleDrawer('apparatus')"
+        class="rail-btn relative w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-blue-600 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+        </svg>
+        <span class="rail-tooltip absolute left-12 bg-slate-900 text-white text-[11px] font-medium px-2 py-1 rounded-md whitespace-nowrap shadow-lg z-50">
+          1. Apparatus &amp; Procedure
+        </span>
+      </button>
+
+      <!-- Drawer 2: Interactive Terminal Wiring -->
+      <button id="rail-wiring" onclick="toggleDrawer('wiring')"
+        class="rail-btn relative w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-blue-600 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="12" r="2.5"/><path d="M7.5 12h2l1.5-4 2 8 1.5-4h2"/>
+        </svg>
+        <span id="wire-badge" class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center">0</span>
+        <span class="rail-tooltip absolute left-12 bg-slate-900 text-white text-[11px] font-medium px-2 py-1 rounded-md whitespace-nowrap shadow-lg z-50">
+          2. Terminal Wiring
+        </span>
+      </button>
+
+      <!-- Drawer 3: Live DSO + Phasor Diagram -->
+      <button id="rail-dso" onclick="toggleDrawer('dso')"
+        class="rail-btn relative w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-blue-600 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M5 10c1.5-4 3-4 4.5 0s3 4 4.5 0 3-4 4.5 0"/><path d="M8 21h8M12 17v4"/>
+        </svg>
+        <span class="rail-tooltip absolute left-12 bg-slate-900 text-white text-[11px] font-medium px-2 py-1 rounded-md whitespace-nowrap shadow-lg z-50">
+          3. Live DSO &amp; Phasor
+        </span>
+      </button>
+
+      <!-- Drawer 4: Resonance Curve (I vs f) -->
+      <button id="rail-curve" onclick="toggleDrawer('curve')"
+        class="rail-btn relative w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-blue-600 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M3 20h18M4 18c4 0 5-13 8-13s4 13 8 13"/>
+        </svg>
+        <span class="rail-tooltip absolute left-12 bg-slate-900 text-white text-[11px] font-medium px-2 py-1 rounded-md whitespace-nowrap shadow-lg z-50">
+          4. Resonance Curve (I vs f)
+        </span>
+      </button>
+
+      <!-- Drawer 5: Observation Table & CSV -->
+      <button id="rail-table" onclick="toggleDrawer('table')"
+        class="rail-btn relative w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-blue-600 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16M15 4v16"/>
+        </svg>
+        <span class="rail-tooltip absolute left-12 bg-slate-900 text-white text-[11px] font-medium px-2 py-1 rounded-md whitespace-nowrap shadow-lg z-50">
+          5. Observation Table &amp; CSV
+        </span>
+      </button>
+    </aside>
+
+    <!-- COLLAPSIBLE FEATURE DRAWER CONTAINER -->
+    <div id="drawer-container" class="absolute left-12 top-0 bottom-0 w-[370px] max-w-[88vw] z-30 pointer-events-none">
+
+      <!-- DRAWER 1: APPARATUS & PROCEDURE -->
+      <section id="drawer-apparatus" class="feature-drawer closed absolute inset-0 bg-white/95 backdrop-blur-md border-r border-slate-200 shadow-xl flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Apparatus &amp; Procedure</h2>
+            <p class="text-[11px] text-slate-500">BPUT 23ES1201 • Basic Electrical Engineering Lab</p>
+          </div>
+          <button onclick="closeDrawers()" class="w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500">✕</button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-4 space-y-4 text-xs leading-relaxed text-slate-700">
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-100">
+            <div class="font-bold text-blue-900 mb-1">Aim of Experiment</div>
+            <p>To determine the resonant frequency ($f_0$), Quality Factor ($Q$), half-power frequencies ($f_1, f_2$), and Bandwidth ($BW$) of a series R-L-C circuit, and to verify voltage magnification across $L$ and $C$ at resonance.</p>
+          </div>
+
+          <div>
+            <div class="font-bold text-slate-900 mb-1.5">Governing SI Equations</div>
+            <div class="bg-slate-900 text-slate-100 rounded-xl p-3 font-mono-tech text-[11px] space-y-1">
+              <div>f₀ = 1 / (2π√(LC))</div>
+              <div>X_L = 2πfL ,   X_C = 1 / (2πfC)</div>
+              <div>Z(f) = √(R² + (X_L − X_C)²)</div>
+              <div>I = V_s / Z(f) ,   φ = atan((X_L − X_C)/R)</div>
+              <div>Q = (1/R)√(L/C) = ω₀L/R = V_L0/V_s</div>
+              <div>BW = f₀ / Q = R / (2πL) = f₂ − f₁</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="font-bold text-slate-900 mb-1.5">Bench Apparatus (Click to Focus in 3D)</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button onclick="focusEquipment('fg')" class="text-left p-2 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/60 transition">
+                <div class="font-semibold text-slate-800">DDS Func. Gen.</div>
+                <div class="text-[10px] text-slate-500">0–20 Vrms, 100–3k Hz</div>
+              </button>
+              <button onclick="focusEquipment('dso')" class="text-left p-2 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/60 transition">
+                <div class="font-semibold text-slate-800">Dual-Ch DSO</div>
+                <div class="text-[10px] text-slate-500">100 MHz, CH1/CH2</div>
+              </button>
+              <button onclick="focusEquipment('R')" class="text-left p-2 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/60 transition">
+                <div class="font-semibold text-slate-800">Decade R Box</div>
+                <div class="text-[10px] text-slate-500">10 Ω – 500 Ω, 20 W</div>
+              </button>
+              <button onclick="focusEquipment('L')" class="text-left p-2 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/60 transition">
+                <div class="font-semibold text-slate-800">Decade L Box</div>
+                <div class="text-[10px] text-slate-500">10 mH – 200 mH</div>
+              </button>
+              <button onclick="focusEquipment('C')" class="text-left p-2 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/60 transition">
+                <div class="font-semibold text-slate-800">Decade C Box</div>
+                <div class="text-[10px] text-slate-500">0.05 µF – 2.00 µF</div>
+              </button>
+              <button onclick="focusEquipment('meters')" class="text-left p-2 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/60 transition">
+                <div class="font-semibold text-slate-800">AC mA &amp; V Meters</div>
+                <div class="text-[10px] text-slate-500">True-RMS I, V_R, V_L, V_C</div>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="font-bold text-slate-900 mb-1.5">Step-by-Step Lab Procedure</div>
+            <ol class="list-decimal pl-4 space-y-1.5 text-slate-600">
+              <li>Open <strong>Terminal Wiring</strong> (Drawer 2) and connect all 6 required leads (or click <strong>Auto-Wire</strong>) and validate the circuit.</li>
+              <li>Set decade values (e.g., <span class="font-mono-tech">R=50Ω, L=100mH, C=0.25µF, V_s=10V</span>) using the top control bar.</li>
+              <li>Switch <strong>MAINS ON</strong> to energize the DDS Function Generator.</li>
+              <li>Sweep frequency from 100 Hz to 3000 Hz (or use <strong>Auto-Sweep</strong>) and observe current peaking at $f_0$ where $X_L = X_C$ and $\phi = 0^\circ$.</li>
+              <li>Record readings in <strong>Observation Table</strong> (Drawer 5) around $f_1$, $f_0$, and $f_2$ and verify $V_L = V_C = Q \cdot V_s$.</li>
+              <li>Increase $R$ (e.g., to $150\,\Omega$) and observe how $Q$ drops and Bandwidth widens while $f_0$ stays unchanged.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- DRAWER 2: INTERACTIVE TERMINAL WIRING -->
+      <section id="drawer-wiring" class="feature-drawer closed absolute inset-0 bg-white/95 backdrop-blur-md border-r border-slate-200 shadow-xl flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Interactive Terminal Wiring</h2>
+            <p class="text-[11px] text-slate-500">Click two terminals to patch a 3D cable</p>
+          </div>
+          <button onclick="closeDrawers()" class="w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500">✕</button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+          <!-- Wiring Action Buttons -->
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="autoCompleteWiring()" class="px-3 py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 transition shadow-sm">
+              ⚡ Auto-Wire Circuit
+            </button>
+            <button onclick="clearAllWires()" class="px-3 py-2 rounded-lg bg-slate-100 text-slate-700 font-semibold border border-slate-200 hover:bg-slate-200 transition">
+              Clear All Wires
+            </button>
+            <button onclick="validateWiring(true)" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200 hover:bg-emerald-100 transition">
+              ✓ Validate Circuit
+            </button>
+            <button id="btn-toggle-3dwires" onclick="toggle3DWiresVisibility()" class="px-3 py-1.5 rounded-lg bg-slate-50 text-slate-700 font-semibold border border-slate-200 hover:bg-slate-100 transition">
+              Hide 3D Wires
+            </button>
+          </div>
+
+          <!-- Validation Banner -->
+          <div id="wiring-status-box" class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-medium">
+            0 / 6 required connections completed. Complete wiring or click Auto-Wire before turning Mains ON.
+          </div>
+
+          <!-- Terminal Patch Grid -->
+          <div>
+            <div class="text-[11px] font-bold text-slate-700 mb-1.5">Select Terminals (From → To)</div>
+            <div id="terminal-buttons-grid" class="grid grid-cols-2 gap-1.5"></div>
+          </div>
+
+          <!-- Required Connection Checklist -->
+          <div>
+            <div class="text-[11px] font-bold text-slate-700 mb-1.5">Required Series Loop &amp; Meter Harness</div>
+            <div id="wiring-checklist" class="space-y-1.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DRAWER 3: LIVE DSO + PHASOR DIAGRAM -->
+      <section id="drawer-dso" class="feature-drawer closed absolute inset-0 bg-white/95 backdrop-blur-md border-r border-slate-200 shadow-xl flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Live DSO &amp; Phasor Diagram</h2>
+            <p class="text-[11px] text-slate-500">CH1: v_s(t) • CH2: i(t) • Real-Time Phase φ</p>
+          </div>
+          <button onclick="closeDrawers()" class="w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500">✕</button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-3 space-y-3">
+          <!-- DSO Canvas -->
+          <div class="rounded-xl bg-slate-950 p-2 border border-slate-800 shadow-inner">
+            <div class="flex items-center justify-between text-[10px] font-mono-tech text-slate-400 mb-1 px-1">
+              <span><span class="text-yellow-400 font-bold">CH1:</span> v_s(t)</span>
+              <span><span class="text-cyan-400 font-bold">CH2:</span> i(t)</span>
+              <span id="dso-regime-tag" class="px-1.5 py-0.5 rounded bg-slate-800 text-emerald-400 font-bold">STANDBY</span>
+            </div>
+            <canvas id="dso-canvas" width="330" height="175" class="w-full rounded-lg bg-[#050B14] block"></canvas>
+            <div class="flex items-center justify-between mt-2 gap-2 text-[10px]">
+              <button id="btn-dso-pause" onclick="toggleDSOPause()" class="px-2 py-1 rounded bg-slate-800 text-slate-200 hover:bg-slate-700 font-semibold">⏸ Pause</button>
+              <label class="flex items-center gap-1 text-slate-300 cursor-pointer">
+                <input id="chk-dso-vlvc" type="checkbox" onchange="renderDSOAndPhasor()" class="accent-blue-500" />
+                Show v_L &amp; v_C
+              </label>
+              <span id="dso-phase-readout" class="font-mono-tech text-cyan-300 font-semibold">φ = 0.0°</span>
+            </div>
+          </div>
+
+          <!-- Phasor Diagram Canvas -->
+          <div class="rounded-xl bg-slate-950 p-2 border border-slate-800 shadow-inner">
+            <div class="flex items-center justify-between text-[10px] font-mono-tech text-slate-400 mb-1 px-1">
+              <span class="font-bold text-slate-200">LIVE PHASOR DIAGRAM</span>
+              <span id="phasor-pf-readout" class="text-emerald-400 font-bold">PF = 1.000</span>
+            </div>
+            <canvas id="phasor-canvas" width="330" height="215" class="w-full rounded-lg bg-[#050B14] block"></canvas>
+            <div class="grid grid-cols-4 gap-1 mt-2 text-center font-mono-tech text-[10px]">
+              <div class="bg-slate-900 rounded p-1 border border-slate-800">
+                <div class="text-amber-400">V_R</div>
+                <div id="ph-vr" class="text-white font-bold">0.0 V</div>
+              </div>
+              <div class="bg-slate-900 rounded p-1 border border-slate-800">
+                <div class="text-indigo-400">V_L</div>
+                <div id="ph-vl" class="text-white font-bold">0.0 V</div>
+              </div>
+              <div class="bg-slate-900 rounded p-1 border border-slate-800">
+                <div class="text-teal-400">V_C</div>
+                <div id="ph-vc" class="text-white font-bold">0.0 V</div>
+              </div>
+              <div class="bg-slate-900 rounded p-1 border border-slate-800">
+                <div class="text-cyan-400">I</div>
+                <div id="ph-i" class="text-white font-bold">0.0 mA</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DRAWER 4: RESONANCE CURVE (I vs f) -->
+      <section id="drawer-curve" class="feature-drawer closed absolute inset-0 bg-white/95 backdrop-blur-md border-r border-slate-200 shadow-xl flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Resonance Curve (I vs f)</h2>
+            <p class="text-[11px] text-slate-500">Half-Power Points (f₁, f₂), BW &amp; Q-Factor</p>
+          </div>
+          <button onclick="closeDrawers()" class="w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500">✕</button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-3 space-y-3">
+          <div class="rounded-xl bg-slate-950 p-2 border border-slate-800">
+            <canvas id="curve-canvas" width="330" height="230" class="w-full rounded-lg bg-[#050B14] block"></canvas>
+            <div class="flex items-center justify-between mt-2 px-1 text-[10px] text-slate-300">
+              <label class="flex items-center gap-1 cursor-pointer">
+                <input id="chk-show-z" type="checkbox" onchange="renderResonanceCurve()" class="accent-amber-500" />
+                Overlay Z(f)
+              </label>
+              <button onclick="jumpToHalfPower(1)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 font-mono-tech text-amber-300">Go f₁</button>
+              <button onclick="jumpToResonance()" class="px-1.5 py-0.5 rounded bg-emerald-900/70 hover:bg-emerald-800 font-mono-tech text-emerald-300">Go f₀</button>
+              <button onclick="jumpToHalfPower(2)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 font-mono-tech text-amber-300">Go f₂</button>
+            </div>
+          </div>
+
+          <!-- Analytical Resonance Metrics -->
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+              <div class="text-[10px] font-semibold text-emerald-700 uppercase">Resonant Freq (f₀)</div>
+              <div id="metric-f0" class="font-mono-tech text-sm font-bold text-emerald-950">1006.6 Hz</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200">
+              <div class="text-[10px] font-semibold text-blue-700 uppercase">Quality Factor (Q)</div>
+              <div id="metric-Q" class="font-mono-tech text-sm font-bold text-blue-950">12.65</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+              <div class="text-[10px] font-semibold text-amber-700 uppercase">Bandwidth (BW)</div>
+              <div id="metric-BW" class="font-mono-tech text-sm font-bold text-amber-950">79.6 Hz</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200">
+              <div class="text-[10px] font-semibold text-purple-700 uppercase">Peak Current (I₀)</div>
+              <div id="metric-I0" class="font-mono-tech text-sm font-bold text-purple-950">200.0 mA</div>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 col-span-2 flex justify-between font-mono-tech text-[11px]">
+              <span>f₁ = <strong id="metric-f1" class="text-slate-900">967.6 Hz</strong></span>
+              <span>f₂ = <strong id="metric-f2" class="text-slate-900">1047.2 Hz</strong></span>
+              <span>I_hp = <strong id="metric-Ihp" class="text-slate-900">141.4 mA</strong></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DRAWER 5: OBSERVATION TABLE & CSV EXPORT -->
+      <section id="drawer-table" class="feature-drawer closed absolute inset-0 bg-white/95 backdrop-blur-md border-r border-slate-200 shadow-xl flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Observation Table &amp; CSV</h2>
+            <p class="text-[11px] text-slate-500">Record frequency sweep readings</p>
+          </div>
+          <button onclick="closeDrawers()" class="w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500">✕</button>
+        </div>
+        <div class="p-3 border-b border-slate-200 flex flex-wrap gap-1.5">
+          <button onclick="recordObservation()" class="flex-1 px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition">
+            + Record Reading
+          </button>
+          <button onclick="autoPopulateSweep()" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100 transition" title="Record 11 key points around f0">
+            11-Pt Sweep
+          </button>
+          <button onclick="exportCSV()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900 transition">
+            CSV
+          </button>
+          <button onclick="clearObservations()" class="px-2 py-1.5 rounded-lg bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold hover:bg-slate-200 transition">
+            Clear
+          </button>
+        </div>
+        <div class="flex-1 overflow-auto p-2">
+          <table class="w-full text-[10px] font-mono-tech border-collapse">
+            <thead class="bg-slate-100 text-slate-700 sticky top-0">
+              <tr>
+                <th class="p-1.5 border border-slate-200 text-left">#</th>
+                <th class="p-1.5 border border-slate-200 text-right">f(Hz)</th>
+                <th class="p-1.5 border border-slate-200 text-right">Z(Ω)</th>
+                <th class="p-1.5 border border-slate-200 text-right">I(mA)</th>
+                <th class="p-1.5 border border-slate-200 text-right">V_R</th>
+                <th class="p-1.5 border border-slate-200 text-right">V_L</th>
+                <th class="p-1.5 border border-slate-200 text-right">V_C</th>
+                <th class="p-1.5 border border-slate-200 text-right">φ(°)</th>
+              </tr>
+            </thead>
+            <tbody id="obs-tbody" class="text-slate-700">
+              <tr><td colspan="8" class="p-4 text-center text-slate-400 font-sans">Switch Mains ON and click "+ Record Reading" or "11-Pt Sweep".</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ====================================================================== -->
+    <!-- 3D WEBGL LABORATORY VIEWPORT                                           -->
+    <!-- ====================================================================== -->
+    <main id="threejs-wrapper" class="relative flex-1 w-full h-full bg-[#0F172A] overflow-hidden">
+      <div id="canvas-3d-container" class="w-full h-full"></div>
+
+      <!-- Raycaster Hover Tooltip -->
+      <div id="hover-tooltip" class="hidden fixed pointer-events-none z-50 bg-slate-900/95 text-white px-2.5 py-1.5 rounded-lg border border-slate-700 shadow-xl text-[11px] max-w-[230px]">
+        <div id="tt-title" class="font-bold text-blue-300"></div>
+        <div id="tt-desc" class="text-slate-300 text-[10px] mt-0.5"></div>
+      </div>
+
+      <!-- Toast Notification -->
+      <div id="toast-banner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-40 px-3.5 py-2 rounded-xl bg-slate-900/95 text-white text-xs font-medium shadow-lg border border-slate-700 flex items-center gap-2">
+        <span id="toast-text"></span>
+      </div>
+
+      <!-- Top-Right Quick Camera Bar -->
+      <div id="camera-quickbar" class="absolute top-3 right-3 z-20 flex items-center gap-1 bg-slate-900/80 backdrop-blur-md p-1 rounded-xl border border-slate-700/70 text-[11px] text-slate-200 select-none">
+        <button onclick="focusEquipment('overview')" class="px-2 py-1 rounded-lg hover:bg-slate-700/80 transition">Bench</button>
+        <button onclick="focusEquipment('fg')" class="px-2 py-1 rounded-lg hover:bg-slate-700/80 transition">DDS</button>
+        <button onclick="focusEquipment('dso')" class="px-2 py-1 rounded-lg hover:bg-slate-700/80 transition">DSO</button>
+        <button onclick="focusEquipment('rlc')" class="px-2 py-1 rounded-lg hover:bg-slate-700/80 transition">R-L-C</button>
+        <button onclick="focusEquipment('meters')" class="px-2 py-1 rounded-lg hover:bg-slate-700/80 transition">Meters</button>
+        <span class="w-px h-4 bg-slate-700 mx-0.5"></span>
+        <button onclick="nudgeZoom(-1.2)" class="w-6 h-6 rounded-lg hover:bg-slate-700/80 font-bold" title="Zoom In">+</button>
+        <button onclick="nudgeZoom(1.2)" class="w-6 h-6 rounded-lg hover:bg-slate-700/80 font-bold" title="Zoom Out">−</button>
+      </div>
+
+      <!-- Bottom Live Telemetry HUD Strip -->
+      <div id="hud-bottom-strip" class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-2xl px-3.5 py-2 flex flex-wrap items-center justify-center gap-3 text-white shadow-2xl select-none max-w-[95%]">
+        <div class="text-center px-1.5">
+          <div class="text-[9px] uppercase tracking-wider text-slate-400">Current I</div>
+          <div id="hud-I" class="font-mono-tech text-xs font-bold text-cyan-400">0.00 mA</div>
+        </div>
+        <div class="w-px h-6 bg-slate-700"></div>
+        <div class="text-center px-1.5">
+          <div class="text-[9px] uppercase tracking-wider text-slate-400">Impedance Z</div>
+          <div id="hud-Z" class="font-mono-tech text-xs font-bold text-slate-200">— Ω</div>
+        </div>
+        <div class="w-px h-6 bg-slate-700"></div>
+        <div class="text-center px-1.5">
+          <div class="text-[9px] uppercase tracking-wider text-slate-400">V_R / V_L / V_C</div>
+          <div id="hud-V" class="font-mono-tech text-xs font-bold text-amber-300">0.0 / 0.0 / 0.0 V</div>
+        </div>
+        <div class="w-px h-6 bg-slate-700"></div>
+        <div class="text-center px-1.5">
+          <div class="text-[9px] uppercase tracking-wider text-slate-400">f₀ / Q / BW</div>
+          <div id="hud-res" class="font-mono-tech text-xs font-bold text-emerald-400">1007 Hz • Q 12.6 • 80 Hz</div>
+        </div>
+        <div class="w-px h-6 bg-slate-700"></div>
+        <div class="text-center px-1.5">
+          <div class="text-[9px] uppercase tracking-wider text-slate-400">Phase φ</div>
+          <div id="hud-phi" class="font-mono-tech text-xs font-bold text-purple-300">0.0°</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- SIMULATION ENGINE, THREE.JS 3D BENCH & INSTRUMENTATION SCRIPT          -->
+  <!-- ====================================================================== -->
+  <script>
+    'use strict';
+
+    /* ======================================================================
+       1. SIMULATION STATE & SI PHYSICS ENGINE (ENG-01 VERIFIED)
+       ====================================================================== */
+    const simState = {
+      powerOn: false,
+      f: 1007,           // Hz
+      Vs: 10.0,          // V rms
+      R: 50,             // Ohms
+      L_mH: 100,         // mH
+      C_uF: 0.25,        // uF
+      autoSweep: false,
+      sweepDir: 1,
+      dsoPaused: false,
+      cutaway: false,
+      exploded: false,
+      cleanView: false,
+      show3DWires: true,
+      activeDrawer: null,
+      selectedTerminal: null,
+      connections: [],   // array of { id, a, b, color }
+      observations: [],
+      animTime: 0,
+      physics: {}
+    };
+
+    const REQUIRED_WIRES = [
+      { id: 'w1', a: 'FG+', b: 'AM+', label: 'DDS OUT+ → Milliammeter IN', color: 0xEF4444, hex: '#EF4444' },
+      { id: 'w2', a: 'AM-', b: 'R1',  label: 'Milliammeter OUT → Decade R (R1)', color: 0xF97316, hex: '#F97316' },
+      { id: 'w3', a: 'R2',  b: 'L1',  label: 'Decade R (R2) → Decade L (L1)', color: 0xEAB308, hex: '#EAB308' },
+      { id: 'w4', a: 'L2',  b: 'C1',  label: 'Decade L (L2) → Decade C (C1)', color: 0x3B82F6, hex: '#3B82F6' },
+      { id: 'w5', a: 'C2',  b: 'FG-', label: 'Decade C (C2) → DDS OUT- (Return)', color: 0x1E293B, hex: '#334155' },
+      { id: 'w6', a: 'DSO_CH1', b: 'FG+', label: 'DSO CH1 Sense → DDS OUT+', color: 0x10B981, hex: '#10B981' }
+    ];
+
+    const TERMINALS = [
+      { id: 'FG+', label: 'DDS OUT+', pos: [-4.15, 0.72, -1.65], color: 0xEF4444 },
+      { id: 'FG-', label: 'DDS OUT-', pos: [-3.65, 0.72, -1.65], color: 0x1E293B },
+      { id: 'DSO_CH1', label: 'DSO CH1', pos: [-0.55, 0.75, -1.75], color: 0x10B981 },
+      { id: 'AM+', label: 'mA IN (+)', pos: [-3.55, 0.45, 1.35], color: 0xEF4444 },
+      { id: 'AM-', label: 'mA OUT (-)', pos: [-2.95, 0.45, 1.35], color: 0x1E293B },
+      { id: 'R1', label: 'R Box (R1)', pos: [-1.75, 0.52, 0.35], color: 0xF59E0B },
+      { id: 'R2', label: 'R Box (R2)', pos: [-0.95, 0.52, 0.35], color: 0xF59E0B },
+      { id: 'L1', label: 'L Box (L1)', pos: [0.15, 0.52, 0.35], color: 0x6366F1 },
+      { id: 'L2', label: 'L Box (L2)', pos: [0.95, 0.52, 0.35], color: 0x6366F1 },
+      { id: 'C1', label: 'C Box (C1)', pos: [2.05, 0.52, 0.35], color: 0x14B8A6 },
+      { id: 'C2', label: 'C Box (C2)', pos: [2.85, 0.52, 0.35], color: 0x14B8A6 }
+    ];
+
+    function computePhysics(fOverride) {
+      const f = fOverride !== undefined ? fOverride : simState.f;
+      const R = simState.R;
+      const L = simState.L_mH * 1e-3;
+      const C = simState.C_uF * 1e-6;
+      const Vs = simState.Vs;
+
+      const omega = 2 * Math.PI * f;
+      const XL = omega * L;
+      const XC = 1 / (omega * C);
+      const Xnet = XL - XC;
+      const Z = Math.sqrt(R * R + Xnet * Xnet);
+
+      const f0 = 1 / (2 * Math.PI * Math.sqrt(L * C));
+      const Q = (1 / R) * Math.sqrt(L / C);
+      const BW = f0 / Q; // identically R / (2 * pi * L)
+      const halfBW = R / (4 * Math.PI * L);
+      const f1 = -halfBW + Math.sqrt(halfBW * halfBW + f0 * f0);
+      const f2 = halfBW + Math.sqrt(halfBW * halfBW + f0 * f0);
+
+      const energized = simState.powerOn && isCircuitValid();
+      const I = energized ? (Vs / Z) : 0; // Amps
+      const I_mA = I * 1000;
+      const I0_mA = (Vs / R) * 1000;
+      const Ihp_mA = I0_mA / Math.SQRT2;
+
+      const VR = I * R;
+      const VL = I * XL;
+      const VC = I * XC;
+
+      const phiRad = Math.atan2(Xnet, R);
+      const phiDeg = phiRad * (180 / Math.PI);
+      const pf = R / Z;
+      const P_watts = energized ? (I * I * R) : 0;
+
+      let regime = 'RESONANCE';
+      if (Math.abs(f - f0) > Math.max(2, BW * 0.04)) {
+        regime = f < f0 ? 'CAPACITIVE' : 'INDUCTIVE';
+      }
+
+      return {
+        f, R, L, C, Vs, XL, XC, Xnet, Z,
+        f0, Q, BW, f1, f2,
+        energized, I, I_mA, I0_mA, Ihp_mA,
+        VR, VL, VC, phiRad, phiDeg, pf, P_watts, regime
+      };
+    }
+
+    function isCircuitValid() {
+      return REQUIRED_WIRES.every(req =>
+        simState.connections.some(c =>
+          (c.a === req.a && c.b === req.b) || (c.a === req.b && c.b === req.a)
+        )
+      );
+    }
+
+    /* ======================================================================
+       2. THREE.JS SCENE, LIGHTING, PROCEDURAL TEXTURES & 3D APPARATUS
+       ====================================================================== */
+    let scene, camera, renderer, controls, raycaster, pointer;
+    let interactiveObjects = [];
+    let cameraTween = null;
+
+    // 3D Dynamic References
+    const apparatus = {
+      fgLCD: null, fgDial: null, fgLED: null,
+      dsoScreen: null,
+      rDial: null, lDial: null, cDial: null,
+      rShell: null, lShell: null, cShell: null,
+      rCover: null, lCover: null, cCover: null,
+      rInternals: null, lInternals: null, cInternals: null,
+      meterCanvases: {},
+      wireGroup: null,
+      terminalMeshes: {}
+    };
+
+    function createCanvasTexture(w, h, drawFn) {
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      drawFn(ctx, w, h);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.encoding = THREE.sRGBEncoding;
+      tex.needsUpdate = true;
+      return { canvas, ctx, tex };
+    }
+
+    function createNameplateTexture(title, subtitle, accentHex) {
+      return createCanvasTexture(512, 128, (ctx, w, h) => {
+        ctx.fillStyle = '#0F172A';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = accentHex;
+        ctx.fillRect(0, 0, 14, h);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(2, 2, w - 4, h - 4);
+        ctx.fillStyle = '#F8FAFC';
+        ctx.font = 'bold 34px Inter, sans-serif';
+        ctx.fillText(title, 32, 56);
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '600 22px JetBrains Mono, monospace';
+        ctx.fillText(subtitle, 32, 96);
+      }).tex;
+    }
+
+    function createDialTexture(label, accentHex) {
+      return createCanvasTexture(256, 256, (ctx, w, h) => {
+        const cx = w / 2, cy = h / 2;
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(0, 0, w, h);
+        ctx.beginPath();
+        ctx.arc(cx, cy, 112, 0, Math.PI * 2);
+        ctx.fillStyle = '#0F172A';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = accentHex;
+        ctx.stroke();
+
+        // Tick marks
+        for (let i = 0; i < 12; i++) {
+          const ang = (i / 12) * Math.PI * 2 - Math.PI / 2;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * 86, cy + Math.sin(ang) * 86);
+          ctx.lineTo(cx + Math.cos(ang) * 104, cy + Math.sin(ang) * 104);
+          ctx.strokeStyle = i === 0 ? '#FFFFFF' : '#94A3B8';
+          ctx.lineWidth = i === 0 ? 5 : 3;
+          ctx.stroke();
+        }
+        // Indicator notch
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 20);
+        ctx.lineTo(cx, cy - 82);
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        ctx.fillStyle = '#E2E8F0';
+        ctx.font = 'bold 28px JetBrains Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, cx, cy + 44);
+      }).tex;
+    }
+
+    function initThreeJS() {
+      const container = document.getElementById('canvas-3d-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0E1626);
+      scene.fog = new THREE.Fog(0x0E1626, 16, 36);
+
+      camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+      camera.position.set(0.2, 6.2, 8.8);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI / 2 - 0.04;
+      controls.minDistance = 3.0;
+      controls.maxDistance = 18.0;
+      controls.target.set(0, 0.6, 0);
+
+      // Studio Three-Point + Hemisphere Lighting
+      const hemiLight = new THREE.HemisphereLight(0xDBEAFE, 0x1E293B, 0.85);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xFFFFFF, 1.15);
+      keyLight.position.set(6, 11, 7);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 2048;
+      keyLight.shadow.mapSize.height = 2048;
+      keyLight.shadow.camera.near = 1;
+      keyLight.shadow.camera.far = 30;
+      keyLight.shadow.camera.left = -8;
+      keyLight.shadow.camera.right = 8;
+      keyLight.shadow.camera.top = 7;
+      keyLight.shadow.camera.bottom = -7;
+      keyLight.shadow.bias = -0.0005;
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x60A5FA, 0.45);
+      rimLight.position.set(-7, 6, -6);
+      scene.add(rimLight);
+
+      raycaster = new THREE.Raycaster();
+      pointer = new THREE.Vector2();
+
+      buildLabWorkbench();
+      buildDDSFunctionGenerator();
+      buildDSOInstrument();
+      buildDecadeBoxes();
+      buildDigitalMeters();
+      buildTerminals();
+
+      apparatus.wireGroup = new THREE.Group();
+      scene.add(apparatus.wireGroup);
+
+      // Pointer Events
+      renderer.domElement.addEventListener('pointermove', on3DPointerMove);
+      renderer.domElement.addEventListener('click', on3DClick);
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function registerInteractive(mesh, info) {
+      mesh.userData.labInfo = info;
+      interactiveObjects.push(mesh);
+    }
+
+    function buildLabWorkbench() {
+      // Main wooden/laminate bench top
+      const benchMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.72, metalness: 0.08 });
+      const bench = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.32, 6.4), benchMat);
+      bench.position.set(0, -0.16, 0);
+      bench.receiveShadow = true;
+      scene.add(bench);
+
+      // ESD Rubber Mat with procedural grid
+      const esdTex = createCanvasTexture(1024, 512, (ctx, w, h) => {
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.lineWidth = 2;
+        for (let x = 0; x <= w; x += 32) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = 0; y <= h; y += 32) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(10, 10, w - 20, h - 20);
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx.font = 'bold 20px JetBrains Mono, monospace';
+        ctx.fillText('ESD SAFE BENCH • BPUT 23ES1201 BEE LAB • EXP 04 SERIES R-L-C RESONANCE', 28, h - 24);
+      }).tex;
+
+      const esdMat = new THREE.MeshStandardMaterial({ map: esdTex, roughness: 0.85, metalness: 0.05 });
+      const matMesh = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.04, 5.6), esdMat);
+      matMesh.position.set(0, 0.02, 0);
+      matMesh.receiveShadow = true;
+      scene.add(matMesh);
+
+      // Floor plane
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(50, 50),
+        new THREE.MeshStandardMaterial({ color: 0x090F1C, roughness: 0.95 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -2.6;
+      scene.add(floor);
+    }
+
+    function buildDDSFunctionGenerator() {
+      const grp = new THREE.Group();
+      grp.position.set(-3.9, 0.04, -2.0);
+
+      const chassisMat = new THREE.MeshStandardMaterial({ color: 0xE2E8F0, roughness: 0.35, metalness: 0.45 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.35, 1.45), chassisMat);
+      body.position.y = 0.675;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      grp.add(body);
+
+      const bezel = new THREE.Mesh(
+        new THREE.BoxGeometry(2.38, 1.22, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.5, metalness: 0.3 })
+      );
+      bezel.position.set(0, 0.68, 0.72);
+      grp.add(bezel);
+
+      // Nameplate
+      const np = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.2, 0.28),
+        new THREE.MeshBasicMaterial({ map: createNameplateTexture('DDS FUNCTION GENERATOR', '0.1 Hz – 5 MHz • SINE WAVE', '#2563EB') })
+      );
+      np.position.set(0, 1.12, 0.77);
+      grp.add(np);
+
+      // Live LCD Display
+      apparatus.fgLCD = createCanvasTexture(512, 220, (ctx, w, h) => {
+        ctx.fillStyle = '#052E16';
+        ctx.fillRect(0, 0, w, h);
+      });
+      const lcdMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.35, 0.58),
+        new THREE.MeshBasicMaterial({ map: apparatus.fgLCD.tex })
+      );
+      lcdMesh.position.set(-0.42, 0.62, 0.77);
+      grp.add(lcdMesh);
+
+      // Rotary Frequency Dial
+      const dialGeo = new THREE.CylinderGeometry(0.24, 0.26, 0.16, 32);
+      const dialMat = new THREE.MeshStandardMaterial({ map: createDialTexture('FREQ', '#38BDF8'), roughness: 0.35, metalness: 0.5 });
+      apparatus.fgDial = new THREE.Mesh(dialGeo, dialMat);
+      apparatus.fgDial.rotation.x = Math.PI / 2;
+      apparatus.fgDial.position.set(0.68, 0.64, 0.8);
+      grp.add(apparatus.fgDial);
+
+      // Power Status LED
+      apparatus.fgLED = new THREE.Mesh(
+        new THREE.SphereGeometry(0.045, 16, 16),
+        new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0x000000, emissiveIntensity: 1.5 })
+      );
+      apparatus.fgLED.position.set(0.95, 0.92, 0.77);
+      grp.add(apparatus.fgLED);
+
+      registerInteractive(body, {
+        focusKey: 'fg',
+        title: 'DDS Function Generator',
+        desc: 'Provides constant RMS sinusoidal excitation Vs across 100–3000 Hz. Click to focus.'
+      });
+      scene.add(grp);
+    }
+
+    function buildDSOInstrument() {
+      const grp = new THREE.Group();
+      grp.position.set(0.55, 0.04, -2.05);
+
+      const chassisMat = new THREE.MeshStandardMaterial({ color: 0xCBD5E1, roughness: 0.38, metalness: 0.35 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.75, 1.35), chassisMat);
+      body.position.y = 0.875;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      grp.add(body);
+
+      const front = new THREE.Mesh(
+        new THREE.BoxGeometry(3.26, 1.62, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x0F172A, roughness: 0.55, metalness: 0.25 })
+      );
+      front.position.set(0, 0.88, 0.66);
+      grp.add(front);
+
+      // Live 3D DSO Screen
+      apparatus.dsoScreen = createCanvasTexture(512, 320, (ctx, w, h) => {
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, w, h);
+      });
+      const screenMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.95, 1.2),
+        new THREE.MeshBasicMaterial({ map: apparatus.dsoScreen.tex })
+      );
+      screenMesh.position.set(-0.48, 0.9, 0.71);
+      grp.add(screenMesh);
+
+      // Glass cover over DSO screen
+      const glass = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.98, 1.23),
+        new THREE.MeshPhysicalMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.09, roughness: 0.1, clearcoat: 1.0 })
+      );
+      glass.position.set(-0.48, 0.9, 0.72);
+      grp.add(glass);
+
+      // DSO Control Knobs on right panel
+      const knobGeo = new THREE.CylinderGeometry(0.11, 0.12, 0.12, 20);
+      const knobMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.6 });
+      const knobCoords = [[0.85, 1.25], [1.28, 1.25], [0.85, 0.85], [1.28, 0.85], [1.06, 0.46]];
+      knobCoords.forEach(([kx, ky]) => {
+        const k = new THREE.Mesh(knobGeo, knobMat);
+        k.rotation.x = Math.PI / 2;
+        k.position.set(kx, ky, 0.73);
+        grp.add(k);
+      });
+
+      registerInteractive(body, {
+        focusKey: 'dso',
+        title: 'Dual-Channel Digital Oscilloscope (DSO)',
+        desc: 'Displays live v_s(t) and i(t) waveforms with real phase shift φ. Click to focus.'
+      });
+      scene.add(grp);
+    }
+
+    function buildDecadeBoxes() {
+      const specs = [
+        { key: 'R', x: -1.35, title: 'DECADE RESISTANCE BOX', sub: '10 Ω – 500 Ω • WIRE-WOUND', accent: '#F59E0B', color: 0x334155, dialLabel: 'Ω' },
+        { key: 'L', x:  0.55, title: 'DECADE INDUCTANCE BOX', sub: '10 mH – 200 mH • TOROIDAL', accent: '#6366F1', color: 0x312E81, dialLabel: 'mH' },
+        { key: 'C', x:  2.45, title: 'DECADE CAPACITANCE BOX', sub: '0.05 – 2.00 µF • FILM BANK', accent: '#14B8A6', color: 0x134E4A, dialLabel: 'µF' }
+      ];
+
+      specs.forEach(sp => {
+        const grp = new THREE.Group();
+        grp.position.set(sp.x, 0.04, 0.0);
+
+        // Outer translucent-capable housing shell
+        const shellMat = new THREE.MeshStandardMaterial({
+          color: sp.color, roughness: 0.45, metalness: 0.3, transparent: true, opacity: 1.0
+        });
+        const shell = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.72, 1.25), shellMat);
+        shell.position.y = 0.36;
+        shell.castShadow = true;
+        shell.receiveShadow = true;
+        grp.add(shell);
+
+        // Removable top cover for Exploded View
+        const coverGrp = new THREE.Group();
+        const cover = new THREE.Mesh(
+          new THREE.BoxGeometry(1.58, 0.08, 1.28),
+          new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.4, metalness: 0.4 })
+        );
+        cover.position.y = 0.75;
+        cover.castShadow = true;
+        coverGrp.add(cover);
+
+        // Nameplate on top
+        const np = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.42, 0.3),
+          new THREE.MeshBasicMaterial({ map: createNameplateTexture(sp.title, sp.sub, sp.accent) })
+        );
+        np.rotation.x = -Math.PI / 2;
+        np.position.set(0, 0.795, -0.42);
+        coverGrp.add(np);
+
+        // Rotary selector dial on top
+        const dial = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.28, 0.30, 0.14, 32),
+          new THREE.MeshStandardMaterial({ map: createDialTexture(sp.dialLabel, sp.accent), roughness: 0.35, metalness: 0.45 })
+        );
+        dial.position.set(0, 0.85, 0.08);
+        coverGrp.add(dial);
+        grp.add(coverGrp);
+
+        // Internal Engineering Assemblies (visible in Cutaway & Explode!)
+        const internals = new THREE.Group();
+        internals.position.y = 0.32;
+        if (sp.key === 'R') {
+          // Precision ceramic wire-wound resistor banks
+          const ceramicMat = new THREE.MeshStandardMaterial({ color: 0xF1F5F9, roughness: 0.5 });
+          const wireMat = new THREE.MeshStandardMaterial({ color: 0xD97706, roughness: 0.3, metalness: 0.85 });
+          for (let i = -1; i <= 1; i++) {
+            const core = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.85, 16), ceramicMat);
+            core.rotation.z = Math.PI / 2;
+            core.position.set(0, 0, i * 0.3);
+            internals.add(core);
+            const winding = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.62, 16), wireMat);
+            winding.rotation.z = Math.PI / 2;
+            winding.position.set(0, 0, i * 0.3);
+            internals.add(winding);
+          }
+        } else if (sp.key === 'L') {
+          // Toroidal copper-wound inductors
+          const copperMat = new THREE.MeshStandardMaterial({ color: 0xB45309, roughness: 0.28, metalness: 0.88 });
+          for (let i = -1; i <= 1; i += 2) {
+            const torus = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.11, 16, 32), copperMat);
+            torus.rotation.x = Math.PI / 2;
+            torus.position.set(i * 0.34, 0, 0);
+            internals.add(torus);
+          }
+        } else {
+          // Metallized film capacitor cylinders
+          const capMat = new THREE.MeshStandardMaterial({ color: 0x0EA5E9, roughness: 0.3, metalness: 0.55 });
+          const capTopMat = new THREE.MeshStandardMaterial({ color: 0xE2E8F0, roughness: 0.2, metalness: 0.9 });
+          for (let i = -1; i <= 1; i++) {
+            for (let j = -1; j <= 1; j += 2) {
+              const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.42, 20), capMat);
+              cyl.position.set(i * 0.38, 0, j * 0.24);
+              internals.add(cyl);
+              const capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.03, 20), capTopMat);
+              capTop.position.set(i * 0.38, 0.22, j * 0.24);
+              internals.add(capTop);
+            }
+          }
+        }
+        grp.add(internals);
+
+        // Save references
+        apparatus[sp.key.toLowerCase() + 'Shell'] = shell;
+        apparatus[sp.key.toLowerCase() + 'Cover'] = coverGrp;
+        apparatus[sp.key.toLowerCase() + 'Internals'] = internals;
+        apparatus[sp.key.toLowerCase() + 'Dial'] = dial;
+
+        registerInteractive(shell, {
+          focusKey: sp.key,
+          title: sp.title,
+          desc: `Adjustable ${sp.sub}. Use Cutaway or Explode to inspect internal elements.`
+        });
+        scene.add(grp);
+      });
+    }
+
+    function buildDigitalMeters() {
+      const meterSpecs = [
+        { id: 'I',  label: 'AC MILLIAMMETER (I)', unit: 'mA', x: -3.25, accent: '#38BDF8' },
+        { id: 'VR', label: 'VOLTMETER V_R',       unit: 'V',  x: -1.10, accent: '#F59E0B' },
+        { id: 'VL', label: 'VOLTMETER V_L',       unit: 'V',  x:  1.05, accent: '#818CF8' },
+        { id: 'VC', label: 'VOLTMETER V_C',       unit: 'V',  x:  3.20, accent: '#2DD4BF' }
+      ];
+
+      meterSpecs.forEach(m => {
+        const grp = new THREE.Group();
+        grp.position.set(m.x, 0.04, 1.75);
+
+        const housing = new THREE.Mesh(
+          new THREE.BoxGeometry(1.75, 0.82, 0.95),
+          new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.45, metalness: 0.3 })
+        );
+        housing.position.y = 0.41;
+        housing.castShadow = true;
+        housing.receiveShadow = true;
+        grp.add(housing);
+
+        // Angled display screen
+        const disp = createCanvasTexture(384, 200, (ctx, w, h) => {
+          ctx.fillStyle = '#020617';
+          ctx.fillRect(0, 0, w, h);
+        });
+        apparatus.meterCanvases[m.id] = { ...disp, label: m.label, unit: m.unit, accent: m.accent };
+
+        const screen = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.56, 0.72),
+          new THREE.MeshBasicMaterial({ map: disp.tex })
+        );
+        screen.position.set(0, 0.48, 0.485);
+        screen.rotation.x = -0.18;
+        grp.add(screen);
+
+        registerInteractive(housing, {
+          focusKey: 'meters',
+          title: m.label,
+          desc: 'True-RMS digital panel instrument updating live from the SI physics solver.'
+        });
+        scene.add(grp);
+      });
+    }
+
+    function buildTerminals() {
+      const postGeo = new THREE.CylinderGeometry(0.065, 0.075, 0.16, 18);
+      const collarGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.04, 18);
+      const brassMat = new THREE.MeshStandardMaterial({ color: 0xFBBF24, roughness: 0.25, metalness: 0.9 });
+
+      TERMINALS.forEach(t => {
+        const grp = new THREE.Group();
+        grp.position.set(t.pos[0], t.pos[1], t.pos[2]);
+
+        const collar = new THREE.Mesh(collarGeo, brassMat);
+        grp.add(collar);
+
+        const capMat = new THREE.MeshStandardMaterial({ color: t.color, roughness: 0.35, metalness: 0.25 });
+        const post = new THREE.Mesh(postGeo, capMat);
+        post.position.y = 0.09;
+        post.castShadow = true;
+        grp.add(post);
+
+        registerInteractive(post, {
+          terminalId: t.id,
+          title: `Terminal: ${t.label}`,
+          desc: 'Click two terminals in sequence to connect a 3D jumper cable.'
+        });
+        apparatus.terminalMeshes[t.id] = post;
+        scene.add(grp);
+      });
+    }
+
+    function rebuild3DWires() {
+      while (apparatus.wireGroup.children.length > 0) {
+        const obj = apparatus.wireGroup.children.pop();
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) obj.material.dispose();
+      }
+      if (!simState.show3DWires) return;
+
+      simState.connections.forEach((conn, idx) => {
+        const tA = TERMINALS.find(t => t.id === conn.a);
+        const tB = TERMINALS.find(t => t.id === conn.b);
+        if (!tA || !tB) return;
+
+        const p0 = new THREE.Vector3(tA.pos[0], tA.pos[1] + 0.14, tA.pos[2]);
+        const p3 = new THREE.Vector3(tB.pos[0], tB.pos[1] + 0.14, tB.pos[2]);
+        const dist = p0.distanceTo(p3);
+        const arcLift = Math.min(0.95, 0.28 + dist * 0.14);
+        const lateral = ((idx % 2 === 0 ? 1 : -1) * 0.18);
+
+        const p1 = new THREE.Vector3().lerpVectors(p0, p3, 0.28);
+        p1.y = Math.max(p0.y, p3.y) + arcLift;
+        p1.z += lateral;
+
+        const p2 = new THREE.Vector3().lerpVectors(p0, p3, 0.72);
+        p2.y = Math.max(p0.y, p3.y) + arcLift * 0.88;
+        p2.z += lateral;
+
+        const curve = new THREE.CatmullRomCurve3([p0, p1, p2, p3]);
+        const tubeGeo = new THREE.TubeGeometry(curve, 36, 0.032, 10, false);
+        const tubeMat = new THREE.MeshStandardMaterial({
+          color: conn.color || 0x38BDF8,
+          roughness: 0.42,
+          metalness: 0.12
+        });
+        const mesh = new THREE.Mesh(tubeGeo, tubeMat);
+        mesh.castShadow = true;
+        apparatus.wireGroup.add(mesh);
+      });
+    }
+
+    /* ======================================================================
+       3. LIVE 3D CANVAS TEXTURE UPDATES (DDS LCD, PANEL METERS, 3D DSO)
+       ====================================================================== */
+    function update3DInstruments() {
+      const p = simState.physics;
+
+      // Rotate physical dials to match R, L, C, Freq
+      if (apparatus.fgDial) {
+        const fNorm = (simState.f - 100) / 2900;
+        apparatus.fgDial.rotation.y = -fNorm * Math.PI * 1.6;
+      }
+      if (apparatus.rDial) apparatus.rDial.rotation.y = -((simState.R - 10) / 490) * Math.PI * 1.6;
+      if (apparatus.lDial) apparatus.lDial.rotation.y = -((simState.L_mH - 10) / 190) * Math.PI * 1.6;
+      if (apparatus.cDial) apparatus.cDial.rotation.y = -((simState.C_uF - 0.05) / 1.95) * Math.PI * 1.6;
+
+      // DDS Power LED
+      if (apparatus.fgLED) {
+        apparatus.fgLED.material.color.setHex(p.energized ? 0x22C55E : (simState.powerOn ? 0xF59E0B : 0x334155));
+        apparatus.fgLED.material.emissive.setHex(p.energized ? 0x16A34A : (simState.powerOn ? 0xD97706 : 0x000000));
+      }
+
+      // DDS LCD Texture
+      if (apparatus.fgLCD) {
+        const { ctx, canvas, tex } = apparatus.fgLCD;
+        ctx.fillStyle = simState.powerOn ? '#062C1E' : '#0B1118';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = simState.powerOn ? '#10B981' : '#334155';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+
+        ctx.fillStyle = simState.powerOn ? '#34D399' : '#475569';
+        ctx.font = 'bold 26px JetBrains Mono, monospace';
+        ctx.fillText(simState.powerOn ? 'OUT: SINE ON' : 'OUT: STANDBY', 24, 44);
+        ctx.fillStyle = simState.powerOn ? '#6EE7B7' : '#64748B';
+        ctx.font = 'bold 62px JetBrains Mono, monospace';
+        ctx.fillText(`${simState.f.toFixed(0)} Hz`, 24, 128);
+        ctx.font = '600 28px JetBrains Mono, monospace';
+        ctx.fillText(`Vs = ${simState.Vs.toFixed(1)} Vrms   f₀ = ${p.f0.toFixed(0)} Hz`, 24, 186);
+        tex.needsUpdate = true;
+      }
+
+      // 4 Digital Panel Meters
+      const meterValues = {
+        I: p.I_mA,
+        VR: p.VR,
+        VL: p.VL,
+        VC: p.VC
+      };
+      Object.keys(apparatus.meterCanvases).forEach(key => {
+        const m = apparatus.meterCanvases[key];
+        const val = meterValues[key];
+        const ctx = m.ctx;
+        const w = m.canvas.width, h = m.canvas.height;
+        const highVoltWarn = (key === 'VL' || key === 'VC') && p.energized && val > simState.Vs * 2.0;
+
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = highVoltWarn ? '#F43F5E' : m.accent;
+        ctx.lineWidth = 6;
+        ctx.strokeRect(4, 4, w - 8, h - 8);
+
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = 'bold 24px Inter, sans-serif';
+        ctx.fillText(m.label, 20, 40);
+
+        if (highVoltWarn) {
+          ctx.fillStyle = '#FB7185';
+          ctx.font = 'bold 18px JetBrains Mono, monospace';
+          ctx.fillText('Q-MAG!', w - 96, 38);
+        }
+
+        ctx.fillStyle = p.energized ? (highVoltWarn ? '#FDA4AF' : m.accent) : '#334155';
+        ctx.font = 'bold 74px JetBrains Mono, monospace';
+        const formatted = p.energized ? (val >= 100 ? val.toFixed(1) : val.toFixed(2)) : '0.00';
+        ctx.fillText(`${formatted}`, 20, 134);
+
+        ctx.fillStyle = '#CBD5E1';
+        ctx.font = 'bold 30px JetBrains Mono, monospace';
+        ctx.fillText(m.unit, w - 76, 134);
+
+        ctx.fillStyle = '#64748B';
+        ctx.font = '600 18px JetBrains Mono, monospace';
+        ctx.fillText(p.energized ? `RMS • ${p.regime}` : 'OFF / OPEN CIRCUIT', 20, 178);
+        m.tex.needsUpdate = true;
+      });
+    }
+
+    function render3DDSOScreen() {
+      if (!apparatus.dsoScreen) return;
+      const { ctx, canvas, tex } = apparatus.dsoScreen;
+      const w = canvas.width, h = canvas.height;
+      const p = simState.physics;
+
+      ctx.fillStyle = '#030A16';
+      ctx.fillRect(0, 0, w, h);
+
+      // Graticule grid
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= w; x += w / 10) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y <= h; y += h / 8) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+
+      if (p.energized) {
+        const cycles = 2.5;
+        const phaseScroll = simState.dsoPaused ? 0 : simState.animTime * 4.0;
+        const ampV = h * 0.34;
+        const ampI = h * 0.34 * Math.min(1.0, (p.I_mA / Math.max(1, p.I0_mA)));
+
+        // CH1: Vs(t)
+        ctx.strokeStyle = '#FACC15';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 4) {
+          const th = (x / w) * cycles * Math.PI * 2 - phaseScroll;
+          const y = h / 2 - Math.sin(th) * ampV;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // CH2: i(t) lags Vs(t) by phiRad
+        ctx.strokeStyle = '#22D3EE';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 4) {
+          const th = (x / w) * cycles * Math.PI * 2 - phaseScroll - p.phiRad;
+          const y = h / 2 - Math.sin(th) * ampI;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = 'bold 20px JetBrains Mono, monospace';
+      ctx.fillText(`CH1: Vs ${simState.Vs}V  CH2: I ${p.I_mA.toFixed(1)}mA  φ=${p.phiDeg.toFixed(1)}°`, 14, 28);
+      tex.needsUpdate = true;
+    }
+
+    /* ======================================================================
+       4. DRAWER 2D CANVASES: DSO, PHASOR DIAGRAM & RESONANCE CURVE
+       ====================================================================== */
+    function renderDSOAndPhasor() {
+      const p = simState.physics;
+
+      // --- 1. Drawer DSO Canvas ---
+      const dsoCanvas = document.getElementById('dso-canvas');
+      if (dsoCanvas) {
+        const ctx = dsoCanvas.getContext('2d');
+        const w = dsoCanvas.width, h = dsoCanvas.height;
+        ctx.fillStyle = '#050B14';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= w; x += w / 10) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = 0; y <= h; y += h / 6) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+
+        const showVLVC = document.getElementById('chk-dso-vlvc')?.checked;
+
+        if (p.energized) {
+          const cycles = 2.5;
+          const scroll = simState.dsoPaused ? 0 : simState.animTime * 4.0;
+          const ampV = h * 0.36;
+          const ampI = h * 0.36 * Math.min(1.0, p.I_mA / Math.max(1, p.I0_mA));
+
+          if (showVLVC) {
+            const vMax = Math.max(simState.Vs, p.VL, p.VC, 1);
+            // v_L (+90 deg ahead of I)
+            ctx.strokeStyle = 'rgba(129, 140, 248, 0.75)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            for (let x = 0; x <= w; x += 3) {
+              const th = (x / w) * cycles * Math.PI * 2 - scroll - p.phiRad + Math.PI / 2;
+              const y = h / 2 - Math.sin(th) * (p.VL / vMax) * h * 0.4;
+              if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            // v_C (-90 deg behind I)
+            ctx.strokeStyle = 'rgba(45, 212, 191, 0.75)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            for (let x = 0; x <= w; x += 3) {
+              const th = (x / w) * cycles * Math.PI * 2 - scroll - p.phiRad - Math.PI / 2;
+              const y = h / 2 - Math.sin(th) * (p.VC / vMax) * h * 0.4;
+              if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+
+          // CH1: v_s(t)
+          ctx.strokeStyle = '#FACC15';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          for (let x = 0; x <= w; x += 3) {
+            const th = (x / w) * cycles * Math.PI * 2 - scroll;
+            const y = h / 2 - Math.sin(th) * ampV;
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          // CH2: i(t)
+          ctx.strokeStyle = '#22D3EE';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          for (let x = 0; x <= w; x += 3) {
+            const th = (x / w) * cycles * Math.PI * 2 - scroll - p.phiRad;
+            const y = h / 2 - Math.sin(th) * ampI;
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#64748B';
+          ctx.font = '600 12px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Wire circuit & switch MAINS ON to view live traces', w / 2, h / 2 - 8);
+          ctx.textAlign = 'left';
+        }
+      }
+
+      // --- 2. Phasor Diagram Canvas ---
+      const phCanvas = document.getElementById('phasor-canvas');
+      if (phCanvas) {
+        const ctx = phCanvas.getContext('2d');
+        const w = phCanvas.width, h = phCanvas.height;
+        const cx = w * 0.44, cy = h * 0.52;
+        ctx.fillStyle = '#050B14';
+        ctx.fillRect(0, 0, w, h);
+
+        // Axes
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(16, cy); ctx.lineTo(w - 16, cy);
+        ctx.moveTo(cx, 14); ctx.lineTo(cx, h - 14);
+        ctx.stroke();
+
+        function drawArrow(x1, y1, x2, y2, color, label, lw) {
+          const ang = Math.atan2(y2 - y1, x2 - x1);
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = lw || 2.5;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+          ctx.stroke();
+
+          const head = 8;
+          ctx.beginPath();
+          ctx.moveTo(x2, y2);
+          ctx.lineTo(x2 - head * Math.cos(ang - 0.4), y2 - head * Math.sin(ang - 0.4));
+          ctx.lineTo(x2 - head * Math.cos(ang + 0.4), y2 - head * Math.sin(ang + 0.4));
+          ctx.closePath();
+          ctx.fill();
+
+          if (label) {
+            ctx.font = 'bold 11px JetBrains Mono, monospace';
+            ctx.fillText(label, x2 + 6, y2 + 4);
+          }
+        }
+
+        if (p.energized) {
+          const maxV = Math.max(p.VR, p.VL, p.VC, simState.Vs, 1);
+          const scale = 78 / maxV;
+
+          // Reference Current I along +X
+          const lenI = 48 + 52 * Math.min(1, p.I_mA / Math.max(1, p.I0_mA));
+          drawArrow(cx, cy, cx + lenI, cy, '#22D3EE', 'I (ref)', 2.0);
+
+          // V_R along +X
+          const lenVR = Math.max(12, p.VR * scale);
+          drawArrow(cx, cy, cx + lenVR, cy, '#F59E0B', 'V_R', 3.0);
+
+          // V_L along +Y (upward = -canvasY)
+          const lenVL = Math.max(8, p.VL * scale);
+          drawArrow(cx, cy, cx, cy - lenVL, '#818CF8', 'V_L (+90°)', 2.5);
+
+          // V_C along -Y (downward = +canvasY)
+          const lenVC = Math.max(8, p.VC * scale);
+          drawArrow(cx, cy, cx, cy + lenVC, '#2DD4BF', 'V_C (−90°)', 2.5);
+
+          // Net reactive V_L - V_C and Resultant V_s
+          const netY = -(p.VL - p.VC) * scale;
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(cx + lenVR, cy);
+          ctx.lineTo(cx + lenVR, cy + netY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          drawArrow(cx, cy, cx + lenVR, cy + netY, '#FACC15', `Vs (${p.phiDeg.toFixed(1)}°)`, 2.8);
+        } else {
+          ctx.fillStyle = '#64748B';
+          ctx.font = '600 12px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Phasor Diagram Standby', w / 2, cy - 8);
+          ctx.textAlign = 'left';
+        }
+      }
+
+      // Update Drawer 3 readouts
+      const regTag = document.getElementById('dso-regime-tag');
+      if (regTag) {
+        regTag.textContent = p.energized ? p.regime : 'STANDBY';
+        regTag.className = 'px-1.5 py-0.5 rounded font-bold ' + (
+          !p.energized ? 'bg-slate-800 text-slate-400' :
+          p.regime === 'RESONANCE' ? 'bg-emerald-900/80 text-emerald-300' :
+          p.regime === 'CAPACITIVE' ? 'bg-teal-900/80 text-teal-300' : 'bg-indigo-900/80 text-indigo-300'
+        );
+      }
+      document.getElementById('dso-phase-readout').textContent = `φ = ${p.phiDeg.toFixed(1)}°`;
+      document.getElementById('phasor-pf-readout').textContent = `PF = ${p.pf.toFixed(3)}`;
+      document.getElementById('ph-vr').textContent = `${p.VR.toFixed(1)} V`;
+      document.getElementById('ph-vl').textContent = `${p.VL.toFixed(1)} V`;
+      document.getElementById('ph-vc').textContent = `${p.VC.toFixed(1)} V`;
+      document.getElementById('ph-i').textContent = `${p.I_mA.toFixed(1)} mA`;
+    }
+
+    function renderResonanceCurve() {
+      const canvas = document.getElementById('curve-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      const p = simState.physics;
+
+      ctx.fillStyle = '#050B14';
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = { l: 42, r: 16, t: 18, b: 30 };
+      const plotW = w - pad.l - pad.r;
+      const plotH = h - pad.t - pad.b;
+
+      const fMin = 100, fMax = 3000;
+      const iMax = Math.max(p.I0_mA * 1.12, 10);
+
+      const xOf = f => pad.l + ((f - fMin) / (fMax - fMin)) * plotW;
+      const yOfI = i_mA => pad.t + plotH - (i_mA / iMax) * plotH;
+
+      // Grid
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.t + (i / 4) * plotH;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      }
+      for (let f = 500; f <= 3000; f += 500) {
+        const x = xOf(f);
+        ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h - pad.b); ctx.stroke();
+      }
+
+      // Shaded Bandwidth Region [f1, f2]
+      if (p.f1 >= fMin && p.f2 <= fMax) {
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+        ctx.fillRect(xOf(p.f1), pad.t, xOf(p.f2) - xOf(p.f1), plotH);
+      }
+
+      // Half-power horizontal dashed line (I_max / sqrt(2))
+      const yHP = yOfI(p.Ihp_mA);
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+      ctx.beginPath(); ctx.moveTo(pad.l, yHP); ctx.lineTo(w - pad.r, yHP); ctx.stroke();
+
+      // f0 vertical line
+      if (p.f0 >= fMin && p.f0 <= fMax) {
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.75)';
+        ctx.beginPath(); ctx.moveTo(xOf(p.f0), pad.t); ctx.lineTo(xOf(p.f0), h - pad.b); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Optional Z(f) curve
+      if (document.getElementById('chk-show-z')?.checked) {
+        const zCap = Math.max(simState.R * 6, 500);
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.75)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let px = 0; px <= plotW; px += 2) {
+          const f = fMin + (px / plotW) * (fMax - fMin);
+          const pt = computePhysics(f);
+          const zClamped = Math.min(pt.Z, zCap);
+          const y = pad.t + plotH - (zClamped / zCap) * plotH;
+          if (px === 0) ctx.moveTo(pad.l + px, y); else ctx.lineTo(pad.l + px, y);
+        }
+        ctx.stroke();
+      }
+
+      // Theoretical I(f) Curve
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let px = 0; px <= plotW; px += 2) {
+        const f = fMin + (px / plotW) * (fMax - fMin);
+        const pt = computePhysics(f);
+        const iTheo = (simState.Vs / pt.Z) * 1000;
+        const y = yOfI(iTheo);
+        if (px === 0) ctx.moveTo(pad.l + px, y); else ctx.lineTo(pad.l + px, y);
+      }
+      ctx.stroke();
+
+      // Recorded observation points
+      simState.observations.forEach(obs => {
+        if (obs.f >= fMin && obs.f <= fMax) {
+          ctx.fillStyle = '#FACC15';
+          ctx.beginPath();
+          ctx.arc(xOf(obs.f), yOfI(obs.I_mA), 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      // Live operating point marker
+      const curX = xOf(simState.f);
+      const curY = yOfI(p.energized ? p.I_mA : 0);
+      ctx.fillStyle = p.energized ? '#10B981' : '#64748B';
+      ctx.beginPath();
+      ctx.arc(curX, curY, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Axes & Labels
+      ctx.strokeStyle = '#64748B';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, h - pad.b); ctx.lineTo(w - pad.r, h - pad.b);
+      ctx.stroke();
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '10px JetBrains Mono, monospace';
+      ctx.fillText(`${iMax.toFixed(0)}`, 4, pad.t + 8);
+      ctx.fillText(`${(iMax / 2).toFixed(0)}`, 4, pad.t + plotH / 2 + 3);
+      ctx.fillText('mA', 6, h - pad.b);
+      ctx.fillText('100Hz', pad.l, h - 10);
+      ctx.fillText('1.5kHz', xOf(1500) - 18, h - 10);
+      ctx.fillText('3.0kHz', w - pad.r - 36, h - 10);
+
+      if (p.f0 >= fMin && p.f0 <= fMax) {
+        ctx.fillStyle = '#34D399';
+        ctx.fillText(`f₀`, xOf(p.f0) + 4, pad.t + 12);
+      }
+      ctx.fillStyle = '#FBBF24';
+      ctx.fillText('0.707 I₀', pad.l + 4, yHP - 4);
+    }
+
+    /* ======================================================================
+       5. UI SYNCHRONIZATION, WIRING, OBSERVATIONS & CONTROLS
+       ====================================================================== */
+    function updateAll() {
+      simState.physics = computePhysics();
+      const p = simState.physics;
+
+      // Top bar readouts
+      document.getElementById('val-freq').textContent = `${simState.f} Hz`;
+      document.getElementById('val-R').textContent = `${simState.R} Ω`;
+      document.getElementById('val-L').textContent = `${simState.L_mH} mH`;
+      document.getElementById('val-C').textContent = `${simState.C_uF.toFixed(2)} µF`;
+
+      // Bottom HUD
+      document.getElementById('hud-I').textContent = p.energized ? `${p.I_mA.toFixed(2)} mA` : '0.00 mA';
+      document.getElementById('hud-Z').textContent = `${p.Z.toFixed(1)} Ω`;
+      document.getElementById('hud-V').textContent = p.energized
+        ? `${p.VR.toFixed(1)} / ${p.VL.toFixed(1)} / ${p.VC.toFixed(1)} V`
+        : '0.0 / 0.0 / 0.0 V';
+      document.getElementById('hud-res').textContent = `${p.f0.toFixed(0)} Hz • Q ${p.Q.toFixed(2)} • ${p.BW.toFixed(1)} Hz`;
+      document.getElementById('hud-phi').textContent = `${p.phiDeg.toFixed(1)}°`;
+
+      // Curve Drawer Metrics
+      document.getElementById('metric-f0').textContent = `${p.f0.toFixed(1)} Hz`;
+      document.getElementById('metric-Q').textContent = `${p.Q.toFixed(2)}`;
+      document.getElementById('metric-BW').textContent = `${p.BW.toFixed(1)} Hz`;
+      document.getElementById('metric-I0').textContent = `${p.I0_mA.toFixed(1)} mA`;
+      document.getElementById('metric-f1').textContent = `${p.f1.toFixed(1)} Hz`;
+      document.getElementById('metric-f2').textContent = `${p.f2.toFixed(1)} Hz`;
+      document.getElementById('metric-Ihp').textContent = `${p.Ihp_mA.toFixed(1)} mA`;
+
+      update3DInstruments();
+      renderDSOAndPhasor();
+      renderResonanceCurve();
+    }
+
+    function onFreqChange(val) {
+      simState.f = parseInt(val, 10);
+      updateAll();
+    }
+
+    function nudgeFreq(delta) {
+      const next = Math.max(100, Math.min(3000, simState.f + delta));
+      simState.f = next;
+      document.getElementById('slider-freq').value = next;
+      updateAll();
+    }
+
+    function onRLCChange() {
+      simState.R = parseFloat(document.getElementById('slider-R').value);
+      simState.L_mH = parseFloat(document.getElementById('slider-L').value);
+      simState.C_uF = parseFloat(document.getElementById('slider-C').value);
+      simState.Vs = parseFloat(document.getElementById('select-Vs').value);
+      updateAll();
+    }
+
+    function jumpToResonance() {
+      const p = computePhysics();
+      const target = Math.max(100, Math.min(3000, Math.round(p.f0)));
+      simState.f = target;
+      document.getElementById('slider-freq').value = target;
+      updateAll();
+      showToast(`Tuned to resonant frequency f₀ ≈ ${target} Hz`);
+    }
+
+    function jumpToHalfPower(which) {
+      const p = computePhysics();
+      const target = Math.max(100, Math.min(3000, Math.round(which === 1 ? p.f1 : p.f2)));
+      simState.f = target;
+      document.getElementById('slider-freq').value = target;
+      updateAll();
+      showToast(`Tuned to half-power frequency f${which === 1 ? '₁' : '₂'} ≈ ${target} Hz`);
+    }
+
+    function togglePower() {
+      if (!simState.powerOn && !isCircuitValid()) {
+        showToast('Circuit incomplete! Auto-wiring or open Drawer 2 to finish 6 leads.');
+        toggleDrawer('wiring');
+        return;
+      }
+      simState.powerOn = !simState.powerOn;
+      if (!simState.powerOn && simState.autoSweep) toggleAutoSweep();
+      updatePowerButtonUI();
+      updateAll();
+      showToast(simState.powerOn ? 'Mains Energized: Series R-L-C Circuit LIVE' : 'Mains Switched OFF');
+    }
+
+    function updatePowerButtonUI() {
+      const btn = document.getElementById('btn-power');
+      const dot = document.getElementById('power-dot');
+      const lbl = document.getElementById('power-label');
+      if (simState.powerOn) {
+        btn.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border transition shadow-sm bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-200 animate-pulse';
+        lbl.textContent = 'MAINS ON';
+      } else {
+        btn.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border transition shadow-sm bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200';
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        lbl.textContent = 'MAINS OFF';
+      }
+    }
+
+    function toggleAutoSweep() {
+      if (!simState.powerOn) {
+        if (!isCircuitValid()) autoCompleteWiring();
+        simState.powerOn = true;
+        updatePowerButtonUI();
+      }
+      simState.autoSweep = !simState.autoSweep;
+      const btn = document.getElementById('btn-sweep');
+      const lbl = document.getElementById('sweep-label');
+      if (simState.autoSweep) {
+        btn.className = 'flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-200 transition';
+        lbl.textContent = 'Stop Sweep';
+      } else {
+        btn.className = 'flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition';
+        lbl.textContent = 'Auto-Sweep';
+      }
+    }
+
+    function toggleDSOPause() {
+      simState.dsoPaused = !simState.dsoPaused;
+      document.getElementById('btn-dso-pause').textContent = simState.dsoPaused ? '▶ Run' : '⏸ Pause';
+    }
+
+    /* --- Studio View Modes (CRITICAL: Top bar ALWAYS visible) --- */
+    function toggleCutaway() {
+      simState.cutaway = !simState.cutaway;
+      const op = simState.cutaway ? 0.22 : 1.0;
+      ['rShell', 'lShell', 'cShell'].forEach(k => {
+        if (apparatus[k]) {
+          apparatus[k].material.opacity = op;
+          apparatus[k].material.depthWrite = !simState.cutaway;
+        }
+      });
+      const btn = document.getElementById('btn-cutaway');
+      btn.className = simState.cutaway
+        ? 'px-2 py-1 rounded-lg text-[11px] font-semibold border border-blue-600 bg-blue-600 text-white transition'
+        : 'px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition';
+      showToast(simState.cutaway ? 'Cutaway View ON: Internal R, L, C elements exposed' : 'Cutaway View OFF');
+    }
+
+    function toggleExplode() {
+      simState.exploded = !simState.exploded;
+      const btn = document.getElementById('btn-explode');
+      btn.className = simState.exploded
+        ? 'px-2 py-1 rounded-lg text-[11px] font-semibold border border-indigo-600 bg-indigo-600 text-white transition'
+        : 'px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition';
+      showToast(simState.exploded ? 'Exploded View ON: Top covers & assemblies separated' : 'Exploded View OFF');
+    }
+
+    function toggleCleanView() {
+      simState.cleanView = !simState.cleanView;
+      document.body.classList.toggle('clean-view', simState.cleanView);
+      const btn = document.getElementById('btn-clean');
+      btn.className = simState.cleanView
+        ? 'px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-900 bg-slate-900 text-white transition'
+        : 'px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition';
+      setTimeout(onWindowResize, 40);
+    }
+
+    function toggleFullscreen() {
+      // CRITICAL: Request fullscreen on documentElement so top studio control bar stays visible
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function resetLab() {
+      simState.f = 1007;
+      simState.R = 50;
+      simState.L_mH = 100;
+      simState.C_uF = 0.25;
+      simState.Vs = 10;
+      if (simState.autoSweep) toggleAutoSweep();
+      if (simState.cutaway) toggleCutaway();
+      if (simState.exploded) toggleExplode();
+      document.getElementById('slider-freq').value = 1007;
+      document.getElementById('slider-R').value = 50;
+      document.getElementById('slider-L').value = 100;
+      document.getElementById('slider-C').value = 0.25;
+      document.getElementById('select-Vs').value = '10';
+      focusEquipment('overview');
+      updateAll();
+      showToast('Lab bench & RLC parameters reset to default');
+    }
+
+    /* --- Rail Drawers --- */
+    function toggleDrawer(name) {
+      const names = ['apparatus', 'wiring', 'dso', 'curve', 'table'];
+      const opening = simState.activeDrawer !== name;
+      simState.activeDrawer = opening ? name : null;
+
+      names.forEach(n => {
+        const el = document.getElementById(`drawer-${n}`);
+        const btn = document.getElementById(`rail-${n}`);
+        if (n === simState.activeDrawer) {
+          el.classList.remove('closed');
+          el.classList.add('open');
+          btn.classList.add('bg-blue-50', 'text-blue-600');
+        } else {
+          el.classList.remove('open');
+          el.classList.add('closed');
+          btn.classList.remove('bg-blue-50', 'text-blue-600');
+        }
+      });
+      if (simState.activeDrawer === 'dso') renderDSOAndPhasor();
+      if (simState.activeDrawer === 'curve') renderResonanceCurve();
+    }
+
+    function closeDrawers() {
+      if (simState.activeDrawer) toggleDrawer(simState.activeDrawer);
+    }
+
+    /* --- Interactive Terminal Wiring --- */
+    function renderWiringUI() {
+      const grid = document.getElementById('terminal-buttons-grid');
+      grid.innerHTML = '';
+      TERMINALS.forEach(t => {
+        const btn = document.createElement('button');
+        const isSel = simState.selectedTerminal === t.id;
+        btn.className = `terminal-pill px-2 py-1.5 rounded-lg border text-left font-mono-tech text-[11px] font-semibold transition ${
+          isSel ? 'selected' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-400'
+        }`;
+        btn.textContent = t.label;
+        btn.onclick = () => handleTerminalClick(t.id);
+        grid.appendChild(btn);
+      });
+
+      const list = document.getElementById('wiring-checklist');
+      list.innerHTML = '';
+      let matchedCount = 0;
+      REQUIRED_WIRES.forEach(req => {
+        const connected = simState.connections.some(c =>
+          (c.a === req.a && c.b === req.b) || (c.a === req.b && c.b === req.a)
+        );
+        if (connected) matchedCount++;
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-[11px] ${
+          connected ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-white border-slate-200 text-slate-600'
+        }`;
+        row.innerHTML = `
+          <span class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:${req.hex}"></span>
+            <span>${req.label}</span>
+          </span>
+          <span class="font-bold">${connected ? '✓' : '○'}</span>
+        `;
+        list.appendChild(row);
+      });
+
+      const badge = document.getElementById('wire-badge');
+      badge.textContent = matchedCount;
+      badge.className = `absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full text-white text-[9px] font-bold flex items-center justify-center ${
+        matchedCount === REQUIRED_WIRES.length ? 'bg-emerald-600' : 'bg-amber-500'
+      }`;
+
+      const statusBox = document.getElementById('wiring-status-box');
+      if (matchedCount === REQUIRED_WIRES.length) {
+        statusBox.className = 'p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold';
+        statusBox.textContent = '✓ All 6 series R-L-C & DSO connections verified! Ready to energize Mains.';
+      } else {
+        statusBox.className = 'p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-medium';
+        statusBox.textContent = `${matchedCount} / ${REQUIRED_WIRES.length} required connections completed. Click two terminals or Auto-Wire.`;
+      }
+    }
+
+    function handleTerminalClick(termId) {
+      if (!simState.selectedTerminal) {
+        simState.selectedTerminal = termId;
+        renderWiringUI();
+        showToast(`Selected ${termId} — click destination terminal`);
+        return;
+      }
+      if (simState.selectedTerminal === termId) {
+        simState.selectedTerminal = null;
+        renderWiringUI();
+        return;
+      }
+      const a = simState.selectedTerminal;
+      const b = termId;
+      simState.selectedTerminal = null;
+
+      // Prevent direct source short-circuit
+      if ((a === 'FG+' && b === 'FG-') || (a === 'FG-' && b === 'FG+')) {
+        showToast('⚠ Short-Circuit Blocked: Never short DDS OUT+ directly to OUT-!');
+        renderWiringUI();
+        return;
+      }
+
+      const exists = simState.connections.some(c => (c.a === a && c.b === b) || (c.a === b && c.b === a));
+      if (!exists) {
+        const req = REQUIRED_WIRES.find(r => (r.a === a && r.b === b) || (r.a === b && r.b === a));
+        simState.connections.push({ a, b, color: req ? req.color : 0x94A3B8 });
+        rebuild3DWires();
+        showToast(`Connected ${a} ↔ ${b}`);
+      }
+      renderWiringUI();
+      updateAll();
+    }
+
+    function autoCompleteWiring() {
+      simState.connections = REQUIRED_WIRES.map(r => ({ a: r.a, b: r.b, color: r.color }));
+      simState.selectedTerminal = null;
+      rebuild3DWires();
+      renderWiringUI();
+      updateAll();
+      showToast('⚡ All 6 series R-L-C & DSO leads auto-wired!');
+    }
+
+    function clearAllWires() {
+      simState.connections = [];
+      simState.selectedTerminal = null;
+      if (simState.powerOn) {
+        simState.powerOn = false;
+        updatePowerButtonUI();
+      }
+      rebuild3DWires();
+      renderWiringUI();
+      updateAll();
+      showToast('All jumper wires cleared');
+    }
+
+    function validateWiring(notify) {
+      const ok = isCircuitValid();
+      if (notify) {
+        showToast(ok ? '✓ Circuit Valid: Zero shorts, series R-L-C loop complete!' : '⚠ Circuit Incomplete: Missing required series connections.');
+      }
+      return ok;
+    }
+
+    function toggle3DWiresVisibility() {
+      simState.show3DWires = !simState.show3DWires;
+      document.getElementById('btn-toggle-3dwires').textContent = simState.show3DWires ? 'Hide 3D Wires' : 'Show 3D Wires';
+      rebuild3DWires();
+    }
+
+    /* --- Observation Table & CSV Export --- */
+    function recordObservation() {
+      if (!simState.powerOn || !isCircuitValid()) {
+        showToast('Switch MAINS ON with a valid circuit to record readings!');
+        return;
+      }
+      const p = simState.physics;
+      simState.observations.push({
+        f: simState.f, Z: p.Z, XL: p.XL, XC: p.XC,
+        I_mA: p.I_mA, VR: p.VR, VL: p.VL, VC: p.VC, phiDeg: p.phiDeg
+      });
+      renderObservationTable();
+      renderResonanceCurve();
+      showToast(`Recorded reading #${simState.observations.length} at f = ${simState.f} Hz`);
+    }
+
+    function autoPopulateSweep() {
+      if (!isCircuitValid()) autoCompleteWiring();
+      if (!simState.powerOn) {
+        simState.powerOn = true;
+        updatePowerButtonUI();
+      }
+      const p0 = computePhysics();
+      const freqs = [
+        Math.max(100, Math.round(p0.f0 * 0.5)),
+        Math.max(100, Math.round(p0.f0 * 0.75)),
+        Math.max(100, Math.round(p0.f0 * 0.9)),
+        Math.round(p0.f1),
+        Math.round((p0.f1 + p0.f0) / 2),
+        Math.round(p0.f0),
+        Math.round((p0.f0 + p0.f2) / 2),
+        Math.round(p0.f2),
+        Math.min(3000, Math.round(p0.f0 * 1.15)),
+        Math.min(3000, Math.round(p0.f0 * 1.4)),
+        Math.min(3000, Math.round(p0.f0 * 1.8))
+      ];
+      simState.observations = freqs.map(f => {
+        const pt = computePhysics(f);
+        return {
+          f, Z: pt.Z, XL: pt.XL, XC: pt.XC,
+          I_mA: pt.I_mA, VR: pt.VR, VL: pt.VL, VC: pt.VC, phiDeg: pt.phiDeg
+        };
+      });
+      renderObservationTable();
+      renderResonanceCurve();
+      showToast('Populated 11-point resonance sweep (includes f₁, f₀, f₂)');
+    }
+
+    function clearObservations() {
+      simState.observations = [];
+      renderObservationTable();
+      renderResonanceCurve();
+    }
+
+    function renderObservationTable() {
+      const tbody = document.getElementById('obs-tbody');
+      if (simState.observations.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-slate-400 font-sans">Switch Mains ON and click "+ Record Reading" or "11-Pt Sweep".</td></tr>';
+        return;
+      }
+      tbody.innerHTML = simState.observations.map((r, i) => `
+        <tr class="hover:bg-blue-50/50">
+          <td class="p-1.5 border border-slate-200">${i + 1}</td>
+          <td class="p-1.5 border border-slate-200 text-right font-bold">${r.f}</td>
+          <td class="p-1.5 border border-slate-200 text-right">${r.Z.toFixed(1)}</td>
+          <td class="p-1.5 border border-slate-200 text-right text-blue-700 font-bold">${r.I_mA.toFixed(1)}</td>
+          <td class="p-1.5 border border-slate-200 text-right">${r.VR.toFixed(1)}</td>
+          <td class="p-1.5 border border-slate-200 text-right">${r.VL.toFixed(1)}</td>
+          <td class="p-1.5 border border-slate-200 text-right">${r.VC.toFixed(1)}</td>
+          <td class="p-1.5 border border-slate-200 text-right">${r.phiDeg.toFixed(1)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function exportCSV() {
+      if (simState.observations.length === 0) {
+        showToast('No readings to export — record readings first.');
+        return;
+      }
+      const p = simState.physics;
+      const header = 'SNo,Frequency_Hz,XL_Ohm,XC_Ohm,Impedance_Ohm,Current_mA,VR_V,VL_V,VC_V,Phase_Deg\n';
+      const rows = simState.observations.map((r, i) =>
+        `${i + 1},${r.f},${r.XL.toFixed(2)},${r.XC.toFixed(2)},${r.Z.toFixed(2)},${r.I_mA.toFixed(2)},${r.VR.toFixed(2)},${r.VL.toFixed(2)},${r.VC.toFixed(2)},${r.phiDeg.toFixed(2)}`
+      ).join('\n');
+      const meta = `\n# Parameters: R=${simState.R} Ohm, L=${simState.L_mH} mH, C=${simState.C_uF} uF, Vs=${simState.Vs} V\n# f0=${p.f0.toFixed(2)} Hz, Q=${p.Q.toFixed(2)}, BW=${p.BW.toFixed(2)} Hz, f1=${p.f1.toFixed(2)} Hz, f2=${p.f2.toFixed(2)} Hz\n`;
+      const blob = new Blob([header + rows + meta], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `BEE_Exp04_Series_RLC_Resonance_R${simState.R}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported CSV observation sheet');
+    }
+
+    /* ======================================================================
+       6. CAMERA FOCUS, RAYCASTER INTERACTION & ANIMATION LOOP
+       ====================================================================== */
+    const CAMERA_PRESETS = {
+      overview: { pos: [0.2, 6.2, 8.8],  target: [0, 0.6, 0] },
+      fg:       { pos: [-3.9, 2.3, 1.3], target: [-3.9, 0.75, -2.0] },
+      dso:      { pos: [0.55, 2.4, 1.4], target: [0.55, 0.9, -2.0] },
+      rlc:      { pos: [0.55, 3.6, 3.8], target: [0.55, 0.45, 0.0] },
+      R:        { pos: [-1.35, 2.6, 2.5], target: [-1.35, 0.45, 0.0] },
+      L:        { pos: [0.55, 2.6, 2.5], target: [0.55, 0.45, 0.0] },
+      C:        { pos: [2.45, 2.6, 2.5], target: [2.45, 0.45, 0.0] },
+      meters:   { pos: [0.0, 2.5, 5.4],  target: [0.0, 0.45, 1.75] }
+    };
+
+    function focusEquipment(key) {
+      const preset = CAMERA_PRESETS[key] || CAMERA_PRESETS.overview;
+      cameraTween = {
+        startPos: camera.position.clone(),
+        endPos: new THREE.Vector3(...preset.pos),
+        startTarget: controls.target.clone(),
+        endTarget: new THREE.Vector3(...preset.target),
+        t: 0
+      };
+    }
+
+    function nudgeZoom(delta) {
+      const dir = new THREE.Vector3().subVectors(camera.position, controls.target).normalize();
+      camera.position.addScaledVector(dir, delta);
+    }
+
+    function on3DPointerMove(e) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveObjects, false);
+      const tt = document.getElementById('hover-tooltip');
+
+      if (hits.length > 0 && hits[0].object.userData.labInfo) {
+        const info = hits[0].object.userData.labInfo;
+        document.getElementById('tt-title').textContent = info.title;
+        document.getElementById('tt-desc').textContent = info.desc;
+        tt.style.left = `${Math.min(window.innerWidth - 240, e.clientX + 14)}px`;
+        tt.style.top = `${Math.max(60, e.clientY - 12)}px`;
+        tt.classList.remove('hidden');
+        renderer.domElement.style.cursor = 'pointer';
+      } else {
+        tt.classList.add('hidden');
+        renderer.domElement.style.cursor = 'grab';
+      }
+    }
+
+    function on3DClick(e) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveObjects, false);
+      if (hits.length > 0 && hits[0].object.userData.labInfo) {
+        const info = hits[0].object.userData.labInfo;
+        if (info.terminalId) {
+          handleTerminalClick(info.terminalId);
+        } else if (info.focusKey) {
+          focusEquipment(info.focusKey);
+        }
+      }
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById('canvas-3d-container');
+      if (!container || !renderer || !camera) return;
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-text').textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => banner.classList.add('hidden'), 2800);
+    }
+
+    let lastFrameTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      simState.animTime += dt;
+
+      // Auto-Sweep frequency progression
+      if (simState.autoSweep && simState.powerOn) {
+        const step = Math.round(dt * 380) * simState.sweepDir;
+        let nextF = simState.f + step;
+        if (nextF >= 2600) { nextF = 2600; simState.sweepDir = -1; }
+        if (nextF <= 250)  { nextF = 250;  simState.sweepDir = 1; }
+        simState.f = nextF;
+        document.getElementById('slider-freq').value = nextF;
+        updateAll();
+      }
+
+      // Smooth Exploded View interpolation
+      const targetCoverY = simState.exploded ? 1.05 : 0.0;
+      const targetIntY = simState.exploded ? 0.72 : 0.32;
+      ['r', 'l', 'c'].forEach(k => {
+        const cov = apparatus[k + 'Cover'];
+        const intr = apparatus[k + 'Internals'];
+        if (cov) cov.position.y += (targetCoverY - cov.position.y) * 0.12;
+        if (intr) intr.position.y += (targetIntY - intr.position.y) * 0.12;
+      });
+
+      // Smooth Camera Tweening
+      if (cameraTween) {
+        cameraTween.t = Math.min(1, cameraTween.t + dt * 2.4);
+        const ease = 1 - Math.pow(1 - cameraTween.t, 3);
+        camera.position.lerpVectors(cameraTween.startPos, cameraTween.endPos, ease);
+        controls.target.lerpVectors(cameraTween.startTarget, cameraTween.endTarget, ease);
+        if (cameraTween.t >= 1) cameraTween = null;
+      }
+
+      // Live DSO waveforms
+      render3DDSOScreen();
+      if (simState.activeDrawer === 'dso') renderDSOAndPhasor();
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    /* ======================================================================
+       7. INITIALIZATION
+       ====================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      initThreeJS();
+      autoCompleteWiring(); // Start ready-to-energize; students can clear & re-wire anytime
+      updatePowerButtonUI();
+      updateAll();
+      requestAnimationFrame(animate);
+    });
+  
+    // Ensure 3D WebGL canvas & overlays resize cleanly on fullscreen transitions
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => {
+      document.addEventListener(ev, () => {
+        window.dispatchEvent(new Event('resize'));
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
+      });
+    });
+</script>
+</body>
+</html>

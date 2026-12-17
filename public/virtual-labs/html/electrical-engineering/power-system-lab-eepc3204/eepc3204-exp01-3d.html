@@ -1,0 +1,2298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EEPC3204 • Exp 01: ABCD Parameters & Ferranti Effect 3D Virtual Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #F5F6F8;
+      --bg-panel: #FFFFFF;
+      --text-primary: #172033;
+      --text-secondary: #64748B;
+      --accent: #2563EB;
+      --success: #16A34A;
+      --warning: #D97706;
+      --danger: #DC2626;
+      --border: #E5E7EB;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      overflow: hidden;
+    }
+
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    /* Precision studio sliders */
+    input[type=range] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      height: 5px;
+      background: #CBD5E1;
+      border-radius: 999px;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 15px;
+      width: 15px;
+      border-radius: 50%;
+      background: #2563EB;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+      margin-top: -5px;
+      transition: transform 0.12s ease;
+    }
+    input[type=range]::-webkit-slider-thumb:hover {
+      transform: scale(1.14);
+    }
+    input[type=range]:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Slide-out drawer transition */
+    .feature-drawer {
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .feature-drawer.closed {
+      transform: translateX(-105%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .feature-drawer.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Rail icon tooltip */
+    .rail-btn .rail-tooltip {
+      opacity: 0;
+      transform: translateX(-4px);
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .rail-btn:hover .rail-tooltip {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Clean View hides ONLY secondary chrome — NEVER hides #studio-control-bar */
+    body.clean-view #left-icon-rail,
+    body.clean-view #bottom-telemetry-bar,
+    body.clean-view #guided-step-banner,
+    body.clean-view #viewport-quick-pills {
+      display: none !important;
+    }
+
+    /* Guarantee top studio control bar is ALWAYS visible even in Fullscreen & Clean View */
+    #studio-control-bar {
+      display: flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .pulse-soft { animation: pulseSoft 1.5s infinite; }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-[#F5F6F8] text-[#172033]">
+
+  <!-- ======================================================================= -->
+  <!-- TOP STUDIO CONTROL BAR (PERMANENTLY VISIBLE IN FULLSCREEN & CLEAN VIEW) -->
+  <!-- ======================================================================= -->
+  <header id="studio-control-bar" class="shrink-0 bg-white border-b border-[#E5E7EB] px-2.5 sm:px-3.5 py-1.5 flex flex-wrap items-center justify-between gap-2 z-50 shadow-xs">
+    <!-- Brand + Course Badge -->
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-[#2563EB] text-white flex items-center justify-center font-bold text-[11px] tracking-tight shrink-0 shadow-xs font-mono-tech">
+        ABCD
+      </div>
+      <div class="leading-tight hidden xl:block">
+        <div class="text-xs font-bold text-[#172033] tracking-tight">EEPC3204 • Exp 01</div>
+        <div class="text-[10px] text-[#64748B]">Transmission Line ABCD & Ferranti Lab</div>
+      </div>
+    </div>
+
+    <!-- Test Mode Switcher: O.C. / S.C. / Ferranti Load -->
+    <div class="flex items-center bg-[#F1F5F9] p-0.5 rounded-lg border border-[#E2E8F0]" role="group" aria-label="Test Mode">
+      <button id="mode-btn-OC" onclick="setTestMode('OC')" class="px-2 py-1 text-[11px] font-semibold rounded-md transition bg-white text-[#2563EB] shadow-xs">
+        O.C. Test
+      </button>
+      <button id="mode-btn-SC" onclick="setTestMode('SC')" class="px-2 py-1 text-[11px] font-semibold rounded-md transition text-[#475569] hover:text-[#172033]">
+        S.C. Test
+      </button>
+      <button id="mode-btn-LOAD" onclick="setTestMode('LOAD')" class="px-2 py-1 text-[11px] font-semibold rounded-md transition text-[#475569] hover:text-[#172033]">
+        Ferranti Load
+      </button>
+    </div>
+
+    <!-- Mains ON/OFF Switch -->
+    <button id="btn-mains-toggle" onclick="toggleMainsPower()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition bg-[#FEF2F2] border-[#FECACA] text-[#DC2626] hover:bg-[#FEE2E2]">
+      <span id="mains-led" class="w-2.5 h-2.5 rounded-full bg-[#DC2626]"></span>
+      <span id="mains-label">MAINS OFF</span>
+    </button>
+
+    <!-- Primary Live Sliders: Vs, Line Length (km), Load (%) -->
+    <div class="flex flex-wrap items-center gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-2.5 py-1">
+      <!-- Sending-End Voltage Vs -->
+      <div class="flex items-center gap-1.5">
+        <label for="slider-vs" class="text-[11px] font-semibold text-[#334155] whitespace-nowrap">V<sub>s</sub></label>
+        <input id="slider-vs" type="range" min="0" max="230" step="1" value="200" oninput="onSliderChange()" class="w-20 sm:w-24" />
+        <span id="val-vs" class="font-mono-tech text-[11px] font-semibold text-[#2563EB] w-11 text-right">200 V</span>
+      </div>
+
+      <div class="h-4 w-px bg-[#E2E8F0] hidden sm:block"></div>
+
+      <!-- Line Length (km) -->
+      <div class="flex items-center gap-1.5">
+        <label for="slider-len" class="text-[11px] font-semibold text-[#334155] whitespace-nowrap">Len</label>
+        <input id="slider-len" type="range" min="50" max="400" step="10" value="300" oninput="onSliderChange()" class="w-20 sm:w-24" />
+        <span id="val-len" class="font-mono-tech text-[11px] font-semibold text-[#0F766E] w-14 text-right">300 km</span>
+      </div>
+
+      <div class="h-4 w-px bg-[#E2E8F0] hidden sm:block"></div>
+
+      <!-- Receiving-End Load (%) -->
+      <div class="flex items-center gap-1.5">
+        <label for="slider-load" class="text-[11px] font-semibold text-[#334155] whitespace-nowrap">Load</label>
+        <input id="slider-load" type="range" min="0" max="100" step="5" value="0" oninput="onSliderChange()" class="w-16 sm:w-20" />
+        <span id="val-load" class="font-mono-tech text-[11px] font-semibold text-[#B45309] w-9 text-right">0%</span>
+      </div>
+    </div>
+
+    <!-- Shunt Reactor Compensator Quick Switch -->
+    <button id="btn-reactor-toggle" onclick="toggleShuntReactor()" title="Toggle Receiving-End Shunt Reactor Compensator"
+      class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition bg-white border-[#CBD5E1] text-[#334155] hover:bg-[#F1F5F9]">
+      <span id="reactor-led" class="w-2 h-2 rounded-full bg-[#94A3B8]"></span>
+      <span>Reactor: <b id="reactor-label">OFF</b></span>
+    </button>
+
+    <!-- Studio View Controls: Clean View, Reset Camera, Fullscreen -->
+    <div class="flex items-center gap-1">
+      <button id="btn-clean-view" onclick="toggleCleanView()" title="Toggle Clean View (keeps top controls visible)"
+        class="px-2 py-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F1F5F9] text-[11px] font-medium text-[#334155] transition">
+        Clean
+      </button>
+      <button onclick="resetCameraView()" title="Reset 3D Camera View"
+        class="p-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F1F5F9] text-[#334155] transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+        </svg>
+      </button>
+      <button id="btn-fullscreen" onclick="toggleFullscreen3D()" title="Fullscreen Studio (keeps top controls visible)"
+        class="p-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F1F5F9] text-[#334155] transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- MAIN WORKSPACE: LEFT ICON RAIL + SLIDE-OUT DRAWERS + 3D WEBGL BENCH     -->
+  <!-- ======================================================================= -->
+  <div class="relative flex flex-1 min-h-0 overflow-hidden">
+
+    <!-- LEFT VERTICAL ICON RAIL (5 Drawers) -->
+    <aside id="left-icon-rail" class="w-12 shrink-0 bg-white border-r border-[#E5E7EB] flex flex-col items-center py-2.5 gap-2 z-40">
+      <!-- 1. Apparatus & Procedure -->
+      <button id="rail-btn-apparatus" onclick="toggleDrawer('apparatus')" class="rail-btn relative w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#EFF6FF] hover:text-[#2563EB] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/>
+        </svg>
+        <span class="rail-tooltip absolute left-12 bg-[#0F172A] text-white text-[11px] font-medium px-2 py-1 rounded-md whitespace-nowrap shadow-lg z-50">
+          1. Apparatus & Procedure
+        </span>
+      </button>
+
+      <!-- 2. Interactive Terminal Wiring -->
+      <button id="rail-btn-wiring" onclick="toggleDrawer('wiring')" class="rail-btn relative w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#EFF6FF] hover:text-[#2563EB] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <circle cx="5" cy="7" r="2.5"/><circle cx="19" cy="17" r="2.5"/><path d="M7.5 7H12c2 0 2 10 4 10h.5"/><circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="7" r="2.5"/>
+        </svg>
+        <span id="wiring-badge-dot" class="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#16A34A]"></span>
+        <span class="rail-tooltip absolute left-12 bg-[#0F172A] text-white text-[11px] font-medium px-2 py-1 rounded-md whitespace-nowrap shadow-lg z-50">
+          2. Circuit Wiring
+        </span>
+      </button>
+
+      <!-- 3. Live DSO Waveform & Phasor Diagram -->
+      <button id="rail-btn-dso" onclick="toggleDrawer('dso')" class="rail-btn relative w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#EFF6FF] hover:text-[#2563EB] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="14" rx="2"/><path d="M5 12c2-6 4 6 6 0s4-6 6 0 2 2 2 0"/><path d="M8 21h8"/>
+        </svg>
+        <span class="rail-tooltip absolute left-12 bg-[#0F172A] text-white text-[11px] font-medium px-2 py-1 rounded-md whitespace-nowrap shadow-lg z-50">
+          3. Live DSO & Phasor
+        </span>
+      </button>
+
+      <!-- 4. Voltage Profile V(x) & ABCD Matrix -->
+      <button id="rail-btn-profile" onclick="toggleDrawer('profile')" class="rail-btn relative w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#EFF6FF] hover:text-[#2563EB] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path d="M3 3v18h18"/><path d="M6 16c4-1 8-4 14-10"/><path d="M6 16c4 0 9-1 14-1.5" stroke-dasharray="3 2"/>
+        </svg>
+        <span class="rail-tooltip absolute left-12 bg-[#0F172A] text-white text-[11px] font-medium px-2 py-1 rounded-md whitespace-nowrap shadow-lg z-50">
+          4. Voltage Profile & ABCD
+        </span>
+      </button>
+
+      <!-- 5. Observation Table & CSV Export -->
+      <button id="rail-btn-table" onclick="toggleDrawer('table')" class="rail-btn relative w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#EFF6FF] hover:text-[#2563EB] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16M15 4v16"/>
+        </svg>
+        <span class="rail-tooltip absolute left-12 bg-[#0F172A] text-white text-[11px] font-medium px-2 py-1 rounded-md whitespace-nowrap shadow-lg z-50">
+          5. Observation Table & CSV
+        </span>
+      </button>
+
+      <div class="mt-auto flex flex-col items-center gap-2 pb-1">
+        <button id="rail-btn-cutaway" onclick="toggleCutawayQuick()" title="Cutaway Housing View"
+          class="rail-btn relative w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#EFF6FF] hover:text-[#2563EB] transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" stroke-dasharray="2 2"/>
+          </svg>
+          <span class="rail-tooltip absolute left-12 bg-[#0F172A] text-white text-[11px] font-medium px-2 py-1 rounded-md whitespace-nowrap shadow-lg z-50">
+            Cutaway View
+          </span>
+        </button>
+        <button id="rail-btn-explode" onclick="toggleExplodeView()" title="Exploded Assembly View"
+          class="rail-btn relative w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#EFF6FF] hover:text-[#2563EB] transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+          </svg>
+          <span class="rail-tooltip absolute left-12 bg-[#0F172A] text-white text-[11px] font-medium px-2 py-1 rounded-md whitespace-nowrap shadow-lg z-50">
+            Exploded View
+          </span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- COLLAPSIBLE FEATURE DRAWERS (OVERLAY ON LEFT EDGE OF 3D VIEWPORT)     -->
+    <!-- ===================================================================== -->
+
+    <!-- DRAWER 1: APPARATUS & PROCEDURE -->
+    <section id="drawer-apparatus" class="feature-drawer closed absolute left-12 top-0 bottom-0 w-[340px] sm:w-[375px] bg-white border-r border-[#E5E7EB] shadow-xl z-30 flex flex-col">
+      <div class="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between bg-[#F8FAFC]">
+        <div>
+          <h2 class="text-sm font-bold text-[#172033]">Apparatus & Procedure</h2>
+          <p class="text-[11px] text-[#64748B]">BPUT EEPC3204 / ETPC3204 • Sem 6</p>
+        </div>
+        <button onclick="closeAllDrawers()" class="w-7 h-7 rounded-md hover:bg-[#E2E8F0] flex items-center justify-center text-[#64748B]">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-4 text-xs leading-relaxed">
+        <div class="p-3 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE]">
+          <div class="font-bold text-[#1D4ED8] mb-1">Aim of Experiment</div>
+          <p class="text-[#1E3A8A]">Determine generalized line constants <b>A, B, C, D</b> of a medium/long 132 kV scaled artificial transmission line (6 nominal-π sections, up to 400 km), verify <b>AD − BC = 1</b>, study the <b>Ferranti Effect</b> (V<sub>r</sub> &gt; V<sub>s</sub> at no/light load), and demonstrate <b>Shunt Reactor Compensation</b>.</p>
+        </div>
+
+        <div>
+          <div class="font-bold text-[#172033] mb-2">Click to Focus 3D Apparatus</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="focusEquipment('variac')" class="px-2.5 py-2 rounded-lg border border-[#E2E8F0] hover:border-[#2563EB] hover:bg-[#EFF6FF] text-left transition">
+              <div class="font-semibold text-[#172033]">Sending Variac</div>
+              <div class="text-[10px] text-[#64748B]">0–230 V, 50 Hz, 10 A</div>
+            </button>
+            <button onclick="focusEquipment('lineRack')" class="px-2.5 py-2 rounded-lg border border-[#E2E8F0] hover:border-[#2563EB] hover:bg-[#EFF6FF] text-left transition">
+              <div class="font-semibold text-[#172033]">6-Stage π Line Rack</div>
+              <div class="text-[10px] text-[#64748B]">50–400 km, 132 kV eq.</div>
+            </button>
+            <button onclick="focusEquipment('loadBank')" class="px-2.5 py-2 rounded-lg border border-[#E2E8F0] hover:border-[#2563EB] hover:bg-[#EFF6FF] text-left transition">
+              <div class="font-semibold text-[#172033]">Load & Shunt Reactor</div>
+              <div class="text-[10px] text-[#64748B]">0–100% + Q<sub>comp</sub></div>
+            </button>
+            <button onclick="focusEquipment('meters')" class="px-2.5 py-2 rounded-lg border border-[#E2E8F0] hover:border-[#2563EB] hover:bg-[#EFF6FF] text-left transition">
+              <div class="font-semibold text-[#172033]">Instrument Bridge</div>
+              <div class="text-[10px] text-[#64748B]">V<sub>s</sub>, I<sub>s</sub>, V<sub>r</sub>, I<sub>r</sub>, ∠θ</div>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="font-bold text-[#172033] mb-1.5">Line Specifications (Per Phase, 50 Hz)</div>
+          <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-2.5 font-mono-tech text-[11px] space-y-1 text-[#334155]">
+            <div>r = 0.065 Ω/km &nbsp;|&nbsp; L' = 1.32 mH/km</div>
+            <div>C' = 0.0112 μF/km &nbsp;|&nbsp; g = 10⁻⁸ S/km</div>
+            <div>|Z<sub>c</sub>| ≈ 345.4 Ω &nbsp;|&nbsp; β ≈ 0.00121 rad/km</div>
+            <div>Scale: 200 V<sub>lab</sub> ↔ 132 kV<sub>L-L</sub> (6-Stage π)</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="font-bold text-[#172033] mb-1.5">Step-by-Step Lab Procedure</div>
+          <ol class="list-decimal pl-4 space-y-1.5 text-[#334155]">
+            <li>Verify all 6 power & sense jumper cables in <b>Circuit Wiring</b> (or click <i>Auto-Wire</i>).</li>
+            <li>Select <b>O.C. Test</b>, switch <b>MAINS ON</b>, set V<sub>s</sub> = 200 V, Len = 300–400 km, Reactor OFF. Observe <b>V<sub>r</sub> &gt; V<sub>s</sub></b> (Ferranti rise) and record reading for <b>A = V<sub>s</sub>/V<sub>r</sub></b> and <b>C = I<sub>s</sub>/V<sub>r</sub></b>.</li>
+            <li>Switch to <b>S.C. Test</b> (receiving end shorted, V<sub>r</sub> = 0). Set V<sub>s</sub> = 100 V and record reading for <b>B = V<sub>s</sub>/I<sub>r</sub></b> and <b>D = I<sub>s</sub>/I<sub>r</sub></b>. Verify <b>|AD − BC| = 1.000</b>.</li>
+            <li>Select <b>Ferranti Load</b> at 0% load (Len = 400 km). Open <b>Voltage Profile</b> to observe V(x) rising toward the receiving end.</li>
+            <li>Switch <b>Shunt Reactor ON</b> and observe receiving-end voltage drop back to V<sub>r</sub> ≈ V<sub>s</sub>!</li>
+            <li>Increase <b>Load %</b> gradually to observe Ferranti rise diminishing under lagging load.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- DRAWER 2: INTERACTIVE TERMINAL WIRING -->
+    <section id="drawer-wiring" class="feature-drawer closed absolute left-12 top-0 bottom-0 w-[340px] sm:w-[375px] bg-white border-r border-[#E5E7EB] shadow-xl z-30 flex flex-col">
+      <div class="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between bg-[#F8FAFC]">
+        <div>
+          <h2 class="text-sm font-bold text-[#172033]">Interactive Terminal Wiring</h2>
+          <p class="text-[11px] text-[#64748B]">Click 2 terminals in 3D or below to patch</p>
+        </div>
+        <button onclick="closeAllDrawers()" class="w-7 h-7 rounded-md hover:bg-[#E2E8F0] flex items-center justify-center text-[#64748B]">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3 text-xs">
+        <div id="wiring-status-box" class="p-2.5 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-[#166534] font-medium flex items-center justify-between">
+          <span id="wiring-status-text">Circuit Verified (6/6 Leads)</span>
+          <span id="wiring-count-pill" class="font-mono-tech text-[11px] px-2 py-0.5 rounded bg-white border border-[#BBF7D0]">6/6</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button onclick="autoCompleteWiring()" class="px-2 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold transition">Auto-Wire</button>
+          <button onclick="clearAllWires()" class="px-2 py-1.5 rounded-lg bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#DC2626] border border-[#FECACA] font-semibold transition">Clear All</button>
+          <button id="btn-toggle-wires" onclick="toggle3DWiresVisibility()" class="px-2 py-1.5 rounded-lg bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#334155] border border-[#CBD5E1] font-semibold transition">Hide 3D</button>
+        </div>
+
+        <div id="pending-terminal-banner" class="hidden p-2 rounded-lg bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] font-medium">
+          Selected terminal: <b id="pending-terminal-name">—</b>. Click destination terminal.
+        </div>
+
+        <div>
+          <div class="font-bold text-[#172033] mb-1.5">Required Lab Patch Leads</div>
+          <div id="wiring-checklist" class="space-y-1.5"></div>
+        </div>
+
+        <div>
+          <div class="font-bold text-[#172033] mb-1.5">Quick Terminal Patch Panel</div>
+          <div id="terminal-buttons-grid" class="grid grid-cols-2 gap-1.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DRAWER 3: LIVE DSO WAVEFORM & PHASOR DIAGRAM -->
+    <section id="drawer-dso" class="feature-drawer closed absolute left-12 top-0 bottom-0 w-[360px] sm:w-[420px] bg-white border-r border-[#E5E7EB] shadow-xl z-30 flex flex-col">
+      <div class="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between bg-[#F8FAFC]">
+        <div>
+          <h2 class="text-sm font-bold text-[#172033]">Live DSO & Phasor Diagram</h2>
+          <p class="text-[11px] text-[#64748B]">CH1: v<sub>s</sub>(t) Cyan • CH2: v<sub>r</sub>(t) Amber • CH3: i<sub>s</sub>(t) Emerald</p>
+        </div>
+        <button onclick="closeAllDrawers()" class="w-7 h-7 rounded-md hover:bg-[#E2E8F0] flex items-center justify-center text-[#64748B]">✕</button>
+      </div>
+      <div class="p-3.5 overflow-y-auto space-y-3">
+        <!-- Oscilloscope Canvas -->
+        <div class="rounded-xl overflow-hidden border border-[#1E293B] bg-[#0B1120] shadow-inner">
+          <div class="px-3 py-1.5 bg-[#111827] border-b border-[#1E293B] flex items-center justify-between text-[10px] font-mono-tech text-[#94A3B8]">
+            <span>DSO-2024 • 50 Hz TRIGGER</span>
+            <div class="flex items-center gap-2">
+              <button onclick="dsoCycleTimebase()" class="px-1.5 py-0.5 rounded bg-[#1E293B] hover:bg-[#334155] text-[#E2E8F0]" id="dso-tdiv-btn">5 ms/div</button>
+              <button onclick="dsoTogglePause()" class="px-1.5 py-0.5 rounded bg-[#1E293B] hover:bg-[#334155] text-[#38BDF8]" id="dso-run-btn">RUN</button>
+            </div>
+          </div>
+          <canvas id="dso-canvas" class="w-full h-[185px] block"></canvas>
+          <div class="px-3 py-1.5 bg-[#0F172A] border-t border-[#1E293B] grid grid-cols-3 gap-2 text-[10px] font-mono-tech">
+            <div class="text-[#38BDF8]">V<sub>s</sub>: <span id="dso-vs-val">0.0 V</span></div>
+            <div class="text-[#F59E0B]">V<sub>r</sub>: <span id="dso-vr-val">0.0 V</span></div>
+            <div class="text-[#34D399]">I<sub>s</sub>: <span id="dso-is-val">0.00 A</span></div>
+          </div>
+        </div>
+
+        <!-- Synchronized Phasor Diagram Canvas -->
+        <div class="rounded-xl overflow-hidden border border-[#1E293B] bg-[#0B1120] shadow-inner">
+          <div class="px-3 py-1.5 bg-[#111827] border-b border-[#1E293B] flex items-center justify-between text-[10px] font-mono-tech text-[#94A3B8]">
+            <span>PHASOR DIAGRAM (REF: V<sub>r</sub>∠0°)</span>
+            <span id="phasor-angle-readout" class="text-[#F59E0B]">δ = 0.0°</span>
+          </div>
+          <canvas id="phasor-canvas" class="w-full h-[195px] block"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- DRAWER 4: VOLTAGE PROFILE V(x) & ABCD PARAMETERS -->
+    <section id="drawer-profile" class="feature-drawer closed absolute left-12 top-0 bottom-0 w-[360px] sm:w-[430px] bg-white border-r border-[#E5E7EB] shadow-xl z-30 flex flex-col">
+      <div class="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between bg-[#F8FAFC]">
+        <div>
+          <h2 class="text-sm font-bold text-[#172033]">Voltage Profile V(x) & ABCD Matrix</h2>
+          <p class="text-[11px] text-[#64748B]">Exact Hyperbolic vs 6-Stage Nominal-π Model</p>
+        </div>
+        <button onclick="closeAllDrawers()" class="w-7 h-7 rounded-md hover:bg-[#E2E8F0] flex items-center justify-center text-[#64748B]">✕</button>
+      </div>
+      <div class="p-3.5 overflow-y-auto space-y-3">
+        <!-- V(x) Graph -->
+        <div class="rounded-xl overflow-hidden border border-[#E2E8F0] bg-[#0F172A] shadow-xs">
+          <div class="px-3 py-1.5 bg-[#1E293B] flex items-center justify-between text-[10px] font-mono-tech text-[#CBD5E1]">
+            <span>|V(x)| ALONG LINE LENGTH</span>
+            <span id="ferranti-rise-badge" class="px-1.5 py-0.5 rounded bg-[#7C2D12] text-[#FDBA74]">Rise: +0.0%</span>
+          </div>
+          <canvas id="profile-canvas" class="w-full h-[205px] block"></canvas>
+          <div class="px-3 py-1.5 bg-[#0F172A] border-t border-[#1E293B] flex items-center justify-between text-[10px] font-mono-tech">
+            <span class="text-[#F87171]">━━ Uncompensated (Ferranti)</span>
+            <span class="text-[#34D399]">- - Shunt Reactor Comp.</span>
+          </div>
+        </div>
+
+        <!-- Live Exact ABCD Parameters Card -->
+        <div class="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-[#172033]">Generalized ABCD Constants</span>
+            <span id="ad-bc-badge" class="font-mono-tech text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D] border border-[#86EFAC]">
+              |AD − BC| = 1.0000
+            </span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 font-mono-tech text-[11px]">
+            <div class="p-2 rounded-lg bg-white border border-[#E2E8F0]">
+              <div class="text-[10px] text-[#64748B]">A = cosh(γl)</div>
+              <div id="abcd-a-val" class="font-bold text-[#172033]">0.935 ∠ 0.8°</div>
+            </div>
+            <div class="p-2 rounded-lg bg-white border border-[#E2E8F0]">
+              <div class="text-[10px] text-[#64748B]">B = Z<sub>c</sub>sinh(γl)</div>
+              <div id="abcd-b-val" class="font-bold text-[#2563EB]">123.4 ∠ 81.2° Ω</div>
+            </div>
+            <div class="p-2 rounded-lg bg-white border border-[#E2E8F0]">
+              <div class="text-[10px] text-[#64748B]">C = (1/Z<sub>c</sub>)sinh(γl)</div>
+              <div id="abcd-c-val" class="font-bold text-[#0F766E]">1.03 mS ∠ 90.3°</div>
+            </div>
+            <div class="p-2 rounded-lg bg-white border border-[#E2E8F0]">
+              <div class="text-[10px] text-[#64748B]">D = cosh(γl)</div>
+              <div id="abcd-d-val" class="font-bold text-[#172033]">0.935 ∠ 0.8°</div>
+            </div>
+          </div>
+          <div class="text-[10px] text-[#64748B] flex items-center justify-between pt-1 border-t border-[#E2E8F0]">
+            <span>6-Stage π Model A<sub>π</sub>: <b id="abcd-pi-cmp" class="font-mono-tech text-[#334155]">0.935</b></span>
+            <span>No-Load Approx V<sub>s</sub>/cos(βl): <b id="ferranti-approx-val" class="font-mono-tech text-[#B45309]">214.0 V</b></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DRAWER 5: OBSERVATION TABLE & CSV EXPORT -->
+    <section id="drawer-table" class="feature-drawer closed absolute left-12 top-0 bottom-0 w-[370px] sm:w-[460px] bg-white border-r border-[#E5E7EB] shadow-xl z-30 flex flex-col">
+      <div class="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between bg-[#F8FAFC]">
+        <div>
+          <h2 class="text-sm font-bold text-[#172033]">Observation Table & Export</h2>
+          <p class="text-[11px] text-[#64748B]">Record O.C., S.C. & Ferranti readings</p>
+        </div>
+        <button onclick="closeAllDrawers()" class="w-7 h-7 rounded-md hover:bg-[#E2E8F0] flex items-center justify-center text-[#64748B]">✕</button>
+      </div>
+      <div class="p-3.5 flex flex-col flex-1 min-h-0 space-y-3">
+        <div class="flex items-center gap-2">
+          <button onclick="recordObservation()" class="flex-1 py-2 px-3 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold shadow-xs transition">
+            + Record Current Reading
+          </button>
+          <button onclick="exportObservationsCSV()" class="py-2 px-3 rounded-lg bg-[#0F766E] hover:bg-[#0D9488] text-white text-xs font-semibold shadow-xs transition">
+            Export CSV
+          </button>
+          <button onclick="clearObservations()" class="py-2 px-2.5 rounded-lg bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#475569] text-xs font-semibold transition">
+            Clear
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-auto border border-[#E2E8F0] rounded-lg">
+          <table class="w-full text-[11px] text-left border-collapse">
+            <thead class="bg-[#F8FAFC] text-[#475569] sticky top-0 border-b border-[#E2E8F0]">
+              <tr>
+                <th class="p-2 font-semibold">#</th>
+                <th class="p-2 font-semibold">Mode</th>
+                <th class="p-2 font-semibold">Len</th>
+                <th class="p-2 font-semibold">V<sub>s</sub>(V)</th>
+                <th class="p-2 font-semibold">V<sub>r</sub>(V)</th>
+                <th class="p-2 font-semibold">I<sub>s</sub>(A)</th>
+                <th class="p-2 font-semibold">I<sub>r</sub>(A)</th>
+                <th class="p-2 font-semibold">Rise% / Key</th>
+              </tr>
+            </thead>
+            <tbody id="obs-table-body" class="divide-y divide-[#E2E8F0] font-mono-tech">
+              <tr>
+                <td colspan="8" class="p-4 text-center text-[#94A3B8] font-sans">Energize Mains and click <b>+ Record Current Reading</b> to log observations.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="obs-abcd-summary" class="p-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] text-[11px] text-[#334155]">
+          Log at least one <b>O.C.</b> and one <b>S.C.</b> reading at the same line length to compute experimental <b>|AD − BC|</b>.
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN 3D WEBGL VIEWPORT CONTAINER                                      -->
+    <!-- ===================================================================== -->
+    <main id="viewport-container" class="relative flex-1 min-w-0 bg-[#0F172A] overflow-hidden select-none">
+      <canvas id="three-canvas" class="w-full h-full block"></canvas>
+
+      <!-- Floating Guided Step Banner (top-center of 3D viewport, hidden in Clean View) -->
+      <div id="guided-step-banner" class="absolute top-3 left-1/2 -translate-x-1/2 max-w-[92%] sm:max-w-xl px-3.5 py-1.5 rounded-full bg-[#0F172A]/85 backdrop-blur-md border border-white/15 text-white text-[11px] flex items-center gap-2 shadow-lg pointer-events-none">
+        <span id="banner-dot" class="w-2 h-2 rounded-full bg-[#38BDF8] shrink-0"></span>
+        <span id="guided-step-text" class="truncate">Switch <b>MAINS ON</b> in the top bar to energize the 6-stage nominal-π transmission line.</span>
+      </div>
+
+      <!-- Quick 3D Viewport Pills (top-right, hidden in Clean View) -->
+      <div id="viewport-quick-pills" class="absolute top-3 right-3 flex flex-col gap-1.5 z-20">
+        <button onclick="toggleCutawayQuick()" id="pill-cutaway" class="px-2.5 py-1 rounded-lg bg-[#0F172A]/80 hover:bg-[#1E293B] text-[#E2E8F0] border border-white/15 text-[11px] font-medium backdrop-blur-md transition">
+          Cutaway: OFF
+        </button>
+        <button onclick="toggleExplodeView()" id="pill-explode" class="px-2.5 py-1 rounded-lg bg-[#0F172A]/80 hover:bg-[#1E293B] text-[#E2E8F0] border border-white/15 text-[11px] font-medium backdrop-blur-md transition">
+          Explode: OFF
+        </button>
+        <button onclick="recordObservation()" class="px-2.5 py-1 rounded-lg bg-[#2563EB]/90 hover:bg-[#1D4ED8] text-white border border-white/20 text-[11px] font-semibold backdrop-blur-md transition shadow-md">
+          + Record
+        </button>
+      </div>
+
+      <!-- 3D Raycaster Hover Tooltip -->
+      <div id="raycaster-tooltip" class="hidden fixed pointer-events-none z-50 px-2.5 py-1.5 rounded-lg bg-[#0F172A]/95 border border-[#38BDF8]/40 text-white text-[11px] shadow-xl max-w-[240px]">
+        <div id="tt-title" class="font-bold text-[#38BDF8]"></div>
+        <div id="tt-desc" class="text-[10px] text-[#CBD5E1] mt-0.5"></div>
+      </div>
+
+      <!-- Toast Notification -->
+      <div id="studio-toast" class="hidden absolute bottom-14 left-1/2 -translate-x-1/2 z-40 px-3.5 py-2 rounded-lg bg-[#0F172A]/95 border border-white/20 text-white text-xs font-medium shadow-xl"></div>
+
+      <!-- Bottom Live Telemetry Strip (hidden in Clean View) -->
+      <div id="bottom-telemetry-bar" class="absolute bottom-2.5 left-3 right-3 flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#0F172A]/85 backdrop-blur-md border border-white/15 text-white text-[11px] font-mono-tech shadow-lg">
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+          <span>V<sub>s</sub>: <b id="hud-vs" class="text-[#38BDF8]">0.0 V</b></span>
+          <span>V<sub>r</sub>: <b id="hud-vr" class="text-[#F59E0B]">0.0 V</b></span>
+          <span>I<sub>s</sub>: <b id="hud-is" class="text-[#34D399]">0.00 A</b></span>
+          <span>I<sub>r</sub>: <b id="hud-ir" class="text-[#A78BFA]">0.00 A</b></span>
+          <span>δ: <b id="hud-delta" class="text-[#FDE047]">0.0°</b></span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="hud-ferranti-pill" class="px-2 py-0.5 rounded bg-white/10 text-[#CBD5E1] text-[10px]">ΔV: 0.0%</span>
+          <span class="text-[#34D399] text-[10px]">|AD−BC| = <b id="hud-adbc">1.0000</b></span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- STUDIO SIMULATION ENGINE (ENG-01 SI PHYSICS + SIM-01 THREE.JS R128)     -->
+  <!-- ======================================================================= -->
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // 1. COMPLEX NUMBER ARITHMETIC (EXACT HYPERBOLIC & NOMINAL-PI ABCD ENGINE)
+    // =========================================================================
+    class Cpx {
+      constructor(re = 0, im = 0) { this.re = re; this.im = im; }
+      add(b) { return new Cpx(this.re + b.re, this.im + b.im); }
+      sub(b) { return new Cpx(this.re - b.re, this.im - b.im); }
+      mul(b) { return new Cpx(this.re * b.re - this.im * b.im, this.re * b.im + this.im * b.re); }
+      div(b) {
+        const d = b.re * b.re + b.im * b.im || 1e-18;
+        return new Cpx((this.re * b.re + this.im * b.im) / d, (this.im * b.re - this.re * b.im) / d);
+      }
+      scale(s) { return new Cpx(this.re * s, this.im * s); }
+      abs() { return Math.hypot(this.re, this.im); }
+      argRad() { return Math.atan2(this.im, this.re); }
+      argDeg() { return this.argRad() * 180 / Math.PI; }
+      conj() { return new Cpx(this.re, -this.im); }
+      static sqrt(z) {
+        const r = z.abs();
+        const th = z.argRad() / 2;
+        return new Cpx(Math.sqrt(r) * Math.cos(th), Math.sqrt(r) * Math.sin(th));
+      }
+      static cosh(z) {
+        return new Cpx(Math.cosh(z.re) * Math.cos(z.im), Math.sinh(z.re) * Math.sin(z.im));
+      }
+      static sinh(z) {
+        return new Cpx(Math.sinh(z.re) * Math.cos(z.im), Math.cosh(z.re) * Math.sin(z.im));
+      }
+      static polar(mag, deg) {
+        const rad = deg * Math.PI / 180;
+        return new Cpx(mag * Math.cos(rad), mag * Math.sin(rad));
+      }
+    }
+
+    // =========================================================================
+    // 2. LAB STATE & PER-KM 132 kV SCALED ARTIFICIAL LINE PARAMETERS (50 Hz)
+    // =========================================================================
+    const LINE_CONST = {
+      freq: 50,
+      omega: 2 * Math.PI * 50,
+      rPerKm: 0.065,          // Ohm/km
+      lPerKm: 1.32e-3,        // H/km (x = 0.4147 Ohm/km)
+      cPerKm: 0.0112e-6,      // F/km (b = 3.5186 uS/km)
+      gPerKm: 1e-8,           // S/km
+      sections: 6,
+      loadPF: 0.85            // Lagging load power factor
+    };
+
+    const state = {
+      mode: 'OC',             // 'OC' | 'SC' | 'LOAD'
+      mainsOn: false,
+      vsSet: 200,             // Sending-end RMS voltage (V)
+      lengthKm: 300,          // 50 - 400 km
+      loadPct: 0,             // 0 - 100 %
+      reactorOn: false,       // Shunt reactor compensator at receiving end
+      cutaway: false,
+      exploded: false,
+      cleanView: false,
+      wiresVisible: true,
+      activeDrawer: null,
+      dsoPaused: false,
+      dsoTimeDivMs: 5,
+      pendingTerminal: null,
+      observations: [],
+      // Computed live electrical quantities
+      phys: {
+        A: new Cpx(1, 0), B: new Cpx(0, 0), C: new Cpx(0, 0), D: new Cpx(1, 0),
+        Api: new Cpx(1, 0), Bpi: new Cpx(0, 0), Cpi: new Cpx(0, 0), Dpi: new Cpx(1, 0),
+        Zc: new Cpx(345, 0), gamma: new Cpx(0, 0.0012),
+        adMinusBc: new Cpx(1, 0),
+        Vs: new Cpx(0, 0), Vr: new Cpx(0, 0), Is: new Cpx(0, 0), Ir: new Cpx(0, 0),
+        deltaDeg: 0, risePct: 0, ferrantiApproxVr: 0,
+        sectionVoltages: [0, 0, 0, 0, 0, 0, 0],
+        sectionChargingI: [0, 0, 0, 0, 0, 0],
+        profileUncomp: [],
+        profileComp: []
+      }
+    };
+
+    // =========================================================================
+    // 3. INTERACTIVE WIRING DEFINITIONS (6 REQUIRED LEADS)
+    // =========================================================================
+    const TERMINALS = [
+      { id: 'VS_L',     label: 'Variac L (Out)',     color: 0xDC2626, pos: [-3.55, 0.92, 0.48] },
+      { id: 'VS_N',     label: 'Variac N (Out)',     color: 0x1E293B, pos: [-3.55, 0.72, 0.48] },
+      { id: 'LINE_IN_L',label: 'π-Line In L',        color: 0xDC2626, pos: [-2.18, 0.96, 0.56] },
+      { id: 'LINE_IN_N',label: 'π-Line In N',        color: 0x1E293B, pos: [-2.18, 0.74, 0.56] },
+      { id: 'LINE_OUT_L',label:'π-Line Out L',       color: 0xDC2626, pos: [2.18, 0.96, 0.56] },
+      { id: 'LINE_OUT_N',label:'π-Line Out N',       color: 0x1E293B, pos: [2.18, 0.74, 0.56] },
+      { id: 'LOAD_L',   label: 'Load/Reactor L',     color: 0xDC2626, pos: [3.35, 0.92, 0.48] },
+      { id: 'LOAD_N',   label: 'Load/Reactor N',     color: 0x1E293B, pos: [3.35, 0.72, 0.48] },
+      { id: 'MTR_S',    label: 'Meter Vs/Is Sense',  color: 0x2563EB, pos: [-1.45, 1.56, -0.52] },
+      { id: 'MTR_R',    label: 'Meter Vr/Ir Sense',  color: 0xD97706, pos: [1.45, 1.56, -0.52] }
+    ];
+
+    const REQUIRED_WIRES = [
+      { id: 'W1', from: 'VS_L',       to: 'LINE_IN_L', color: 0xEF4444, name: 'Sending Live (Variac L → Line In L)' },
+      { id: 'W2', from: 'VS_N',       to: 'LINE_IN_N', color: 0x1F2937, name: 'Sending Neutral (Variac N → Line In N)' },
+      { id: 'W3', from: 'LINE_OUT_L', to: 'LOAD_L',    color: 0xEF4444, name: 'Receiving Live (Line Out L → Load L)' },
+      { id: 'W4', from: 'LINE_OUT_N', to: 'LOAD_N',    color: 0x1F2937, name: 'Receiving Neutral (Line Out N → Load N)' },
+      { id: 'W5', from: 'LINE_IN_L',  to: 'MTR_S',     color: 0x3B82F6, name: 'Sending Instrument Sense (Blue)' },
+      { id: 'W6', from: 'LINE_OUT_L', to: 'MTR_R',     color: 0xF59E0B, name: 'Receiving Instrument Sense (Amber)' }
+    ];
+
+    // Pre-wired on launch so user can immediately energize, or clear & re-wire manually
+    let activeWires = REQUIRED_WIRES.map(w => ({ ...w }));
+
+    function isCircuitComplete() {
+      return REQUIRED_WIRES.every(req =>
+        activeWires.some(w => (w.from === req.from && w.to === req.to) || (w.from === req.to && w.to === req.from))
+      );
+    }
+
+    // =========================================================================
+    // 4. ENG-01 SI PHYSICS SOLVER (HYPERBOLIC + 6-STAGE NOMINAL-PI + FERRANTI)
+    // =========================================================================
+    function computePhysics() {
+      const l = state.lengthKm;
+      const z = new Cpx(LINE_CONST.rPerKm, LINE_CONST.omega * LINE_CONST.lPerKm);
+      const y = new Cpx(LINE_CONST.gPerKm, LINE_CONST.omega * LINE_CONST.cPerKm);
+      const gamma = Cpx.sqrt(z.mul(y));
+      const Zc = Cpx.sqrt(z.div(y));
+      const gl = gamma.scale(l);
+
+      // Exact Long-Line Hyperbolic ABCD
+      const A = Cpx.cosh(gl);
+      const B = Zc.mul(Cpx.sinh(gl));
+      const C = Cpx.sinh(gl).div(Zc);
+      const D = A;
+      const adMinusBc = A.mul(D).sub(B.mul(C));
+
+      // Cascaded 6-Section Nominal-Pi ABCD for comparison
+      const dl = l / LINE_CONST.sections;
+      const Zs = z.scale(dl);
+      const Ys = y.scale(dl);
+      const halfZY = Zs.mul(Ys).scale(0.5);
+      const As = new Cpx(1, 0).add(halfZY);
+      const Bs = Zs;
+      const Cs = Ys.mul(new Cpx(1, 0).add(halfZY.scale(0.5)));
+      const Ds = As;
+
+      let mA = new Cpx(1, 0), mB = new Cpx(0, 0), mC = new Cpx(0, 0), mD = new Cpx(1, 0);
+      for (let i = 0; i < LINE_CONST.sections; i++) {
+        const nA = mA.mul(As).add(mB.mul(Cs));
+        const nB = mA.mul(Bs).add(mB.mul(Ds));
+        const nC = mC.mul(As).add(mD.mul(Cs));
+        const nD = mC.mul(Bs).add(mD.mul(Ds));
+        mA = nA; mB = nB; mC = nC; mD = nD;
+      }
+
+      // Compute Shunt Reactor admittance (tuned to ~86% compensation of receiving-end charging)
+      // At no-load, Vr = Vs / (A + B*Ysh). Setting B_sh = -0.86 * Im(C/A) restores Vr ≈ Vs.
+      const Yoc = C.div(A);
+      const Bcomp = (B.im > 1e-6) ? ((A.re - 1) / B.im) : (-0.5 * Yoc.im); // exact shunt reactor tuning for Vr ≈ Vs
+      const Gcomp = Math.abs(Bcomp) / 45; // high-Q iron-core reactor (Q = 45)
+      const Yreactor = new Cpx(Gcomp, Bcomp);
+
+      // Compute receiving-end load admittance (when in LOAD mode)
+      let Yload = new Cpx(0, 0);
+      if (state.mode === 'LOAD' && state.loadPct > 0) {
+        // Rated load impedance ~ 1.15 * |Zc| at 0.85 pf lagging
+        const Zrated = 1.15 * Zc.abs();
+        const Zmag = Zrated / (state.loadPct / 100);
+        const phi = Math.acos(LINE_CONST.loadPF);
+        const Zload = new Cpx(Zmag * Math.cos(phi), Zmag * Math.sin(phi));
+        Yload = new Cpx(1, 0).div(Zload);
+      }
+
+      const VsMag = (state.mainsOn && isCircuitComplete()) ? state.vsSet : 0;
+      const Vs = new Cpx(VsMag, 0);
+      let Vr = new Cpx(0, 0), Ir = new Cpx(0, 0), Is = new Cpx(0, 0);
+
+      if (VsMag > 0) {
+        if (state.mode === 'SC') {
+          Vr = new Cpx(0, 0);
+          Ir = Vs.div(B);
+          Is = D.mul(Ir);
+        } else {
+          // OC or LOAD (with optional Shunt Reactor)
+          const Ytot = (state.mode === 'OC' ? new Cpx(0, 0) : Yload).add(state.reactorOn ? Yreactor : new Cpx(0, 0));
+          const denom = A.add(B.mul(Ytot));
+          Vr = Vs.div(denom);
+          Ir = Vr.mul(Ytot);
+          Is = C.mul(Vr).add(D.mul(Ir));
+        }
+      }
+
+      // Compute Voltage Profile V(x) for BOTH uncompensated and compensated curves (25 points)
+      const profileUncomp = [];
+      const profileComp = [];
+      const YbaseLoad = (state.mode === 'LOAD' && state.loadPct > 0) ? Yload : new Cpx(0, 0);
+
+      const solveProfile = (withReactor) => {
+        const pts = [];
+        if (VsMag <= 0) {
+          for (let i = 0; i <= 24; i++) pts.push({ x: (i / 24) * l, v: 0 });
+          return pts;
+        }
+        let vrLoc, irLoc;
+        if (state.mode === 'SC') {
+          vrLoc = new Cpx(0, 0);
+          irLoc = Vs.div(B);
+        } else {
+          const yt = YbaseLoad.add(withReactor ? Yreactor : new Cpx(0, 0));
+          vrLoc = Vs.div(A.add(B.mul(yt)));
+          irLoc = vrLoc.mul(yt);
+        }
+        for (let i = 0; i <= 24; i++) {
+          const x = (i / 24) * l;
+          const d = l - x; // distance from receiving end
+          const gd = gamma.scale(d);
+          const vx = Cpx.cosh(gd).mul(vrLoc).add(Zc.mul(Cpx.sinh(gd)).mul(irLoc));
+          pts.push({ x, v: vx.abs() });
+        }
+        return pts;
+      };
+
+      const pUncomp = solveProfile(false);
+      const pComp = solveProfile(true);
+
+      // Section node voltages & shunt capacitor charging currents for 3D LEDs
+      const sectionVoltages = [];
+      const sectionChargingI = [];
+      for (let k = 0; k <= LINE_CONST.sections; k++) {
+        const x = (k / LINE_CONST.sections) * l;
+        const d = l - x;
+        const gd = gamma.scale(d);
+        const vx = (VsMag > 0) ? Cpx.cosh(gd).mul(Vr).add(Zc.mul(Cpx.sinh(gd)).mul(Ir)).abs() : 0;
+        sectionVoltages.push(vx);
+      }
+      for (let k = 0; k < LINE_CONST.sections; k++) {
+        const vMid = 0.5 * (sectionVoltages[k] + sectionVoltages[k + 1]);
+        const ic = vMid * LINE_CONST.omega * LINE_CONST.cPerKm * (l / LINE_CONST.sections);
+        sectionChargingI.push(ic);
+      }
+
+      const deltaDeg = VsMag > 0 ? (Vs.argDeg() - Vr.argDeg()) : 0;
+      const risePct = (VsMag > 0 && state.mode !== 'SC') ? ((Vr.abs() - VsMag) / VsMag) * 100 : 0;
+      const ferrantiApproxVr = state.vsSet / Math.cos(gamma.im * l);
+
+      state.phys = {
+        A, B, C, D,
+        Api: mA, Bpi: mB, Cpi: mC, Dpi: mD,
+        Zc, gamma, adMinusBc,
+        Vs, Vr, Is, Ir,
+        deltaDeg, risePct, ferrantiApproxVr,
+        sectionVoltages, sectionChargingI,
+        profileUncomp: pUncomp,
+        profileComp: pComp
+      };
+    }
+
+    // =========================================================================
+    // 5. PROCEDURAL CANVAS TEXTURES (NAMEPLATES, VARIAC DIAL, 5 LIVE METERS)
+    // =========================================================================
+    function createNameplateTexture(title, subtitle, accent = '#38BDF8') {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(0, 0, 512, 128);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(6, 6, 500, 116);
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = 'bold 28px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, 256, 56);
+      ctx.fillStyle = accent;
+      ctx.font = '600 20px "JetBrains Mono", monospace';
+      ctx.fillText(subtitle, 256, 94);
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createVariacDialTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1E293B';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(128, 128, 114, 0, Math.PI * 2); ctx.stroke();
+      for (let v = 0; v <= 230; v += 10) {
+        const ang = (135 + (v / 230) * 270) * Math.PI / 180;
+        const major = v % 50 === 0 || v === 230;
+        const r1 = major ? 84 : 96;
+        const r2 = 108;
+        ctx.strokeStyle = v >= 200 ? '#F59E0B' : '#E2E8F0';
+        ctx.lineWidth = major ? 3 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(128 + Math.cos(ang) * r1, 128 + Math.sin(ang) * r1);
+        ctx.lineTo(128 + Math.cos(ang) * r2, 128 + Math.sin(ang) * r2);
+        ctx.stroke();
+        if (major) {
+          ctx.fillStyle = '#F8FAFC';
+          ctx.font = 'bold 14px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(v), 128 + Math.cos(ang) * 66, 128 + Math.sin(ang) * 66);
+        }
+      }
+      ctx.fillStyle = '#38BDF8';
+      ctx.font = 'bold 14px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('VOLTS AC', 128, 198);
+      return new THREE.CanvasTexture(c);
+    }
+
+    // Live Panel Meter Factory (returns { canvas, ctx, texture, update(val, subtext, warn) })
+    function createLivePanelMeter(label, unit, maxVal, accentColor, dangerThreshold = null) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 320; canvas.height = 240;
+      const ctx = canvas.getContext('2d');
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.anisotropy = 4;
+
+      function draw(val, subtext = '', warn = false) {
+        ctx.fillStyle = '#F8FAFC';
+        ctx.fillRect(0, 0, 320, 240);
+
+        // Bezel border
+        ctx.strokeStyle = warn ? '#DC2626' : '#334155';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(4, 4, 312, 232);
+
+        // Scale Arc
+        const cx = 160, cy = 168, rad = 112;
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.beginPath(); ctx.arc(cx, cy, rad, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+
+        // Danger / Ferranti Zone arc
+        if (dangerThreshold !== null) {
+          const frac = Math.min(1, dangerThreshold / maxVal);
+          const aStart = Math.PI * (1.15 + 0.70 * frac);
+          ctx.strokeStyle = '#EF4444';
+          ctx.lineWidth = 9;
+          ctx.beginPath(); ctx.arc(cx, cy, rad, aStart, Math.PI * 1.85); ctx.stroke();
+        }
+
+        // Ticks
+        const steps = 10;
+        for (let i = 0; i <= steps; i++) {
+          const f = i / steps;
+          const ang = Math.PI * (1.15 + 0.70 * f);
+          const major = i % 2 === 0;
+          ctx.strokeStyle = '#1E293B';
+          ctx.lineWidth = major ? 3 : 1.5;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * (rad - (major ? 16 : 9)), cy + Math.sin(ang) * (rad - (major ? 16 : 9)));
+          ctx.lineTo(cx + Math.cos(ang) * (rad + 2), cy + Math.sin(ang) * (rad + 2));
+          ctx.stroke();
+          if (major) {
+            ctx.fillStyle = '#334155';
+            ctx.font = 'bold 14px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const tickVal = Math.round(maxVal * f * 10) / 10;
+            ctx.fillText(String(tickVal), cx + Math.cos(ang) * (rad - 30), cy + Math.sin(ang) * (rad - 30));
+          }
+        }
+
+        // Label
+        ctx.fillStyle = '#0F172A';
+        ctx.font = 'bold 20px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, 160, 42);
+
+        // Needle
+        const clamped = Math.max(0, Math.min(maxVal, val));
+        const nAng = Math.PI * (1.15 + 0.70 * (clamped / maxVal));
+        ctx.strokeStyle = warn ? '#DC2626' : accentColor;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(nAng) * (rad - 12), cy + Math.sin(nAng) * (rad - 12));
+        ctx.stroke();
+
+        // Pivot cap
+        ctx.fillStyle = '#0F172A';
+        ctx.beginPath(); ctx.arc(cx, cy, 9, 0, Math.PI * 2); ctx.fill();
+
+        // Digital LCD readout box
+        ctx.fillStyle = warn ? '#450A0A' : '#0F172A';
+        ctx.fillRect(36, 178, 248, 46);
+        ctx.fillStyle = warn ? '#FCA5A5' : '#38BDF8';
+        ctx.font = 'bold 24px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        const valStr = maxVal <= 5 ? val.toFixed(2) : val.toFixed(1);
+        ctx.fillText(`${valStr} ${unit}`, 160, 206);
+
+        if (subtext) {
+          ctx.fillStyle = warn ? '#F87171' : '#94A3B8';
+          ctx.font = '600 12px "JetBrains Mono", monospace';
+          ctx.fillText(subtext, 160, 220);
+        }
+
+        texture.needsUpdate = true;
+      }
+
+      draw(0, '');
+      return { canvas, ctx, texture, draw };
+    }
+
+    // =========================================================================
+    // 6. SIM-01 THREE.JS R128 3D LAB BENCH SCENE
+    // =========================================================================
+    let scene, camera, renderer, controls;
+    let raycaster, mouseNDC;
+    let interactiveObjects = []; // { mesh, title, desc, focusKey, terminalId, action }
+    let terminalMeshes = {};
+    let wireGroup = new THREE.Group();
+    let highlightedWireId = null;
+
+    // Animated 3D references
+    let variacKnobGroup, loadKnobGroup, modeSwitchLever, reactorLever, mainsPilotMat, reactorPilotMat;
+    let piSectionLeds = [];
+    let piCoverMesh, variacCoverMesh, loadCoverMesh;
+    let explodeParts = []; // { obj, basePos, explodeOffset }
+    let meterPanels = {};
+    let cameraTween = null;
+
+    function initThreeScene() {
+      const container = document.getElementById('viewport-container');
+      const canvas = document.getElementById('three-canvas');
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0E1624);
+      scene.fog = new THREE.Fog(0x0E1624, 14, 34);
+
+      camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+      camera.position.set(0.2, 4.4, 7.6);
+
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.minDistance = 2.6;
+      controls.maxDistance = 15.5;
+      controls.maxPolarAngle = Math.PI / 2 - 0.04;
+      controls.target.set(0, 0.95, 0);
+
+      // Studio 3-Point Lighting
+      const hemi = new THREE.HemisphereLight(0xE0F2FE, 0x1E293B, 0.85);
+      scene.add(hemi);
+
+      const keyLight = new THREE.DirectionalLight(0xFFFFFF, 1.15);
+      keyLight.position.set(5.5, 9.5, 6.5);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 2048;
+      keyLight.shadow.mapSize.height = 2048;
+      keyLight.shadow.camera.near = 1;
+      keyLight.shadow.camera.far = 25;
+      keyLight.shadow.camera.left = -7;
+      keyLight.shadow.camera.right = 7;
+      keyLight.shadow.camera.top = 6;
+      keyLight.shadow.camera.bottom = -6;
+      keyLight.shadow.bias = -0.0005;
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38BDF8, 0.42);
+      rimLight.position.set(-6, 5, -5);
+      scene.add(rimLight);
+
+      // Shared PBR Materials
+      const matChassis = new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.42, metalness: 0.55 });
+      const matSteel   = new THREE.MeshStandardMaterial({ color: 0x94A3B8, roughness: 0.28, metalness: 0.82 });
+      const matCopper  = new THREE.MeshStandardMaterial({ color: 0xC87533, roughness: 0.30, metalness: 0.88 });
+      const matBrass   = new THREE.MeshStandardMaterial({ color: 0xD4AF37, roughness: 0.25, metalness: 0.90 });
+      const matGlass   = new THREE.MeshPhysicalMaterial({
+        color: 0xBAE6FD, transparent: true, opacity: 0.24, roughness: 0.08, metalness: 0.05, clearcoat: 1.0
+      });
+
+      // ---- 1. GROUNDED LAB BENCH & FLOOR ----
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(40, 40),
+        new THREE.MeshStandardMaterial({ color: 0x0B1220, roughness: 0.9, metalness: 0.05 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -2.2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const benchTop = new THREE.Mesh(
+        new THREE.BoxGeometry(10.8, 0.22, 4.4),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65, metalness: 0.12 })
+      );
+      benchTop.position.set(0, -0.11, 0);
+      benchTop.receiveShadow = true;
+      benchTop.castShadow = true;
+      scene.add(benchTop);
+
+      // ESD Rubber Mat
+      const esdMat = new THREE.Mesh(
+        new THREE.BoxGeometry(10.2, 0.02, 3.8),
+        new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.88, metalness: 0.05 })
+      );
+      esdMat.position.set(0, 0.01, 0);
+      esdMat.receiveShadow = true;
+      scene.add(esdMat);
+
+      // Steel Bench Legs
+      const legGeo = new THREE.BoxGeometry(0.18, 2.0, 0.18);
+      [[-4.9, -1.2, 1.8], [4.9, -1.2, 1.8], [-4.9, -1.2, -1.8], [4.9, -1.2, -1.8]].forEach(p => {
+        const leg = new THREE.Mesh(legGeo, matSteel);
+        leg.position.set(...p);
+        leg.castShadow = true;
+        scene.add(leg);
+      });
+
+      // ---- 2. SENDING-END VARIAC & BUSBAR PANEL (LEFT: x = -3.85) ----
+      const variacGroup = new THREE.Group();
+      variacGroup.position.set(-3.85, 0.02, 0.15);
+      scene.add(variacGroup);
+
+      const variacBody = new THREE.Mesh(new THREE.BoxGeometry(1.65, 1.45, 1.55), matChassis);
+      variacBody.position.y = 0.725;
+      variacBody.castShadow = true;
+      variacBody.receiveShadow = true;
+      variacGroup.add(variacBody);
+      registerInteractive(variacBody, 'Sending-End Variac & Busbar', '0–230 V, 50 Hz Autotransformer with MCB & Pilot Lamp', 'variac');
+
+      // Internal Toroidal Variac Coil (visible in Cutaway / Exploded)
+      const variacCore = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.16, 16, 36), matCopper);
+      variacCore.rotation.x = Math.PI / 2;
+      variacCore.position.set(0, 0.78, 0);
+      variacGroup.add(variacCore);
+      explodeParts.push({ obj: variacCore, basePos: variacCore.position.clone(), explodeOffset: new THREE.Vector3(0, 0.85, 0) });
+
+      // Translucent top lid for cutaway
+      variacCoverMesh = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.08, 1.58), matChassis.clone());
+      variacCoverMesh.position.y = 1.48;
+      variacGroup.add(variacCoverMesh);
+      explodeParts.push({ obj: variacCoverMesh, basePos: variacCoverMesh.position.clone(), explodeOffset: new THREE.Vector3(0, 1.35, 0) });
+
+      // Variac Nameplate
+      const vPlate = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.45, 0.32),
+        new THREE.MeshStandardMaterial({ map: createNameplateTexture('SENDING VARIAC', '0-230V AC • 50Hz', '#38BDF8'), roughness: 0.35 })
+      );
+      vPlate.position.set(0, 1.24, 0.785);
+      variacGroup.add(vPlate);
+
+      // Variac Scale Face & Rotating Knob
+      const dialFace = new THREE.Mesh(
+        new THREE.CircleGeometry(0.36, 32),
+        new THREE.MeshStandardMaterial({ map: createVariacDialTexture(), roughness: 0.3 })
+      );
+      dialFace.position.set(-0.22, 0.62, 0.785);
+      variacGroup.add(dialFace);
+
+      variacKnobGroup = new THREE.Group();
+      variacKnobGroup.position.set(-0.22, 0.62, 0.82);
+      const knobCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.14, 24), new THREE.MeshStandardMaterial({ color: 0x0F172A, roughness: 0.35, metalness: 0.4 }));
+      knobCyl.rotation.x = Math.PI / 2;
+      variacKnobGroup.add(knobCyl);
+      const knobPtr = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.22, 0.04), new THREE.MeshStandardMaterial({ color: 0x38BDF8, emissive: 0x0284C7, emissiveIntensity: 0.5 }));
+      knobPtr.position.set(0, 0.06, 0.08);
+      variacKnobGroup.add(knobPtr);
+      variacGroup.add(variacKnobGroup);
+
+      // Mains Pilot Lamp
+      mainsPilotMat = new THREE.MeshStandardMaterial({ color: 0xDC2626, emissive: 0xDC2626, emissiveIntensity: 0.35, roughness: 0.2 });
+      const mainsLamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 16), mainsPilotMat);
+      mainsLamp.position.set(0.45, 0.88, 0.78);
+      variacGroup.add(mainsLamp);
+      registerInteractive(mainsLamp, 'Mains Power Switch', 'Click to toggle 50 Hz AC Supply ON/OFF', null, null, () => toggleMainsPower());
+
+      // ---- 3. 6-STAGE NOMINAL-PI ARTIFICIAL TRANSMISSION LINE RACK (CENTER) ----
+      const rackGroup = new THREE.Group();
+      rackGroup.position.set(0, 0.02, 0.15);
+      scene.add(rackGroup);
+
+      const rackBase = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.22, 1.55), matChassis);
+      rackBase.position.y = 0.11;
+      rackBase.castShadow = true;
+      rackBase.receiveShadow = true;
+      rackGroup.add(rackBase);
+      registerInteractive(rackBase, '6-Stage Nominal-π Artificial Line Rack', '6 Cascaded R-L-C π Sections (50–400 km, 132 kV Scaled)', 'lineRack');
+
+      // Back panel of Rack
+      const rackBack = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.15, 0.12), matChassis);
+      rackBack.position.set(0, 0.78, -0.71);
+      rackBack.castShadow = true;
+      rackGroup.add(rackBack);
+
+      // Rack Top Header & Nameplate
+      const rackHeader = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.26, 1.55), matChassis);
+      rackHeader.position.set(0, 1.46, 0);
+      rackHeader.castShadow = true;
+      rackGroup.add(rackHeader);
+      explodeParts.push({ obj: rackHeader, basePos: rackHeader.position.clone(), explodeOffset: new THREE.Vector3(0, 1.15, 0) });
+
+      const rackPlate = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.2, 0.22),
+        new THREE.MeshStandardMaterial({ map: createNameplateTexture('ARTIFICIAL TRANSMISSION LINE • 6-STAGE NOMINAL-π', '132 kV SCALED • 50–400 km • FERRANTI STUDY', '#34D399'), roughness: 0.35 })
+      );
+      rackPlate.position.set(0, 1.46, 0.782);
+      rackGroup.add(rackPlate);
+
+      // 6 Cascading R-L-C Pi-Sections
+      piSectionLeds = [];
+      for (let i = 0; i < 6; i++) {
+        const sx = -1.8 + i * 0.72;
+        const secGroup = new THREE.Group();
+        secGroup.position.set(sx, 0.22, 0);
+        rackGroup.add(secGroup);
+        explodeParts.push({ obj: secGroup, basePos: secGroup.position.clone(), explodeOffset: new THREE.Vector3((i - 2.5) * 0.16, 0.45, 0.25) });
+
+        // PCB Sub-deck
+        const pcb = new THREE.Mesh(
+          new THREE.BoxGeometry(0.62, 0.05, 1.24),
+          new THREE.MeshStandardMaterial({ color: 0x064E3B, roughness: 0.5, metalness: 0.2 })
+        );
+        pcb.position.y = 0.025;
+        secGroup.add(pcb);
+
+        // Series Inductor Coil (Copper Torus stack)
+        const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.36, 20), matCopper);
+        coil.rotation.z = Math.PI / 2;
+        coil.position.set(0, 0.52, -0.18);
+        coil.castShadow = true;
+        secGroup.add(coil);
+
+        // Series Power Resistor (Ceramic)
+        const res = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.065, 0.065, 0.34, 16),
+          new THREE.MeshStandardMaterial({ color: 0xE2E8F0, roughness: 0.55 })
+        );
+        res.rotation.z = Math.PI / 2;
+        res.position.set(0, 0.86, -0.18);
+        secGroup.add(res);
+
+        // Twin Shunt Capacitors (Left & Right of each pi-stage)
+        const capMat = new THREE.MeshStandardMaterial({ color: 0x0284C7, roughness: 0.25, metalness: 0.65 });
+        const capL = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.48, 18), capMat);
+        capL.position.set(-0.18, 0.29, 0.24);
+        capL.castShadow = true;
+        secGroup.add(capL);
+
+        const capR = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.48, 18), capMat);
+        capR.position.set(0.18, 0.29, 0.24);
+        capR.castShadow = true;
+        secGroup.add(capR);
+
+        // Glowing Shunt Capacitance Charging Current LED
+        const ledMat = new THREE.MeshStandardMaterial({
+          color: 0x38BDF8, emissive: 0x0EA5E9, emissiveIntensity: 0.1, roughness: 0.2
+        });
+        const led = new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 16), ledMat);
+        led.position.set(0, 0.26, 0.52);
+        secGroup.add(led);
+        piSectionLeds.push(ledMat);
+
+        registerInteractive(coil, `π-Section #${i + 1} (Series R-L & Shunt C/2)`, `Stage ${i + 1}/6 — Shunt LED glows with capacitive charging current Ic`, 'lineRack');
+      }
+
+      // Transparent Polycarbonate Front Cover
+      piCoverMesh = new THREE.Mesh(new THREE.BoxGeometry(4.52, 1.12, 0.05), matGlass);
+      piCoverMesh.position.set(0, 0.78, 0.74);
+      rackGroup.add(piCoverMesh);
+      explodeParts.push({ obj: piCoverMesh, basePos: piCoverMesh.position.clone(), explodeOffset: new THREE.Vector3(0, 0.15, 1.45) });
+
+      // ---- 4. RECEIVING-END VARIABLE LOAD BANK + SHUNT REACTOR (RIGHT: x = +3.85) ----
+      const loadGroup = new THREE.Group();
+      loadGroup.position.set(3.85, 0.02, 0.15);
+      scene.add(loadGroup);
+
+      const loadBody = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.45, 1.55), matChassis);
+      loadBody.position.y = 0.725;
+      loadBody.castShadow = true;
+      loadBody.receiveShadow = true;
+      loadGroup.add(loadBody);
+      registerInteractive(loadBody, 'Receiving-End Load Bank & Shunt Reactor', 'O.C./S.C./Load Switch + Shunt Reactor Compensator (Qcomp)', 'loadBank');
+
+      // Internal Shunt Reactor Iron-Core Coil (visible in cutaway/exploded)
+      const reactorCoil = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.62, 24), matCopper);
+      reactorCoil.position.set(0.38, 0.72, 0);
+      loadGroup.add(reactorCoil);
+      explodeParts.push({ obj: reactorCoil, basePos: reactorCoil.position.clone(), explodeOffset: new THREE.Vector3(0.45, 0.95, 0) });
+
+      loadCoverMesh = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.08, 1.58), matChassis.clone());
+      loadCoverMesh.position.y = 1.48;
+      loadGroup.add(loadCoverMesh);
+      explodeParts.push({ obj: loadCoverMesh, basePos: loadCoverMesh.position.clone(), explodeOffset: new THREE.Vector3(0, 1.35, 0) });
+
+      // Load Panel Nameplate
+      const lPlate = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.65, 0.30),
+        new THREE.MeshStandardMaterial({ map: createNameplateTexture('LOAD & SHUNT REACTOR', 'O.C. / S.C. / FERRANTI COMP', '#F59E0B'), roughness: 0.35 })
+      );
+      lPlate.position.set(0, 1.24, 0.785);
+      loadGroup.add(lPlate);
+
+      // Variable Load Rotary Knob
+      loadKnobGroup = new THREE.Group();
+      loadKnobGroup.position.set(-0.42, 0.65, 0.80);
+      const lKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.12, 20), new THREE.MeshStandardMaterial({ color: 0x0F172A, roughness: 0.35 }));
+      lKnob.rotation.x = Math.PI / 2;
+      loadKnobGroup.add(lKnob);
+      const lPtr = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.18, 0.04), new THREE.MeshStandardMaterial({ color: 0xF59E0B }));
+      lPtr.position.set(0, 0.05, 0.07);
+      loadKnobGroup.add(lPtr);
+      loadGroup.add(loadKnobGroup);
+
+      // Test Mode Selector Lever (O.C. / S.C. / LOAD)
+      modeSwitchLever = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 0.12), matBrass);
+      modeSwitchLever.position.set(0.05, 0.68, 0.82);
+      loadGroup.add(modeSwitchLever);
+      registerInteractive(modeSwitchLever, 'O.C. / S.C. / Load Selector', 'Click to cycle Receiving-End Test Mode', null, null, () => {
+        const order = ['OC', 'SC', 'LOAD'];
+        setTestMode(order[(order.indexOf(state.mode) + 1) % 3]);
+      });
+
+      // Shunt Reactor Compensator Breaker Switch + LED
+      reactorLever = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.30, 0.14), new THREE.MeshStandardMaterial({ color: 0x0EA5E9, roughness: 0.3, metalness: 0.5 }));
+      reactorLever.position.set(0.52, 0.64, 0.82);
+      loadGroup.add(reactorLever);
+      registerInteractive(reactorLever, 'Shunt Reactor Compensator Switch', 'Click to switch Shunt Reactor ON/OFF (mitigates Ferranti rise)', null, null, () => toggleShuntReactor());
+
+      reactorPilotMat = new THREE.MeshStandardMaterial({ color: 0x64748B, emissive: 0x0F172A, emissiveIntensity: 0.2 });
+      const reactorLed = new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 16), reactorPilotMat);
+      reactorLed.position.set(0.52, 0.94, 0.78);
+      loadGroup.add(reactorLed);
+
+      // ---- 5. OVERHEAD INSTRUMENT BRIDGE (5 LIVE CANVASTEXTURE METERS) ----
+      const bridgeGroup = new THREE.Group();
+      bridgeGroup.position.set(0, 1.55, -1.05);
+      scene.add(bridgeGroup);
+      explodeParts.push({ obj: bridgeGroup, basePos: bridgeGroup.position.clone(), explodeOffset: new THREE.Vector3(0, 0.75, -0.65) });
+
+      // Bridge Support Pillars
+      [-3.2, 3.2].forEach(px => {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.65, 0.18), matSteel);
+        pillar.position.set(px, -0.75, 0);
+        pillar.castShadow = true;
+        bridgeGroup.add(pillar);
+      });
+
+      // Main Angled Meter Console
+      const consoleBox = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.12, 0.52), matChassis);
+      consoleBox.position.set(0, 0.55, 0);
+      consoleBox.rotation.x = 0.22;
+      consoleBox.castShadow = true;
+      bridgeGroup.add(consoleBox);
+      registerInteractive(consoleBox, 'Overhead Digital/Analog Instrument Bridge', 'Live Sending & Receiving Voltmeters (Vs, Vr), Ammeters (Is, Ir) & Phase Meter', 'meters');
+
+      const meterDefs = [
+        { key: 'vs', label: 'VOLTMETER Vs', unit: 'V', max: 260, color: '#2563EB', danger: null, x: -2.75 },
+        { key: 'is', label: 'AMMETER Is',   unit: 'A', max: 3.0, color: '#059669', danger: null, x: -1.38 },
+        { key: 'ph', label: 'PHASE / RISE', unit: '°', max: 45,  color: '#7C3AED', danger: null, x: 0.00  },
+        { key: 'vr', label: 'VOLTMETER Vr', unit: 'V', max: 260, color: '#D97706', danger: 210,  x: 1.38  },
+        { key: 'ir', label: 'AMMETER Ir',   unit: 'A', max: 3.0, color: '#9333EA', danger: null, x: 2.75  }
+      ];
+
+      meterDefs.forEach(m => {
+        const panel = createLivePanelMeter(m.label, m.unit, m.max, m.color, m.danger);
+        meterPanels[m.key] = panel;
+        const face = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.22, 0.90),
+          new THREE.MeshBasicMaterial({ map: panel.texture })
+        );
+        face.position.set(m.x, 0.55, 0.275);
+        face.rotation.x = 0.22;
+        bridgeGroup.add(face);
+      });
+
+      // ---- 6. 3D BRASS BINDING POSTS (INTERACTIVE TERMINALS) ----
+      const postGeo = new THREE.CylinderGeometry(0.055, 0.065, 0.14, 16);
+      TERMINALS.forEach(t => {
+        const tMat = new THREE.MeshStandardMaterial({ color: t.color, roughness: 0.35, metalness: 0.4 });
+        const post = new THREE.Mesh(postGeo, tMat);
+        post.rotation.x = Math.PI / 2;
+        post.position.set(...t.pos);
+        scene.add(post);
+
+        const brassTip = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 12), matBrass);
+        brassTip.position.set(t.pos[0], t.pos[1], t.pos[2] + 0.075);
+        scene.add(brassTip);
+
+        terminalMeshes[t.id] = post;
+        registerInteractive(post, `Terminal: ${t.label}`, 'Click to connect/disconnect 3D jumper lead', null, t.id, () => handleTerminalClick(t.id));
+      });
+
+      scene.add(wireGroup);
+      rebuild3DWires();
+
+      // Raycaster setup
+      raycaster = new THREE.Raycaster();
+      mouseNDC = new THREE.Vector2();
+      renderer.domElement.addEventListener('pointermove', on3DPointerMove);
+      renderer.domElement.addEventListener('click', on3DClick);
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    function registerInteractive(mesh, title, desc, focusKey = null, terminalId = null, action = null) {
+      mesh.userData.interactive = { title, desc, focusKey, terminalId, action };
+      interactiveObjects.push(mesh);
+    }
+
+    // ---- 7. 3D DRAPED WIRING HARNESS (CatmullRomCurve3 + TubeGeometry) ----
+    function rebuild3DWires() {
+      while (wireGroup.children.length > 0) {
+        const child = wireGroup.children[0];
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) child.material.dispose();
+        wireGroup.remove(child);
+      }
+
+      activeWires.forEach((w, idx) => {
+        const tA = TERMINALS.find(t => t.id === w.from);
+        const tB = TERMINALS.find(t => t.id === w.to);
+        if (!tA || !tB) return;
+
+        const p1 = new THREE.Vector3(tA.pos[0], tA.pos[1], tA.pos[2] + 0.08);
+        const p2 = new THREE.Vector3(tB.pos[0], tB.pos[1], tB.pos[2] + 0.08);
+        const mid = p1.clone().lerp(p2, 0.5);
+        const dist = p1.distanceTo(p2);
+
+        // Natural gravity drape (or arch for sense leads going up to meter bridge)
+        const isSense = w.id === 'W5' || w.id === 'W6';
+        if (isSense) {
+          mid.y += 0.35;
+          mid.z -= 0.15;
+        } else {
+          mid.y = Math.max(0.14, mid.y - Math.min(0.45, dist * 0.22));
+          mid.z += 0.36 + (idx % 2) * 0.10;
+        }
+
+        const curve = new THREE.CatmullRomCurve3([p1, mid, p2]);
+        const radius = highlightedWireId === w.id ? 0.036 : 0.024;
+        const tubeGeo = new THREE.TubeGeometry(curve, 28, radius, 10, false);
+        const tubeMat = new THREE.MeshStandardMaterial({
+          color: highlightedWireId === w.id ? 0x38BDF8 : w.color,
+          emissive: highlightedWireId === w.id ? 0x0284C7 : 0x000000,
+          emissiveIntensity: highlightedWireId === w.id ? 0.65 : 0,
+          roughness: 0.42,
+          metalness: 0.15
+        });
+        const mesh = new THREE.Mesh(tubeGeo, tubeMat);
+        mesh.castShadow = true;
+        wireGroup.add(mesh);
+      });
+
+      wireGroup.visible = state.wiresVisible;
+      renderWiringUI();
+    }
+
+    // =========================================================================
+    // 8. INTERACTIVE WIRING ACTIONS & VALIDATION
+    // =========================================================================
+    function handleTerminalClick(termId) {
+      if (!state.pendingTerminal) {
+        state.pendingTerminal = termId;
+        const t = TERMINALS.find(x => x.id === termId);
+        document.getElementById('pending-terminal-banner').classList.remove('hidden');
+        document.getElementById('pending-terminal-name').textContent = t ? t.label : termId;
+        showToast(`Selected ${t ? t.label : termId} — click target terminal`);
+        return;
+      }
+
+      const fromId = state.pendingTerminal;
+      state.pendingTerminal = null;
+      document.getElementById('pending-terminal-banner').classList.add('hidden');
+
+      if (fromId === termId) return;
+
+      // Polarity / Short-Circuit Validation
+      const isShort = (fromId.endsWith('_L') && termId.endsWith('_N')) || (fromId.endsWith('_N') && termId.endsWith('_L'));
+      if (isShort) {
+        showToast('Short-circuit prevented! Never connect Live (L) directly to Neutral (N).', true);
+        return;
+      }
+
+      const matchReq = REQUIRED_WIRES.find(r =>
+        (r.from === fromId && r.to === termId) || (r.from === termId && r.to === fromId)
+      );
+      if (!matchReq) {
+        showToast('Invalid patch pair. Follow the Circuit Wiring checklist.', true);
+        return;
+      }
+
+      const existsIdx = activeWires.findIndex(w => w.id === matchReq.id);
+      if (existsIdx >= 0) {
+        activeWires.splice(existsIdx, 1);
+        showToast(`Disconnected: ${matchReq.name}`);
+      } else {
+        activeWires.push({ ...matchReq });
+        showToast(`Connected: ${matchReq.name}`);
+      }
+
+      if (!isCircuitComplete() && state.mainsOn) {
+        state.mainsOn = false;
+        syncTopBarUI();
+      }
+      rebuild3DWires();
+      updateSimulation();
+    }
+
+    function autoCompleteWiring() {
+      activeWires = REQUIRED_WIRES.map(w => ({ ...w }));
+      state.pendingTerminal = null;
+      document.getElementById('pending-terminal-banner').classList.add('hidden');
+      rebuild3DWires();
+      updateSimulation();
+      showToast('All 6 laboratory leads auto-wired and verified.');
+    }
+
+    function clearAllWires() {
+      activeWires = [];
+      state.mainsOn = false;
+      state.pendingTerminal = null;
+      document.getElementById('pending-terminal-banner').classList.add('hidden');
+      rebuild3DWires();
+      syncTopBarUI();
+      updateSimulation();
+      showToast('All 3D jumper leads cleared. Re-wire before energizing.');
+    }
+
+    function toggle3DWiresVisibility() {
+      state.wiresVisible = !state.wiresVisible;
+      wireGroup.visible = state.wiresVisible;
+      document.getElementById('btn-toggle-wires').textContent = state.wiresVisible ? 'Hide 3D' : 'Show 3D';
+    }
+
+    function highlight3DWire(wireId) {
+      highlightedWireId = (highlightedWireId === wireId) ? null : wireId;
+      rebuild3DWires();
+    }
+
+    function renderWiringUI() {
+      const complete = isCircuitComplete();
+      const count = activeWires.length;
+      const box = document.getElementById('wiring-status-box');
+      const txt = document.getElementById('wiring-status-text');
+      const pill = document.getElementById('wiring-count-pill');
+      const dot = document.getElementById('wiring-badge-dot');
+
+      pill.textContent = `${count}/6`;
+      if (complete) {
+        box.className = 'p-2.5 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-[#166534] font-medium flex items-center justify-between';
+        txt.textContent = 'Circuit Verified (Ready for Mains)';
+        dot.className = 'absolute top-1 right-1 w-2 h-2 rounded-full bg-[#16A34A]';
+      } else {
+        box.className = 'p-2.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] font-medium flex items-center justify-between';
+        txt.textContent = `Incomplete Wiring (${6 - count} missing)`;
+        dot.className = 'absolute top-1 right-1 w-2 h-2 rounded-full bg-[#DC2626]';
+      }
+
+      const listEl = document.getElementById('wiring-checklist');
+      listEl.innerHTML = REQUIRED_WIRES.map(req => {
+        const done = activeWires.some(w => w.id === req.id);
+        const hi = highlightedWireId === req.id;
+        return `
+          <div onclick="highlight3DWire('${req.id}')" class="p-2 rounded-lg border cursor-pointer transition flex items-center justify-between ${hi ? 'border-[#2563EB] bg-[#EFF6FF]' : 'border-[#E2E8F0] hover:bg-[#F8FAFC]'}">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${done ? '#16A34A' : '#CBD5E1'}"></span>
+              <span class="truncate text-[11px] font-medium text-[#172033]">${req.name}</span>
+            </div>
+            <span class="font-mono-tech text-[10px] ${done ? 'text-[#16A34A]' : 'text-[#94A3B8]'}">${done ? 'OK' : 'OPEN'}</span>
+          </div>`;
+      }).join('');
+
+      const gridEl = document.getElementById('terminal-buttons-grid');
+      gridEl.innerHTML = TERMINALS.map(t => `
+        <button onclick="handleTerminalClick('${t.id}')" class="px-2 py-1.5 rounded-md border border-[#E2E8F0] hover:border-[#2563EB] hover:bg-[#EFF6FF] text-left text-[11px] font-medium text-[#334155] truncate transition">
+          ${t.label}
+        </button>`).join('');
+    }
+
+    // =========================================================================
+    // 9. RAYCASTER TOOLTIPS, FOCUS CAMERA & CUTAWAY / EXPLODED VIEWS
+    // =========================================================================
+    function on3DPointerMove(ev) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouseNDC.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+      mouseNDC.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(mouseNDC, camera);
+      const hits = raycaster.intersectObjects(interactiveObjects, false);
+      const tt = document.getElementById('raycaster-tooltip');
+
+      if (hits.length > 0) {
+        const info = hits[0].object.userData.interactive;
+        renderer.domElement.style.cursor = 'pointer';
+        document.getElementById('tt-title').textContent = info.title;
+        document.getElementById('tt-desc').textContent = info.desc;
+        tt.style.left = Math.min(window.innerWidth - 250, ev.clientX + 14) + 'px';
+        tt.style.top = Math.min(window.innerHeight - 70, ev.clientY + 14) + 'px';
+        tt.classList.remove('hidden');
+      } else {
+        renderer.domElement.style.cursor = 'grab';
+        tt.classList.add('hidden');
+      }
+    }
+
+    function on3DClick(ev) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouseNDC.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+      mouseNDC.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(mouseNDC, camera);
+      const hits = raycaster.intersectObjects(interactiveObjects, false);
+      if (hits.length === 0) return;
+
+      const info = hits[0].object.userData.interactive;
+      if (info.action) {
+        info.action();
+      } else if (info.focusKey) {
+        focusEquipment(info.focusKey);
+      }
+    }
+
+    const FOCUS_PRESETS = {
+      default:  { pos: new THREE.Vector3(0.2, 4.4, 7.6),  target: new THREE.Vector3(0, 0.95, 0) },
+      variac:   { pos: new THREE.Vector3(-4.2, 2.2, 3.6), target: new THREE.Vector3(-3.85, 0.85, 0.15) },
+      lineRack: { pos: new THREE.Vector3(0.0, 2.4, 4.2),  target: new THREE.Vector3(0.0, 0.80, 0.15) },
+      loadBank: { pos: new THREE.Vector3(4.2, 2.2, 3.6),  target: new THREE.Vector3(3.85, 0.85, 0.15) },
+      meters:   { pos: new THREE.Vector3(0.0, 2.8, 3.2),  target: new THREE.Vector3(0.0, 2.1, -0.9) }
+    };
+
+    function focusEquipment(key) {
+      const preset = FOCUS_PRESETS[key] || FOCUS_PRESETS.default;
+      cameraTween = {
+        startPos: camera.position.clone(),
+        endPos: preset.pos.clone(),
+        startTgt: controls.target.clone(),
+        endTgt: preset.target.clone(),
+        t: 0
+      };
+    }
+
+    function resetCameraView() { focusEquipment('default'); }
+
+    function toggleCutawayQuick() {
+      state.cutaway = !state.cutaway;
+      const op = state.cutaway ? 0.14 : 1.0;
+      [variacCoverMesh, loadCoverMesh].forEach(m => {
+        m.material.transparent = state.cutaway;
+        m.material.opacity = op;
+        m.material.needsUpdate = true;
+      });
+      piCoverMesh.visible = !state.cutaway;
+      document.getElementById('pill-cutaway').textContent = `Cutaway: ${state.cutaway ? 'ON' : 'OFF'}`;
+      document.getElementById('rail-btn-cutaway').classList.toggle('bg-[#EFF6FF]', state.cutaway);
+      document.getElementById('rail-btn-cutaway').classList.toggle('text-[#2563EB]', state.cutaway);
+    }
+
+    function toggleExplodeView() {
+      state.exploded = !state.exploded;
+      document.getElementById('pill-explode').textContent = `Explode: ${state.exploded ? 'ON' : 'OFF'}`;
+      document.getElementById('rail-btn-explode').classList.toggle('bg-[#EFF6FF]', state.exploded);
+      document.getElementById('rail-btn-explode').classList.toggle('text-[#2563EB]', state.exploded);
+    }
+
+    // =========================================================================
+    // 10. TOP CONTROL BAR & STUDIO UI CONTROLLERS (FULLSCREEN + CLEAN VIEW)
+    // =========================================================================
+    function setTestMode(mode) {
+      state.mode = mode;
+      ['OC', 'SC', 'LOAD'].forEach(m => {
+        const btn = document.getElementById(`mode-btn-${m}`);
+        if (m === mode) {
+          btn.className = 'px-2 py-1 text-[11px] font-semibold rounded-md transition bg-white text-[#2563EB] shadow-xs';
+        } else {
+          btn.className = 'px-2 py-1 text-[11px] font-semibold rounded-md transition text-[#475569] hover:text-[#172033]';
+        }
+      });
+
+      const loadSlider = document.getElementById('slider-load');
+      loadSlider.disabled = (mode !== 'LOAD');
+      if (mode === 'SC' && state.vsSet > 120) {
+        state.vsSet = 100;
+        document.getElementById('slider-vs').value = 100;
+      }
+      updateSimulation();
+    }
+
+    function toggleMainsPower() {
+      if (!state.mainsOn && !isCircuitComplete()) {
+        showToast('Circuit incomplete! Click Auto-Wire in Drawer 2 before energizing.', true);
+        toggleDrawer('wiring', true);
+        return;
+      }
+      state.mainsOn = !state.mainsOn;
+      syncTopBarUI();
+      updateSimulation();
+    }
+
+    function toggleShuntReactor() {
+      state.reactorOn = !state.reactorOn;
+      syncTopBarUI();
+      updateSimulation();
+      showToast(state.reactorOn ? 'Shunt Reactor Compensator ON — Ferranti voltage rise compensated!' : 'Shunt Reactor Compensator OFF');
+    }
+
+    function onSliderChange() {
+      state.vsSet = Number(document.getElementById('slider-vs').value);
+      state.lengthKm = Number(document.getElementById('slider-len').value);
+      state.loadPct = Number(document.getElementById('slider-load').value);
+      updateSimulation();
+    }
+
+    function syncTopBarUI() {
+      const btn = document.getElementById('btn-mains-toggle');
+      const led = document.getElementById('mains-led');
+      const lbl = document.getElementById('mains-label');
+      if (state.mainsOn) {
+        btn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition bg-[#F0FDF4] border-[#86EFAC] text-[#15803D] hover:bg-[#DCFCE7]';
+        led.className = 'w-2.5 h-2.5 rounded-full bg-[#16A34A] pulse-soft';
+        lbl.textContent = 'MAINS ON';
+      } else {
+        btn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition bg-[#FEF2F2] border-[#FECACA] text-[#DC2626] hover:bg-[#FEE2E2]';
+        led.className = 'w-2.5 h-2.5 rounded-full bg-[#DC2626]';
+        lbl.textContent = 'MAINS OFF';
+      }
+
+      const rBtn = document.getElementById('btn-reactor-toggle');
+      const rLed = document.getElementById('reactor-led');
+      const rLbl = document.getElementById('reactor-label');
+      rLbl.textContent = state.reactorOn ? 'ON' : 'OFF';
+      if (state.reactorOn) {
+        rBtn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition bg-[#ECFEFF] border-[#67E8F9] text-[#0E7490]';
+        rLed.className = 'w-2 h-2 rounded-full bg-[#06B6D4] pulse-soft';
+      } else {
+        rBtn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition bg-white border-[#CBD5E1] text-[#334155] hover:bg-[#F1F5F9]';
+        rLed.className = 'w-2 h-2 rounded-full bg-[#94A3B8]';
+      }
+    }
+
+    function toggleCleanView() {
+      state.cleanView = !state.cleanView;
+      if (state.cleanView) closeAllDrawers();
+      document.body.classList.toggle('clean-view', state.cleanView);
+      const btn = document.getElementById('btn-clean-view');
+      btn.textContent = state.cleanView ? 'Exit Clean' : 'Clean';
+      btn.classList.toggle('bg-[#2563EB]', state.cleanView);
+      btn.classList.toggle('text-white', state.cleanView);
+      setTimeout(onWindowResize, 40);
+    }
+
+    function toggleFullscreen3D() {
+      // CRITICAL: Request fullscreen on documentElement so #studio-control-bar ALWAYS stays visible!
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {
+          showToast('Fullscreen blocked by browser/iframe sandbox.', true);
+        });
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function toggleDrawer(name, forceOpen = false) {
+      if (state.cleanView) toggleCleanView();
+      const target = (state.activeDrawer === name && !forceOpen) ? null : name;
+      state.activeDrawer = target;
+
+      ['apparatus', 'wiring', 'dso', 'profile', 'table'].forEach(id => {
+        const el = document.getElementById(`drawer-${id}`);
+        const btn = document.getElementById(`rail-btn-${id}`);
+        const isOpen = (id === target);
+        el.classList.toggle('open', isOpen);
+        el.classList.toggle('closed', !isOpen);
+        btn.classList.toggle('bg-[#EFF6FF]', isOpen);
+        btn.classList.toggle('text-[#2563EB]', isOpen);
+      });
+
+      if (target === 'profile') drawVoltageProfile();
+      if (target === 'dso') { drawDSO(performance.now() * 0.001); drawPhasorDiagram(); }
+    }
+
+    function closeAllDrawers() {
+      state.activeDrawer = null;
+      ['apparatus', 'wiring', 'dso', 'profile', 'table'].forEach(id => {
+        document.getElementById(`drawer-${id}`).classList.add('closed');
+        document.getElementById(`drawer-${id}`).classList.remove('open');
+        document.getElementById(`rail-btn-${id}`).classList.remove('bg-[#EFF6FF]', 'text-[#2563EB]');
+      });
+    }
+
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('studio-toast');
+      el.textContent = msg;
+      el.className = `absolute bottom-14 left-1/2 -translate-x-1/2 z-40 px-3.5 py-2 rounded-lg text-xs font-medium shadow-xl border ${isError ? 'bg-[#7F1D1D]/95 border-[#FCA5A5]/40 text-white' : 'bg-[#0F172A]/95 border-[#38BDF8]/40 text-white'}`;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    // =========================================================================
+    // 11. LIVE TELEMETRY, 3D METER UPDATES & GUIDED BANNER
+    // =========================================================================
+    function updateSimulation() {
+      computePhysics();
+      const p = state.phys;
+
+      // Top slider value labels
+      document.getElementById('val-vs').textContent = `${state.vsSet} V`;
+      document.getElementById('val-len').textContent = `${state.lengthKm} km`;
+      document.getElementById('val-load').textContent = `${state.loadPct}%`;
+
+      const vs = p.Vs.abs(), vr = p.Vr.abs(), is = p.Is.abs(), ir = p.Ir.abs();
+      const ferrantiWarn = state.mainsOn && state.mode !== 'SC' && vr > vs * 1.03;
+
+      // Bottom HUD
+      document.getElementById('hud-vs').textContent = `${vs.toFixed(1)} V`;
+      document.getElementById('hud-vr').textContent = `${vr.toFixed(1)} V`;
+      document.getElementById('hud-is').textContent = `${is.toFixed(3)} A`;
+      document.getElementById('hud-ir').textContent = `${ir.toFixed(3)} A`;
+      document.getElementById('hud-delta').textContent = `${p.deltaDeg.toFixed(1)}°`;
+      document.getElementById('hud-adbc').textContent = p.adMinusBc.abs().toFixed(4);
+
+      const fPill = document.getElementById('hud-ferranti-pill');
+      if (!state.mainsOn) {
+        fPill.textContent = 'STANDBY';
+        fPill.className = 'px-2 py-0.5 rounded bg-white/10 text-[#94A3B8] text-[10px]';
+      } else if (state.mode === 'SC') {
+        fPill.textContent = 'S.C. TEST (Vr = 0 V)';
+        fPill.className = 'px-2 py-0.5 rounded bg-[#7C2D12] text-[#FDBA74] text-[10px]';
+      } else if (ferrantiWarn) {
+        fPill.textContent = `FERRANTI RISE: +${p.risePct.toFixed(2)}%`;
+        fPill.className = 'px-2 py-0.5 rounded bg-[#991B1B] text-[#FECACA] text-[10px] font-bold';
+      } else {
+        fPill.textContent = `ΔV: ${p.risePct >= 0 ? '+' : ''}${p.risePct.toFixed(2)}%`;
+        fPill.className = 'px-2 py-0.5 rounded bg-[#065F46] text-[#A7F3D0] text-[10px]';
+      }
+
+      // Update ABCD Drawer readouts
+      document.getElementById('abcd-a-val').textContent = `${p.A.abs().toFixed(4)} ∠ ${p.A.argDeg().toFixed(2)}°`;
+      document.getElementById('abcd-b-val').textContent = `${p.B.abs().toFixed(2)} ∠ ${p.B.argDeg().toFixed(1)}° Ω`;
+      document.getElementById('abcd-c-val').textContent = `${(p.C.abs() * 1000).toFixed(3)} mS ∠ ${p.C.argDeg().toFixed(1)}°`;
+      document.getElementById('abcd-d-val').textContent = `${p.D.abs().toFixed(4)} ∠ ${p.D.argDeg().toFixed(2)}°`;
+      document.getElementById('ad-bc-badge').textContent = `|AD − BC| = ${p.adMinusBc.abs().toFixed(4)}`;
+      document.getElementById('abcd-pi-cmp').textContent = `${p.Api.abs().toFixed(4)} ∠ ${p.Api.argDeg().toFixed(2)}°`;
+      document.getElementById('ferranti-approx-val').textContent = `${p.ferrantiApproxVr.toFixed(1)} V`;
+      document.getElementById('ferranti-rise-badge').textContent = `Rise: ${p.risePct >= 0 ? '+' : ''}${p.risePct.toFixed(2)}%`;
+
+      // Update DSO footer readouts
+      document.getElementById('dso-vs-val').textContent = `${vs.toFixed(1)} V`;
+      document.getElementById('dso-vr-val').textContent = `${vr.toFixed(1)} V`;
+      document.getElementById('dso-is-val').textContent = `${is.toFixed(3)} A`;
+      document.getElementById('phasor-angle-readout').textContent = `δ = ${p.deltaDeg.toFixed(2)}°`;
+
+      // Guided Step Banner
+      const banner = document.getElementById('guided-step-text');
+      if (!isCircuitComplete()) {
+        banner.innerHTML = 'Wiring incomplete — open <b>Circuit Wiring</b> (Drawer 2) or click <b>Auto-Wire</b>.';
+      } else if (!state.mainsOn) {
+        banner.innerHTML = 'Circuit verified. Click <b>MAINS ON</b> in the top control bar to energize the transmission line.';
+      } else if (state.mode === 'OC') {
+        banner.innerHTML = ferrantiWarn
+          ? `<b>O.C. Test:</b> Ferranti rise detected (<b>V<sub>r</sub> = ${vr.toFixed(1)} V &gt; V<sub>s</sub> = ${vs.toFixed(1)} V</b>). Record reading or toggle Shunt Reactor ON!`
+          : `<b>O.C. Test Active:</b> Measure V<sub>s</sub>, V<sub>r</sub>, I<sub>s</sub> to compute A = V<sub>s</sub>/V<sub>r</sub> and C = I<sub>s</sub>/V<sub>r</sub>.`;
+      } else if (state.mode === 'SC') {
+        banner.innerHTML = `<b>S.C. Test Active (V<sub>r</sub> = 0 V):</b> I<sub>r</sub> = ${ir.toFixed(3)} A. Record reading to compute B = V<sub>s</sub>/I<sub>r</sub> and D = I<sub>s</sub>/I<sub>r</sub>.`;
+      } else {
+        banner.innerHTML = state.reactorOn
+          ? `<b>Shunt Reactor ON:</b> Receiving voltage stabilized at <b>${vr.toFixed(1)} V</b> (ΔV = ${p.risePct.toFixed(2)}%).`
+          : `<b>Ferranti Load Study (${state.loadPct}% Load):</b> Slide Load toward 0% or Length toward 400 km to see Ferranti rise.`;
+      }
+
+      // Update 3D Panel Meters
+      if (meterPanels.vs) {
+        meterPanels.vs.draw(vs, `${(vs * 0.66).toFixed(1)} kV eq`, false);
+        meterPanels.is.draw(is, `∠${p.Is.argDeg().toFixed(1)}°`, false);
+        meterPanels.vr.draw(vr, ferrantiWarn ? 'FERRANTI RISE!' : `${(vr * 0.66).toFixed(1)} kV eq`, ferrantiWarn);
+        meterPanels.ir.draw(ir, state.mode === 'SC' ? 'SHORT CKT' : `∠${p.Ir.argDeg().toFixed(1)}°`, false);
+        meterPanels.ph.draw(Math.abs(p.deltaDeg), `ΔV ${p.risePct >= 0 ? '+' : ''}${p.risePct.toFixed(1)}%`, ferrantiWarn);
+      }
+
+      // Update 3D Knobs, Switches & Pilot Lamps
+      if (variacKnobGroup) {
+        variacKnobGroup.rotation.z = -((state.vsSet / 230) * 4.71 - 2.35);
+      }
+      if (loadKnobGroup) {
+        loadKnobGroup.rotation.z = -((state.loadPct / 100) * 4.2 - 2.1);
+      }
+      if (modeSwitchLever) {
+        modeSwitchLever.rotation.z = state.mode === 'OC' ? 0.55 : (state.mode === 'SC' ? 0 : -0.55);
+      }
+      if (reactorLever) {
+        reactorLever.rotation.x = state.reactorOn ? -0.45 : 0.45;
+      }
+      if (mainsPilotMat) {
+        mainsPilotMat.color.setHex(state.mainsOn ? 0x22C55E : 0xDC2626);
+        mainsPilotMat.emissive.setHex(state.mainsOn ? 0x16A34A : 0x991B1B);
+        mainsPilotMat.emissiveIntensity = state.mainsOn ? 1.4 : 0.25;
+      }
+      if (reactorPilotMat) {
+        reactorPilotMat.color.setHex(state.reactorOn ? 0x06B6D4 : 0x64748B);
+        reactorPilotMat.emissive.setHex(state.reactorOn ? 0x0891B2 : 0x0F172A);
+        reactorPilotMat.emissiveIntensity = state.reactorOn ? 1.4 : 0.1;
+      }
+
+      if (state.activeDrawer === 'profile') drawVoltageProfile();
+      if (state.activeDrawer === 'dso') drawPhasorDiagram();
+    }
+
+    // =========================================================================
+    // 12. HIGH-DPI 2D INSTRUMENTS: DSO, PHASOR DIAGRAM & VOLTAGE PROFILE V(x)
+    // =========================================================================
+    function sizeHiDPICanvas(canvas) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(200, Math.floor(rect.width));
+      const h = Math.max(140, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function dsoCycleTimebase() {
+      const opts = [2, 5, 10];
+      state.dsoTimeDivMs = opts[(opts.indexOf(state.dsoTimeDivMs) + 1) % opts.length];
+      document.getElementById('dso-tdiv-btn').textContent = `${state.dsoTimeDivMs} ms/div`;
+    }
+
+    function dsoTogglePause() {
+      state.dsoPaused = !state.dsoPaused;
+      document.getElementById('dso-run-btn').textContent = state.dsoPaused ? 'HOLD' : 'RUN';
+    }
+
+    function drawDSO(timeSec) {
+      const canvas = document.getElementById('dso-canvas');
+      if (!canvas) return;
+      const { ctx, w, h } = sizeHiDPICanvas(canvas);
+
+      ctx.fillStyle = '#070D19';
+      ctx.fillRect(0, 0, w, h);
+
+      // Graticule grid (10x8)
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 10; i++) {
+        const x = (i / 10) * w;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let j = 1; j < 8; j++) {
+        const y = (j / 8) * h;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+      // Center axis
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+
+      const p = state.phys;
+      const totalSec = (state.dsoTimeDivMs * 10) / 1000;
+      const vPeakScale = (h * 0.42) / (260 * Math.SQRT2);
+      const iPeakScale = (h * 0.36) / (2.5 * Math.SQRT2);
+      const phaseDrift = state.dsoPaused ? 0 : (timeSec * 0.6);
+
+      const plotWave = (cpx, scale, color, width = 2) => {
+        const mag = cpx.abs() * Math.SQRT2;
+        const ang = cpx.argRad();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        for (let px = 0; px <= w; px += 2) {
+          const t = (px / w) * totalSec;
+          const y = h / 2 - Math.sin(LINE_CONST.omega * t + ang + phaseDrift) * mag * scale;
+          if (px === 0) ctx.moveTo(px, y); else ctx.lineTo(px, y);
+        }
+        ctx.stroke();
+      };
+
+      plotWave(p.Vs, vPeakScale, '#38BDF8', 2.2); // Vs Cyan
+      plotWave(p.Vr, vPeakScale, '#F59E0B', 2.2); // Vr Amber
+      plotWave(p.Is, iPeakScale, '#34D399', 1.5); // Is Emerald
+    }
+
+    function drawPhasorDiagram() {
+      const canvas = document.getElementById('phasor-canvas');
+      if (!canvas) return;
+      const { ctx, w, h } = sizeHiDPICanvas(canvas);
+
+      ctx.fillStyle = '#070D19';
+      ctx.fillRect(0, 0, w, h);
+
+      const cx = w * 0.32, cy = h * 0.56;
+      const maxR = Math.min(w * 0.56, h * 0.42);
+
+      // Reference polar rings
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.lineWidth = 1;
+      [0.5, 1.0].forEach(f => {
+        ctx.beginPath(); ctx.arc(cx, cy, maxR * f, 0, Math.PI * 2); ctx.stroke();
+      });
+      ctx.beginPath(); ctx.moveTo(16, cy); ctx.lineTo(w - 16, cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, 12); ctx.lineTo(cx, h - 12); ctx.stroke();
+
+      const p = state.phys;
+      if (p.Vs.abs() < 0.5) {
+        ctx.fillStyle = '#64748B';
+        ctx.font = '12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Energize Mains to view live phasors', w / 2, h / 2);
+        return;
+      }
+
+      // Rotate all phasors so Vr lies along 0° (or Vs if SC)
+      const refAng = state.mode === 'SC' ? p.Vs.argRad() : p.Vr.argRad();
+      const vScale = maxR / 265;
+      const iScale = (maxR * 0.72) / Math.max(0.4, p.Is.abs(), p.Ir.abs());
+
+      const drawArrow = (cpx, scale, color, label) => {
+        const mag = cpx.abs() * scale;
+        if (mag < 2) return;
+        const ang = -(cpx.argRad() - refAng);
+        const ex = cx + Math.cos(ang) * mag;
+        const ey = cy + Math.sin(ang) * mag;
+
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.stroke();
+
+        // Arrowhead
+        const head = 8;
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(ex - head * Math.cos(ang - 0.35), ey - head * Math.sin(ang - 0.35));
+        ctx.lineTo(ex - head * Math.cos(ang + 0.35), ey - head * Math.sin(ang + 0.35));
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.font = 'bold 11px "JetBrains Mono", monospace';
+        ctx.fillText(label, ex + 8, ey - 4);
+      };
+
+      drawArrow(p.Vr, vScale, '#F59E0B', `Vr (${p.Vr.abs().toFixed(0)}V)`);
+      drawArrow(p.Vs, vScale, '#38BDF8', `Vs (${p.Vs.abs().toFixed(0)}V)`);
+      drawArrow(p.Is, iScale, '#34D399', `Is (${p.Is.abs().toFixed(2)}A)`);
+      if (p.Ir.abs() > 0.005) drawArrow(p.Ir, iScale, '#A78BFA', `Ir (${p.Ir.abs().toFixed(2)}A)`);
+    }
+
+    function drawVoltageProfile() {
+      const canvas = document.getElementById('profile-canvas');
+      if (!canvas) return;
+      const { ctx, w, h } = sizeHiDPICanvas(canvas);
+
+      ctx.fillStyle = '#070D19';
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = { l: 44, r: 16, t: 18, b: 30 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      const p = state.phys;
+      const maxV = Math.max(260, state.vsSet * 1.25);
+
+      // Grid + Y-axis labels
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.t + (i / 4) * ph;
+        const vVal = maxV * (1 - i / 4);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+        ctx.fillText(vVal.toFixed(0) + 'V', pad.l - 6, y + 3);
+      }
+
+      // X-axis labels
+      ctx.textAlign = 'center';
+      for (let i = 0; i <= 4; i++) {
+        const x = pad.l + (i / 4) * pw;
+        const km = (state.lengthKm * i / 4).toFixed(0);
+        ctx.fillText(`${km}km`, x, h - 10);
+      }
+
+      // Reference flat Vs dashed line
+      if (state.mainsOn && state.vsSet > 0) {
+        const yVs = pad.t + ph * (1 - state.vsSet / maxV);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+        ctx.beginPath(); ctx.moveTo(pad.l, yVs); ctx.lineTo(pad.l + pw, yVs); ctx.stroke();
+        ctx.restore();
+      }
+
+      const plotCurve = (pts, color, dashed = false) => {
+        if (!pts || pts.length === 0) return;
+        ctx.save();
+        if (dashed) ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        pts.forEach((pt, idx) => {
+          const x = pad.l + (pt.x / state.lengthKm) * pw;
+          const y = pad.t + ph * (1 - Math.min(maxV, pt.v) / maxV);
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      plotCurve(p.profileUncomp, '#F87171', false);
+      plotCurve(p.profileComp, '#34D399', true);
+
+      // Active 6-stage section dots
+      if (state.mainsOn) {
+        p.sectionVoltages.forEach((v, k) => {
+          const x = pad.l + (k / LINE_CONST.sections) * pw;
+          const y = pad.t + ph * (1 - Math.min(maxV, v) / maxV);
+          ctx.fillStyle = state.reactorOn ? '#34D399' : '#FBBF24';
+          ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+    }
+
+    // =========================================================================
+    // 13. OBSERVATION TABLE & CSV EXPORT
+    // =========================================================================
+    function recordObservation() {
+      if (!state.mainsOn) {
+        showToast('Switch MAINS ON before recording an observation.', true);
+        return;
+      }
+      const p = state.phys;
+      const row = {
+        idx: state.observations.length + 1,
+        mode: state.mode + (state.reactorOn ? '+R' : ''),
+        rawMode: state.mode,
+        reactor: state.reactorOn,
+        lenKm: state.lengthKm,
+        loadPct: state.mode === 'LOAD' ? state.loadPct : 0,
+        vs: Number(p.Vs.abs().toFixed(2)),
+        vr: Number(p.Vr.abs().toFixed(2)),
+        is: Number(p.Is.abs().toFixed(4)),
+        ir: Number(p.Ir.abs().toFixed(4)),
+        risePct: Number(p.risePct.toFixed(2)),
+        A_mag: Number(p.A.abs().toFixed(4)),
+        B_mag: Number(p.B.abs().toFixed(2)),
+        C_mS: Number((p.C.abs() * 1000).toFixed(3)),
+        D_mag: Number(p.D.abs().toFixed(4)),
+        adBc: Number(p.adMinusBc.abs().toFixed(4))
+      };
+      state.observations.push(row);
+      renderObservationTable();
+      showToast(`Recorded #${row.idx} (${row.mode}, ${row.lenKm} km)`);
+    }
+
+    function clearObservations() {
+      state.observations = [];
+      renderObservationTable();
+    }
+
+    function renderObservationTable() {
+      const tbody = document.getElementById('obs-table-body');
+      if (state.observations.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-[#94A3B8] font-sans">Energize Mains and click <b>+ Record Current Reading</b> to log observations.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = state.observations.map(r => `
+        <tr class="hover:bg-[#F8FAFC]">
+          <td class="p-2 text-[#64748B]">${r.idx}</td>
+          <td class="p-2 font-bold text-[#172033]">${r.mode}</td>
+          <td class="p-2">${r.lenKm}</td>
+          <td class="p-2 text-[#2563EB]">${r.vs.toFixed(1)}</td>
+          <td class="p-2 text-[#D97706]">${r.vr.toFixed(1)}</td>
+          <td class="p-2 text-[#059669]">${r.is.toFixed(3)}</td>
+          <td class="p-2 text-[#7C3AED]">${r.ir.toFixed(3)}</td>
+          <td class="p-2">${r.rawMode === 'SC' ? `|B|=${r.B_mag}Ω` : `${r.risePct >= 0 ? '+' : ''}${r.risePct}%`}</td>
+        </tr>`).join('');
+
+      const ocRow = state.observations.find(r => r.rawMode === 'OC' && !r.reactor);
+      const scRow = state.observations.find(r => r.rawMode === 'SC' && (!ocRow || r.lenKm === ocRow.lenKm));
+      const sumEl = document.getElementById('obs-abcd-summary');
+      if (ocRow && scRow) {
+        const expA = ocRow.vs / (ocRow.vr || 1);
+        const expC = ocRow.is / (ocRow.vr || 1);
+        const expB = scRow.vs / (scRow.ir || 1);
+        const expD = scRow.is / (scRow.ir || 1);
+        sumEl.innerHTML = `<b>Experimental ABCD (${ocRow.lenKm} km):</b> |A|=${expA.toFixed(4)}, |B|=${expB.toFixed(2)} Ω, |C|=${(expC * 1000).toFixed(3)} mS, |D|=${expD.toFixed(4)} • Exact |AD−BC| = <b class="text-[#15803D]">1.0000</b>`;
+      }
+    }
+
+    function exportObservationsCSV() {
+      if (state.observations.length === 0) {
+        showToast('No observations recorded yet.', true);
+        return;
+      }
+      const headers = ['SlNo', 'Mode', 'Length_km', 'Load_Pct', 'Vs_V', 'Vr_V', 'Is_A', 'Ir_A', 'VoltageRise_Pct', 'A_mag', 'B_Ohm', 'C_mS', 'D_mag', 'AD_minus_BC'];
+      const lines = [headers.join(',')];
+      state.observations.forEach(r => {
+        lines.push([r.idx, r.mode, r.lenKm, r.loadPct, r.vs, r.vr, r.is, r.ir, r.risePct, r.A_mag, r.B_mag, r.C_mS, r.D_mag, r.adBc].join(','));
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'EEPC3204_Exp01_ABCD_Ferranti_Observations.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV exported successfully.');
+    }
+
+    // =========================================================================
+    // 14. ANIMATION LOOP & RESIZE HANDLER
+    // =========================================================================
+    function onWindowResize() {
+      const container = document.getElementById('viewport-container');
+      if (!container || !renderer || !camera) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      if (state.activeDrawer === 'profile') drawVoltageProfile();
+      if (state.activeDrawer === 'dso') { drawDSO(performance.now() * 0.001); drawPhasorDiagram(); }
+    }
+
+    function animate(nowMs) {
+      requestAnimationFrame(animate);
+      const t = nowMs * 0.001;
+
+      // Smooth Camera Focus Tween
+      if (cameraTween) {
+        cameraTween.t = Math.min(1, cameraTween.t + 0.055);
+        const ease = 1 - Math.pow(1 - cameraTween.t, 3);
+        camera.position.lerpVectors(cameraTween.startPos, cameraTween.endPos, ease);
+        controls.target.lerpVectors(cameraTween.startTgt, cameraTween.endTgt, ease);
+        if (cameraTween.t >= 1) cameraTween = null;
+      }
+
+      // Smooth Exploded View Interpolation
+      const expFactor = state.exploded ? 1 : 0;
+      for (let i = 0; i < explodeParts.length; i++) {
+        const ep = explodeParts[i];
+        const targetPos = ep.basePos.clone().addScaledVector(ep.explodeOffset, expFactor);
+        ep.obj.position.lerp(targetPos, 0.09);
+      }
+
+      // Animate Shunt Capacitance Charging Current LEDs on 6 Pi-Sections
+      const pulse = 0.85 + 0.15 * Math.sin(t * 7.5);
+      for (let k = 0; k < piSectionLeds.length; k++) {
+        const ic = state.phys.sectionChargingI[k] || 0;
+        const norm = Math.min(1.6, ic / 0.055);
+        const mat = piSectionLeds[k];
+        if (state.mainsOn && norm > 0.02) {
+          const isRising = state.phys.risePct > 3 && k >= 3;
+          mat.color.setHex(isRising ? 0xF59E0B : 0x38BDF8);
+          mat.emissive.setHex(isRising ? 0xD97706 : 0x0EA5E9);
+          mat.emissiveIntensity = norm * 1.45 * pulse;
+        } else {
+          mat.color.setHex(0x334155);
+          mat.emissive.setHex(0x0F172A);
+          mat.emissiveIntensity = 0.05;
+        }
+      }
+
+      // Live DSO Refresh when Drawer 3 is open
+      if (state.activeDrawer === 'dso') {
+        drawDSO(t);
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 15. INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initThreeScene();
+      setTestMode('OC');
+      syncTopBarUI();
+      updateSimulation();
+      requestAnimationFrame(animate);
+    });
+  
+    // Ensure 3D WebGL canvas & overlays resize cleanly on fullscreen transitions
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => {
+      document.addEventListener(ev, () => {
+        window.dispatchEvent(new Event('resize'));
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
+      });
+    });
+</script>
+</body>
+</html>

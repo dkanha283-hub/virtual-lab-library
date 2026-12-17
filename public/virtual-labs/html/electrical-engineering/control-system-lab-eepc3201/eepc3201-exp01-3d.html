@@ -1,0 +1,2716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EEPC3201 Exp 01 — PID Controller &amp; DC Position Servomotor 3D Virtual Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg-viewport: #0b1120;
+      --panel-bg: rgba(15, 23, 42, 0.90);
+      --panel-border: rgba(148, 163, 184, 0.22);
+      --accent-cyan: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-viewport);
+      color: #e2e8f0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    /* CRITICAL FULLSCREEN & CLEAN VIEW RULE:
+       #top-control-bar MUST NEVER BE HIDDEN in Fullscreen OR Clean View! */
+    #top-control-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 60;
+      display: flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem 0.7rem;
+      padding: 0.45rem 0.8rem;
+      background: rgba(10, 15, 29, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.24);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Clean View hides ONLY non-essential panels, NEVER #top-control-bar */
+    body.clean-view #left-rail,
+    body.clean-view #drawer-panel,
+    body.clean-view #viewport-hud,
+    body.clean-view #procedure-banner {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateX(-16px);
+    }
+
+    body.clean-view #top-control-bar {
+      display: flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background: radial-gradient(circle at 50% 35%, #16233c 0%, #0b1120 70%, #060913 100%);
+    }
+
+    /* Left Vertical Icon Rail */
+    #left-rail {
+      position: fixed;
+      top: 76px;
+      left: 12px;
+      z-index: 45;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 6px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .rail-btn {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: rgba(30, 41, 59, 0.55);
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .rail-btn:hover {
+      background: rgba(56, 189, 248, 0.16);
+      color: #e0f2fe;
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .rail-btn.active {
+      background: rgba(56, 189, 248, 0.24);
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.65);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+    }
+
+    .rail-btn .rail-tip {
+      position: absolute;
+      left: 54px;
+      white-space: nowrap;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-4px);
+      transition: all 0.15s ease;
+      z-index: 80;
+    }
+
+    .rail-btn:hover .rail-tip {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Collapsible Drawer Panel */
+    #drawer-panel {
+      position: fixed;
+      top: 76px;
+      left: 74px;
+      bottom: 14px;
+      width: min(410px, calc(100vw - 88px));
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.93);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    #drawer-panel.closed {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-18px);
+    }
+
+    .drawer-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+    }
+
+    .drawer-scroll::-webkit-scrollbar { width: 6px; }
+    .drawer-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: #1e293b;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+      cursor: pointer;
+    }
+
+    input[type="range"].slider-amber::-webkit-slider-thumb { background: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, 0.6); }
+    input[type="range"].slider-emerald::-webkit-slider-thumb { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.6); }
+    input[type="range"].slider-violet::-webkit-slider-thumb { background: #a78bfa; box-shadow: 0 0 8px rgba(167, 139, 250, 0.6); }
+
+    /* Raycaster 3D Hover Tooltip */
+    #hover-tooltip {
+      position: fixed;
+      z-index: 70;
+      pointer-events: none;
+      padding: 7px 11px;
+      border-radius: 9px;
+      background: rgba(9, 14, 28, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      font-size: 11.5px;
+      line-height: 1.35;
+      max-width: 240px;
+      display: none;
+    }
+
+    /* Stability Alert Banner */
+    #stability-alert {
+      position: fixed;
+      top: 76px;
+      right: 16px;
+      z-index: 55;
+      max-width: 340px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(127, 29, 29, 0.94);
+      border: 1px solid rgba(251, 113, 133, 0.75);
+      box-shadow: 0 10px 28px rgba(244, 63, 94, 0.35);
+      display: none;
+      animation: pulseWarn 1.4s infinite ease-in-out;
+    }
+
+    @keyframes pulseWarn {
+      0%, 100% { box-shadow: 0 0 14px rgba(244, 63, 94, 0.35); }
+      50% { box-shadow: 0 0 26px rgba(244, 63, 94, 0.75); }
+    }
+
+    /* Viewport Live HUD (Bottom-Right) */
+    #viewport-hud {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      z-index: 35;
+      background: rgba(10, 15, 29, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 11px;
+      min-width: 240px;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    /* Toast notification */
+    #toast-msg {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 90;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #e0f2fe;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.5);
+    }
+
+    #toast-msg.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .ctrl-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .metric-card {
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D WebGL Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- TOP STUDIO CONTROL BAR (NEVER HIDDEN IN FULLSCREEN OR CLEAN VIEW) -->
+  <header id="top-control-bar">
+    <!-- Experiment Identity -->
+    <div class="flex items-center gap-2 pr-2 border-r border-slate-700/70">
+      <div class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8]"></div>
+      <div class="leading-tight">
+        <div class="text-[11px] font-bold tracking-wider uppercase text-sky-300">EEPC3201 · EXP 01</div>
+        <div class="text-[10px] text-slate-400 hidden sm:block">PID DC Position Servomotor</div>
+      </div>
+    </div>
+
+    <!-- Mains Power ON/OFF -->
+    <button id="btn-power" onclick="togglePower()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition bg-slate-800 border-slate-600 text-slate-200 hover:border-emerald-400">
+      <span id="power-led" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+      <span id="power-label">POWER OFF</span>
+    </button>
+
+    <!-- Setpoint Angle theta_ref -->
+    <div class="ctrl-pill">
+      <span class="text-[11px] font-semibold text-amber-300">&theta;<sub>ref</sub></span>
+      <input id="slider-ref" type="range" min="0" max="300" step="5" value="90" class="studio-slider slider-amber w-20 sm:w-24" oninput="onControlParamChange('ref', this.value)" />
+      <span id="val-ref" class="font-mono-tech text-[11px] font-bold text-amber-200 w-9 text-right">90&deg;</span>
+    </div>
+
+    <!-- Kp Slider -->
+    <div class="ctrl-pill">
+      <span class="text-[11px] font-semibold text-sky-300">K<sub>p</sub></span>
+      <input id="slider-kp" type="range" min="0" max="25" step="0.1" value="4.0" class="studio-slider w-16 sm:w-20" oninput="onControlParamChange('kp', this.value)" />
+      <span id="val-kp" class="font-mono-tech text-[11px] font-bold text-sky-200 w-8 text-right">4.0</span>
+    </div>
+
+    <!-- Ki Slider -->
+    <div class="ctrl-pill">
+      <span class="text-[11px] font-semibold text-emerald-300">K<sub>i</sub></span>
+      <input id="slider-ki" type="range" min="0" max="15" step="0.1" value="0.8" class="studio-slider slider-emerald w-16 sm:w-20" oninput="onControlParamChange('ki', this.value)" />
+      <span id="val-ki" class="font-mono-tech text-[11px] font-bold text-emerald-200 w-8 text-right">0.8</span>
+    </div>
+
+    <!-- Kd Slider -->
+    <div class="ctrl-pill">
+      <span class="text-[11px] font-semibold text-violet-300">K<sub>d</sub></span>
+      <input id="slider-kd" type="range" min="0" max="5" step="0.05" value="0.45" class="studio-slider slider-violet w-16 sm:w-20" oninput="onControlParamChange('kd', this.value)" />
+      <span id="val-kd" class="font-mono-tech text-[11px] font-bold text-violet-200 w-9 text-right">0.45</span>
+    </div>
+
+    <!-- Apply Step Button -->
+    <button id="btn-step" onclick="applyStepResponse()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 shadow-[0_0_14px_rgba(56,189,248,0.4)] transition active:scale-95">
+      &#9654; Apply Step
+    </button>
+
+    <!-- Studio Inspection Buttons -->
+    <div class="flex items-center gap-1 ml-auto">
+      <button id="btn-cutaway" onclick="toggleCutawayQuick()" title="Cutaway View (Internal Gears &amp; Armature)" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 text-slate-200 transition">
+        Cutaway
+      </button>
+      <button id="btn-explode" onclick="toggleExplodeView()" title="Exploded Assembly View" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 text-slate-200 transition">
+        Explode
+      </button>
+      <button onclick="resetCameraView()" title="Reset 3D Camera" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 text-slate-200 transition">
+        Reset Cam
+      </button>
+      <button id="btn-clean" onclick="toggleCleanView()" title="Toggle Clean View (Top Bar Always Visible)" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 text-slate-200 transition">
+        Clean
+      </button>
+      <button id="btn-fullscreen" onclick="toggleFullscreen3D()" title="Fullscreen Studio Mode" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-sky-500/40 text-sky-300 transition">
+        &#x26F6; Full
+      </button>
+    </div>
+  </header>
+
+  <!-- STABILITY WARNING BANNER -->
+  <div id="stability-alert">
+    <div class="flex items-center gap-2 text-rose-200 font-bold text-xs uppercase tracking-wide">
+      <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+      <span>Instability Warning — RHP Poles Detected</span>
+    </div>
+    <p id="stability-alert-detail" class="text-[11px] text-rose-100/90 mt-1 leading-snug font-mono-tech">
+      Routh-Hurwitz violated: K<sub>i</sub> &ge; K<sub>p</sub>(4 + 16K<sub>d</sub>). Reduce K<sub>i</sub> or increase K<sub>p</sub>/K<sub>d</sub>.
+    </p>
+  </div>
+
+  <!-- LEFT VERTICAL ICON RAIL (5 DRAWERS) -->
+  <nav id="left-rail" aria-label="Laboratory Modules">
+    <button class="rail-btn active" data-drawer="apparatus" onclick="selectDrawer('apparatus')">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+      <span class="rail-tip">1. Apparatus &amp; Procedure</span>
+    </button>
+    <button class="rail-btn" data-drawer="wiring" onclick="selectDrawer('wiring')">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      <span class="rail-tip">2. Closed-Loop Wiring</span>
+    </button>
+    <button class="rail-btn" data-drawer="dso" onclick="selectDrawer('dso')">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13h3l2.5-7 4 14 2.5-7H21"/></svg>
+      <span class="rail-tip">3. Step Response DSO</span>
+    </button>
+    <button class="rail-btn" data-drawer="stability" onclick="selectDrawer('stability')">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+      <span class="rail-tip">4. Root-Locus &amp; Bode</span>
+    </button>
+    <button class="rail-btn" data-drawer="table" onclick="selectDrawer('table')">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+      <span class="rail-tip">5. Observation Table &amp; CSV</span>
+    </button>
+  </nav>
+
+  <!-- COLLAPSIBLE DRAWER PANEL -->
+  <aside id="drawer-panel">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-700/80 bg-slate-900/70">
+      <div>
+        <h2 id="drawer-title" class="text-sm font-bold text-slate-100">Apparatus &amp; Procedure</h2>
+        <p id="drawer-subtitle" class="text-[11px] text-slate-400">BPUT EEPC3201 / ETPC3201 · Sem 5 Control Lab</p>
+      </div>
+      <button onclick="closeDrawer()" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-sm" title="Collapse Drawer">&times;</button>
+    </div>
+
+    <!-- DRAWER 1: APPARATUS & PROCEDURE -->
+    <div id="pane-apparatus" class="drawer-scroll space-y-3.5">
+      <div class="metric-card space-y-1.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Experiment Aim</div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Analyze the closed-loop time-domain step response and stability margins of a second-order armature-controlled DC position servomotor under P, PI, PD, and PID control laws.
+        </p>
+      </div>
+
+      <div class="metric-card space-y-2">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-amber-400">SI Plant &amp; PID Equations</div>
+        <div class="font-mono-tech text-[11px] bg-slate-950/80 p-2.5 rounded-lg border border-slate-700/70 space-y-1 text-slate-200">
+          <div>G(s) = K<sub>m</sub> / [s(&tau;<sub>m</sub>s + 1)] = 4.0 / [s(0.25s + 1)]</div>
+          <div>u(t) = K<sub>p</sub>e(t) + K<sub>i</sub>&int;e dt + K<sub>d</sub>(de/dt)</div>
+          <div class="text-sky-300">Char. Eq: s&sup3; + (4+16K<sub>d</sub>)s&sup2; + 16K<sub>p</sub>s + 16K<sub>i</sub> = 0</div>
+          <div class="text-emerald-300">Routh Stability: K<sub>i</sub> &lt; K<sub>p</sub>(4 + 16K<sub>d</sub>)</div>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 text-[10.5px] font-mono-tech text-slate-300 pt-1">
+          <div class="bg-slate-900/80 px-2 py-1 rounded">K<sub>m</sub> = 4.0 rad/s&middot;V</div>
+          <div class="bg-slate-900/80 px-2 py-1 rounded">&tau;<sub>m</sub> = 0.25 s</div>
+          <div class="bg-slate-900/80 px-2 py-1 rounded">V<sub>sat</sub> = &plusmn;24 V</div>
+        </div>
+      </div>
+
+      <!-- Camera Focus Shortcuts -->
+      <div class="metric-card space-y-2">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300">3D Bench Camera Focus</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="focusEquipment('bench')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/20 border border-slate-700 text-xs text-slate-200 transition">Full ESD Bench</button>
+          <button onclick="focusEquipment('controller')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/20 border border-slate-700 text-xs text-slate-200 transition">PID Trainer Console</button>
+          <button onclick="focusEquipment('servo')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/20 border border-slate-700 text-xs text-slate-200 transition">DC Servomotor Rig</button>
+          <button onclick="focusEquipment('dso')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/20 border border-slate-700 text-xs text-slate-200 transition">3D DSO Oscilloscope</button>
+        </div>
+      </div>
+
+      <!-- Quick Tuning Presets -->
+      <div class="metric-card space-y-2">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Standard Control Presets</div>
+        <div class="grid grid-cols-1 gap-1.5">
+          <button onclick="applyPreset('overdamped')" class="text-left px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs flex justify-between items-center">
+            <span>Overdamped P-Only (&zeta; &gt; 1)</span>
+            <span class="font-mono-tech text-[10px] text-slate-400">0.2 / 0 / 0</span>
+          </button>
+          <button onclick="applyPreset('underdamped')" class="text-left px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs flex justify-between items-center">
+            <span>Underdamped P-Only (&zeta; = 0.25)</span>
+            <span class="font-mono-tech text-[10px] text-amber-300">4.0 / 0 / 0</span>
+          </button>
+          <button onclick="applyPreset('pd')" class="text-left px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs flex justify-between items-center">
+            <span>Critically Damped PD (&zeta; &approx; 0.70)</span>
+            <span class="font-mono-tech text-[10px] text-sky-300">4.0 / 0 / 0.45</span>
+          </button>
+          <button onclick="applyPreset('pid')" class="text-left px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs flex justify-between items-center">
+            <span>Tuned PID (Fast + Zero e<sub>ss</sub>)</span>
+            <span class="font-mono-tech text-[10px] text-emerald-300">6.5 / 2.2 / 0.65</span>
+          </button>
+          <button onclick="applyPreset('unstable')" class="text-left px-2.5 py-1.5 rounded-lg bg-rose-950/50 hover:bg-rose-900/50 border border-rose-700/50 text-xs flex justify-between items-center text-rose-200">
+            <span>Routh Unstable Regime (RHP Poles)</span>
+            <span class="font-mono-tech text-[10px] text-rose-300">2.0 / 10.5 / 0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Optional Load Disturbance Torque -->
+      <div class="metric-card space-y-1.5">
+        <div class="flex justify-between items-center">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-violet-300">Load Disturbance Torque (&tau;<sub>d</sub>)</span>
+          <span id="val-disturb" class="font-mono-tech text-xs font-bold text-violet-200">0.0 V-eq</span>
+        </div>
+        <input id="slider-disturb" type="range" min="0" max="4" step="0.2" value="0" class="studio-slider slider-violet w-full" oninput="onControlParamChange('disturb', this.value)" />
+        <p class="text-[10.5px] text-slate-400">Apply a constant shaft load torque to observe steady-state error under P/PD vs. zero e<sub>ss</sub> with Integral action K<sub>i</sub> &gt; 0.</p>
+      </div>
+
+      <!-- Step-by-step Lab Procedure -->
+      <div class="metric-card space-y-1.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Lab Procedure</div>
+        <ol class="text-[11.5px] text-slate-300 space-y-1 list-decimal list-inside leading-relaxed">
+          <li>Verify closed-loop wiring in <strong>Drawer 2</strong> (5/5 valid cables).</li>
+          <li>Click <strong>POWER ON</strong> in the top studio bar to energize the 24 V servo amplifier.</li>
+          <li>Set target angle <strong>&theta;<sub>ref</sub></strong> and gains <strong>K<sub>p</sub>, K<sub>i</sub>, K<sub>d</sub></strong>, then press <strong>Apply Step</strong>.</li>
+          <li>Inspect real-time brass protractor oscillation, Cutaway gears, DSO traces (<strong>Drawer 3</strong>), and Root-Locus / Bode margins (<strong>Drawer 4</strong>).</li>
+          <li>Record each trial in <strong>Drawer 5</strong> and export the CSV observation sheet.</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- DRAWER 2: INTERACTIVE CLOSED-LOOP WIRING -->
+    <div id="pane-wiring" class="drawer-scroll space-y-3 hidden">
+      <div id="wiring-status-card" class="metric-card border-emerald-500/40 bg-emerald-950/25">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-emerald-300" id="wiring-status-title">Circuit Validated (5/5)</span>
+          <span class="font-mono-tech text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200" id="wiring-badge">READY</span>
+        </div>
+        <p id="wiring-status-msg" class="text-[11px] text-slate-300 mt-1">All closed-loop drive, feedback potentiometer, and DSO monitor leads are properly connected.</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1.5">
+        <button onclick="autoCompleteWiring()" class="px-2 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">Auto-Wire</button>
+        <button onclick="clearAllWires()" class="px-2 py-2 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white text-xs font-semibold transition">Clear All</button>
+        <button id="btn-toggle-wires" onclick="toggle3DWiresVisibility()" class="px-2 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold transition">Hide 3D</button>
+      </div>
+
+      <div class="metric-card space-y-2">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Interactive Terminal Patching</div>
+        <p class="text-[11px] text-slate-400">Click two terminals below (or directly on the 3D bench binding posts) to connect a draped 3D patch cable. Shorting DRV (+) to GND is blocked automatically.</p>
+        <div id="selected-term-indicator" class="text-[11px] font-mono-tech text-amber-300 bg-slate-950/70 px-2.5 py-1.5 rounded border border-slate-700">
+          Selected Terminal: None
+        </div>
+        <div id="terminal-grid" class="grid grid-cols-2 gap-1.5 pt-1"></div>
+      </div>
+
+      <div class="metric-card space-y-1.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Required Closed-Loop Connections</div>
+        <div id="wire-checklist" class="space-y-1.5 text-[11px]"></div>
+      </div>
+    </div>
+
+    <!-- DRAWER 3: LIVE TIME-DOMAIN STEP RESPONSE DSO -->
+    <div id="pane-dso" class="drawer-scroll space-y-3 hidden">
+      <div class="rounded-xl overflow-hidden border border-slate-700 bg-slate-950">
+        <div class="flex items-center justify-between px-3 py-1.5 bg-slate-900 border-b border-slate-800 text-[10.5px]">
+          <span class="font-bold text-sky-300 font-mono-tech">DSO TIME-DOMAIN CAPTURE (0 – 6.0 s)</span>
+          <span id="dso-mode-badge" class="font-mono-tech text-emerald-300">TRIGGERED</span>
+        </div>
+        <canvas id="dso-canvas" width="380" height="235" class="w-full block"></canvas>
+      </div>
+
+      <!-- Channel Toggles -->
+      <div class="flex flex-wrap gap-1.5 text-[11px]">
+        <label class="flex items-center gap-1.5 px-2 py-1 rounded bg-slate-800/90 border border-slate-700 cursor-pointer">
+          <input type="checkbox" id="chk-ref" checked onchange="drawDSO()" class="accent-amber-400" />
+          <span class="text-amber-300 font-mono-tech">&theta;<sub>ref</sub>(t)</span>
+        </label>
+        <label class="flex items-center gap-1.5 px-2 py-1 rounded bg-slate-800/90 border border-slate-700 cursor-pointer">
+          <input type="checkbox" id="chk-theta" checked onchange="drawDSO()" class="accent-sky-400" />
+          <span class="text-sky-300 font-mono-tech">&theta;(t)</span>
+        </label>
+        <label class="flex items-center gap-1.5 px-2 py-1 rounded bg-slate-800/90 border border-slate-700 cursor-pointer">
+          <input type="checkbox" id="chk-err" checked onchange="drawDSO()" class="accent-rose-400" />
+          <span class="text-rose-300 font-mono-tech">e(t)</span>
+        </label>
+        <label class="flex items-center gap-1.5 px-2 py-1 rounded bg-slate-800/90 border border-slate-700 cursor-pointer">
+          <input type="checkbox" id="chk-u" onchange="drawDSO()" class="accent-emerald-400" />
+          <span class="text-emerald-300 font-mono-tech">u(t) [V]</span>
+        </label>
+      </div>
+
+      <!-- Step-Response Specifications Grid -->
+      <div class="grid grid-cols-2 gap-2 font-mono-tech">
+        <div class="metric-card">
+          <div class="text-[10px] text-slate-400 uppercase">Rise Time (t<sub>r</sub>)</div>
+          <div id="m-tr" class="text-sm font-bold text-sky-300 mt-0.5">—</div>
+        </div>
+        <div class="metric-card">
+          <div class="text-[10px] text-slate-400 uppercase">Peak Time (t<sub>p</sub>)</div>
+          <div id="m-tp" class="text-sm font-bold text-amber-300 mt-0.5">—</div>
+        </div>
+        <div class="metric-card">
+          <div class="text-[10px] text-slate-400 uppercase">Max Overshoot (%M<sub>p</sub>)</div>
+          <div id="m-mp" class="text-sm font-bold text-rose-300 mt-0.5">—</div>
+        </div>
+        <div class="metric-card">
+          <div class="text-[10px] text-slate-400 uppercase">Settling Time t<sub>s</sub> (2%)</div>
+          <div id="m-ts" class="text-sm font-bold text-emerald-300 mt-0.5">—</div>
+        </div>
+        <div class="metric-card">
+          <div class="text-[10px] text-slate-400 uppercase">Steady-State Error (e<sub>ss</sub>)</div>
+          <div id="m-ess" class="text-sm font-bold text-slate-100 mt-0.5">—</div>
+        </div>
+        <div class="metric-card">
+          <div class="text-[10px] text-slate-400 uppercase">Damping Ratio (&zeta;)</div>
+          <div id="m-zeta" class="text-sm font-bold text-violet-300 mt-0.5">—</div>
+        </div>
+      </div>
+
+      <button onclick="recordObservation()" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+        + Record Step Metrics to Observation Table
+      </button>
+    </div>
+
+    <!-- DRAWER 4: ROOT-LOCUS & BODE STABILITY MARGIN PLOT -->
+    <div id="pane-stability" class="drawer-scroll space-y-3 hidden">
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-700">
+        <button id="tab-rlocus" onclick="setStabilityTab('rlocus')" class="py-1.5 rounded-lg text-xs font-semibold bg-sky-500/25 text-sky-300 border border-sky-500/40">s-Plane Root-Locus</button>
+        <button id="tab-bode" onclick="setStabilityTab('bode')" class="py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200">Bode Margins</button>
+      </div>
+
+      <div class="rounded-xl overflow-hidden border border-slate-700 bg-slate-950">
+        <div class="flex items-center justify-between px-3 py-1.5 bg-slate-900 border-b border-slate-800 text-[10.5px]">
+          <span id="stab-canvas-title" class="font-bold text-sky-300 font-mono-tech">s-PLANE ROOT-LOCUS &amp; POLES</span>
+          <span id="stab-status-pill" class="font-mono-tech text-emerald-300">STABLE</span>
+        </div>
+        <canvas id="stability-canvas" width="380" height="255" class="w-full block"></canvas>
+      </div>
+
+      <!-- Routh-Hurwitz & Margins Summary -->
+      <div class="metric-card space-y-2 font-mono-tech text-[11px]">
+        <div class="flex justify-between">
+          <span class="text-slate-400">Routh Criterion:</span>
+          <span id="routh-eval" class="text-emerald-300 font-bold">PASS</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-700/70">
+          <div>
+            <div class="text-[10px] text-slate-400">Gain Margin (GM)</div>
+            <div id="m-gm" class="text-xs font-bold text-amber-300">—</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-slate-400">Phase Margin (PM)</div>
+            <div id="m-pm" class="text-xs font-bold text-sky-300">—</div>
+          </div>
+        </div>
+        <div class="pt-1 border-t border-slate-700/70">
+          <div class="text-[10px] text-slate-400 mb-0.5">Closed-Loop Poles (p<sub>1</sub>, p<sub>2</sub>, p<sub>3</sub>):</div>
+          <div id="m-poles" class="text-[10.5px] text-slate-200 leading-relaxed">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DRAWER 5: OBSERVATION TABLE & CSV EXPORT -->
+    <div id="pane-table" class="drawer-scroll space-y-3 hidden">
+      <div class="flex gap-2">
+        <button onclick="recordObservation()" class="flex-1 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition">+ Record Reading</button>
+        <button onclick="exportCSV()" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">Export CSV</button>
+        <button onclick="clearObservations()" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-rose-700 text-slate-200 text-xs font-medium transition">Clear</button>
+      </div>
+
+      <div class="rounded-xl border border-slate-700 overflow-x-auto bg-slate-950/80">
+        <table class="w-full text-left border-collapse font-mono-tech text-[10px]">
+          <thead>
+            <tr class="bg-slate-900 text-slate-300 border-b border-slate-700">
+              <th class="p-1.5">#</th>
+              <th class="p-1.5">K<sub>p</sub>/K<sub>i</sub>/K<sub>d</sub></th>
+              <th class="p-1.5">&theta;<sub>ref</sub></th>
+              <th class="p-1.5">t<sub>r</sub>(s)</th>
+              <th class="p-1.5">%M<sub>p</sub></th>
+              <th class="p-1.5">t<sub>s</sub>(s)</th>
+              <th class="p-1.5">e<sub>ss</sub></th>
+              <th class="p-1.5">&zeta;</th>
+            </tr>
+          </thead>
+          <tbody id="obs-tbody" class="divide-y divide-slate-800 text-slate-200"></tbody>
+        </table>
+      </div>
+      <p class="text-[10.5px] text-slate-400 leading-relaxed">
+        Record trials across P-only, PD, PI, and PID gain settings to compare rise time, overshoot, settling time, and steady-state error for your BPUT Control System lab report.
+      </p>
+    </div>
+  </aside>
+
+  <!-- VIEWPORT LIVE TELEMETRY HUD (BOTTOM-RIGHT) -->
+  <div id="viewport-hud" class="font-mono-tech">
+    <div class="flex items-center justify-between gap-4 border-b border-slate-700/70 pb-1.5 mb-1.5">
+      <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Live Servo Telemetry</span>
+      <span id="hud-state" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">STANDBY</span>
+    </div>
+    <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px]">
+      <div class="text-slate-400">&theta;(t): <span id="hud-theta" class="text-sky-300 font-bold">0.0&deg;</span></div>
+      <div class="text-slate-400">&theta;<sub>ref</sub>: <span id="hud-ref" class="text-amber-300 font-bold">90.0&deg;</span></div>
+      <div class="text-slate-400">e(t): <span id="hud-err" class="text-rose-300 font-bold">90.0&deg;</span></div>
+      <div class="text-slate-400">u(t): <span id="hud-u" class="text-emerald-300 font-bold">0.00 V</span></div>
+    </div>
+  </div>
+
+  <!-- 3D RAYCASTER HOVER TOOLTIP -->
+  <div id="hover-tooltip"></div>
+
+  <!-- TOAST MESSAGE -->
+  <div id="toast-msg"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  /* ============================================================================
+   * 1. PHYSICAL PLANT CONSTANTS & GLOBAL LAB STATE (ENG-01 VERIFIED SI MODEL)
+   * ============================================================================ */
+  const PLANT = {
+    Km: 4.0,       // rad / (s * V)
+    tauM: 0.25,    // s (mechanical time constant)
+    uMax: 24.0,    // +/- 24 V servo amplifier saturation
+    gearRatio: 5.0 // 5:1 spur gear reduction visual ratio
+  };
+
+  const state = {
+    powerOn: false,
+    refDeg: 90.0,
+    kp: 4.0,
+    ki: 0.8,
+    kd: 0.45,
+    disturb: 0.0, // Constant load disturbance (V-equivalent)
+
+    // Real-time RK4 state (radians internally)
+    thetaRad: 0.0,
+    omegaRad: 0.0,
+    intErrRad: 0.0,
+    uVolt: 0.0,
+    errRad: Math.PI / 2,
+    simTime: 0.0,
+
+    // Deterministic step-response capture buffer for DSO & exact metrics
+    stepData: [],
+    metrics: {
+      tr: null,
+      tp: null,
+      mp: 0,
+      ts: null,
+      essDeg: 0,
+      zeta: 0.7,
+      wn: 8.0,
+      stable: true,
+      poles: [],
+      gmDb: Infinity,
+      pmDeg: 60,
+      wgc: null,
+      wpc: null
+    },
+
+    // UI & Inspection modes
+    activeDrawer: 'apparatus',
+    stabilityTab: 'rlocus',
+    cutaway: false,
+    exploded: false,
+    cleanView: false,
+    show3DWires: true,
+
+    // Wiring state
+    selectedTerminal: null,
+    connections: [], // array of { from, to, color }
+    wiringValid: true,
+    shortCircuit: false,
+
+    // Observations
+    observations: []
+  };
+
+  const TERMINALS = [
+    { id: 'T1', label: 'REF (+)', unit: 'PID Console', color: '#38bdf8', pos: [-2.15, 0.44, 0.76] },
+    { id: 'T2', label: 'FB (-)',  unit: 'PID Console', color: '#facc15', pos: [-1.72, 0.44, 0.76] },
+    { id: 'T3', label: 'DRV (+)', unit: 'PID Console', color: '#ef4444', pos: [-1.29, 0.44, 0.76] },
+    { id: 'T4', label: 'GND',     unit: 'PID Console', color: '#334155', pos: [-0.86, 0.44, 0.76] },
+    { id: 'T5', label: 'ARM (+)', unit: 'DC Servo',    color: '#ef4444', pos: [0.22, 0.30, 0.78] },
+    { id: 'T6', label: 'ARM (-)', unit: 'DC Servo',    color: '#334155', pos: [0.58, 0.30, 0.78] },
+    { id: 'T7', label: 'POT OUT', unit: 'DC Servo',    color: '#facc15', pos: [0.94, 0.30, 0.78] },
+    { id: 'T8', label: 'POT GND', unit: 'DC Servo',    color: '#22c55e', pos: [1.30, 0.30, 0.78] },
+    { id: 'T9', label: 'CH1 θ(t)',unit: '3D DSO',      color: '#38bdf8', pos: [2.30, 0.40, 0.72] }
+  ];
+
+  const REQUIRED_WIRES = [
+    { a: 'T3', b: 'T5', color: '#ef4444', desc: 'DRV (+) → ARM (+) Motor Drive' },
+    { a: 'T4', b: 'T6', color: '#1e293b', desc: 'GND → ARM (-) Return' },
+    { a: 'T7', b: 'T2', color: '#facc15', desc: 'POT OUT → FB (-) Closed-Loop Feedback' },
+    { a: 'T8', b: 'T4', color: '#22c55e', desc: 'POT GND → GND Reference' },
+    { a: 'T7', b: 'T9', color: '#38bdf8', desc: 'POT OUT → DSO CH1 Monitor' }
+  ];
+
+  /* ============================================================================
+   * 2. CONTROL SYSTEMS PHYSICS & STABILITY ENGINE (RK4 + CUBIC POLES + BODE)
+   * ============================================================================ */
+
+  function rk4Step(theta, omega, intErr, refRad, kp, ki, kd, disturb, dt) {
+    const Km = PLANT.Km;
+    const tauM = PLANT.tauM;
+    const uMax = PLANT.uMax;
+
+    function deriv(th, om, ie) {
+      const e = refRad - th;
+      // Derivative on output (-om) avoids impulse kick on step change while preserving exact char. eq.
+      const uRaw = kp * e + ki * ie - kd * om;
+      const uSat = Math.max(-uMax, Math.min(uMax, uRaw));
+      const dTheta = om;
+      const dOmega = (Km * (uSat - disturb) - om) / tauM;
+      // Gentle integral clamp only at extreme saturation (+/- 80 rad*s) to allow realistic instability growth
+      const dInt = (Math.abs(ie) > 80 && Math.sign(ie) === Math.sign(e)) ? 0 : e;
+      return [dTheta, dOmega, dInt, uSat];
+    }
+
+    const k1 = deriv(theta, omega, intErr);
+    const k2 = deriv(theta + 0.5 * dt * k1[0], omega + 0.5 * dt * k1[1], intErr + 0.5 * dt * k1[2]);
+    const k3 = deriv(theta + 0.5 * dt * k2[0], omega + 0.5 * dt * k2[1], intErr + 0.5 * dt * k2[2]);
+    const k4 = deriv(theta + dt * k3[0], omega + dt * k3[1], intErr + dt * k3[2]);
+
+    let nextTheta = theta + (dt / 6.0) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+    let nextOmega = omega + (dt / 6.0) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+    let nextInt   = intErr + (dt / 6.0) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
+
+    // Soft mechanical end-stop at +/- 360 deg so unstable oscillation stays visible without NaN
+    const maxAngle = Math.PI * 2.0;
+    if (nextTheta > maxAngle) { nextTheta = maxAngle; nextOmega *= -0.4; }
+    if (nextTheta < -maxAngle) { nextTheta = -maxAngle; nextOmega *= -0.4; }
+
+    return { theta: nextTheta, omega: nextOmega, intErr: nextInt, uVolt: k1[3] };
+  }
+
+  // Solve s^3 + a2*s^2 + a1*s + a0 = 0 for exact complex roots
+  function solveClosedLoopPoles(kp, ki, kd) {
+    const kRatio = PLANT.Km / PLANT.tauM; // 16.0
+    const a2 = (1.0 / PLANT.tauM) + kRatio * kd; // 4 + 16*kd
+    const a1 = kRatio * kp;                      // 16*kp
+    const a0 = kRatio * ki;                      // 16*ki
+
+    // If ki == 0, factor out s = 0 and solve quadratic s^2 + a2*s + a1 = 0
+    if (a0 < 1e-9) {
+      const disc = a2 * a2 - 4 * a1;
+      if (disc >= 0) {
+        const sD = Math.sqrt(disc);
+        return [
+          { re: (-a2 + sD) / 2, im: 0 },
+          { re: (-a2 - sD) / 2, im: 0 }
+        ];
+      } else {
+        const sD = Math.sqrt(-disc);
+        return [
+          { re: -a2 / 2, im: sD / 2 },
+          { re: -a2 / 2, im: -sD / 2 }
+        ];
+      }
+    }
+
+    // Cardano depressed cubic: s = y - a2/3
+    const p = a1 - (a2 * a2) / 3.0;
+    const q = (2.0 * a2 * a2 * a2) / 27.0 - (a2 * a1) / 3.0 + a0;
+    const disc = (q * q) / 4.0 + (p * p * p) / 27.0;
+    const shift = a2 / 3.0;
+
+    let roots = [];
+    if (disc > 1e-12) {
+      const sqrtD = Math.sqrt(disc);
+      const u = Math.cbrt(-q / 2.0 + sqrtD);
+      const v = Math.cbrt(-q / 2.0 - sqrtD);
+      const r1 = u + v - shift;
+      const re2 = -(u + v) / 2.0 - shift;
+      const im2 = (Math.sqrt(3) / 2.0) * (u - v);
+      roots = [
+        { re: r1, im: 0 },
+        { re: re2, im: Math.abs(im2) },
+        { re: re2, im: -Math.abs(im2) }
+      ];
+    } else if (Math.abs(disc) <= 1e-12) {
+      const u = Math.cbrt(-q / 2.0);
+      roots = [
+        { re: 2 * u - shift, im: 0 },
+        { re: -u - shift, im: 0 },
+        { re: -u - shift, im: 0 }
+      ];
+    } else {
+      const r = Math.sqrt(-p / 3.0);
+      const cosVal = Math.max(-1, Math.min(1, -q / (2 * r * r * r)));
+      const phi = Math.acos(cosVal);
+      roots = [
+        { re: 2 * r * Math.cos(phi / 3.0) - shift, im: 0 },
+        { re: 2 * r * Math.cos((phi + 2 * Math.PI) / 3.0) - shift, im: 0 },
+        { re: 2 * r * Math.cos((phi + 4 * Math.PI) / 3.0) - shift, im: 0 }
+      ];
+    }
+    return roots;
+  }
+
+  // Open-loop frequency response L(jw) = (Kp + Ki/(jw) + jw*Kd) * Km / (jw*(1 + jw*tauM))
+  function evalOpenLoopFreq(w, kp, ki, kd) {
+    // Controller C(jw) = kp + j*(w*kd - ki/w)
+    const cRe = kp;
+    const cIm = w * kd - ki / w;
+    // Plant G(jw) = Km / (-w^2*tauM + j*w)
+    const dRe = -w * w * PLANT.tauM;
+    const dIm = w;
+    const dMag2 = dRe * dRe + dIm * dIm;
+    const gRe = (PLANT.Km * dRe) / dMag2;
+    const gIm = (-PLANT.Km * dIm) / dMag2;
+
+    const lRe = cRe * gRe - cIm * gIm;
+    const lIm = cRe * gIm + cIm * gRe;
+    const mag = Math.hypot(lRe, lIm);
+    const magDb = 20 * Math.log10(Math.max(mag, 1e-9));
+    let phaseDeg = Math.atan2(lIm, lRe) * (180 / Math.PI);
+    // Unwrap phase smoothly near -180 for type-1/type-2 plant
+    if (phaseDeg > 45) phaseDeg -= 360;
+    return { mag, magDb, phaseDeg };
+  }
+
+  function computeBodeMargins(kp, ki, kd) {
+    const N = 320;
+    const wMin = 0.1, wMax = 100.0;
+    let prevW = wMin;
+    let prev = evalOpenLoopFreq(wMin, kp, ki, kd);
+    let wgc = null, pmDeg = null;
+    let wpc = null, gmDb = Infinity;
+
+    for (let i = 1; i <= N; i++) {
+      const w = wMin * Math.pow(wMax / wMin, i / N);
+      const cur = evalOpenLoopFreq(w, kp, ki, kd);
+
+      // Gain crossover: magDb crosses 0 dB downward
+      if (wgc === null && prev.magDb >= 0 && cur.magDb < 0) {
+        const frac = (0 - prev.magDb) / (cur.magDb - prev.magDb);
+        wgc = prevW + frac * (w - prevW);
+        const ph = prev.phaseDeg + frac * (cur.phaseDeg - prev.phaseDeg);
+        pmDeg = 180 + ph;
+      }
+
+      // Phase crossover: phase crosses -180 deg
+      if (wpc === null && ((prev.phaseDeg > -180 && cur.phaseDeg <= -180) || (prev.phaseDeg < -180 && cur.phaseDeg >= -180))) {
+        const frac = (-180 - prev.phaseDeg) / (cur.phaseDeg - prev.phaseDeg);
+        wpc = prevW + frac * (w - prevW);
+        const mDb = prev.magDb + frac * (cur.magDb - prev.magDb);
+        gmDb = -mDb;
+      }
+
+      prevW = w;
+      prev = cur;
+    }
+
+    return { gmDb, pmDeg, wgc, wpc };
+  }
+
+  // Deterministic 6-second RK4 simulation for DSO & exact step-response metrics
+  function computeStepMetricsAndTrace() {
+    const refRad = (state.refDeg * Math.PI) / 180.0;
+    const dt = 0.002;
+    const tEnd = 6.0;
+    const steps = Math.floor(tEnd / dt);
+    const trace = [];
+
+    let th = 0, om = 0, ie = 0;
+    let maxTheta = -Infinity;
+    let tPeak = null;
+    let t10 = null, t90 = null;
+
+    for (let i = 0; i <= steps; i++) {
+      const t = i * dt;
+      const e = refRad - th;
+      const uRaw = state.kp * e + state.ki * ie - state.kd * om;
+      const uSat = Math.max(-PLANT.uMax, Math.min(PLANT.uMax, uRaw));
+
+      if (i % 6 === 0) {
+        trace.push({
+          t,
+          refDeg: state.refDeg,
+          thetaDeg: (th * 180) / Math.PI,
+          errDeg: (e * 180) / Math.PI,
+          uVolt: uSat
+        });
+      }
+
+      if (refRad > 0.01) {
+        if (t10 === null && th >= 0.10 * refRad) t10 = t;
+        if (t90 === null && th >= 0.90 * refRad) t90 = t;
+        if (th > maxTheta) {
+          maxTheta = th;
+          tPeak = t;
+        }
+      }
+
+      const next = rk4Step(th, om, ie, refRad, state.kp, state.ki, state.kd, state.disturb, dt);
+      th = next.theta;
+      om = next.omega;
+      ie = next.intErr;
+    }
+
+    // Settling time (2% band)
+    let ts = null;
+    if (refRad > 0.01) {
+      const band = 0.02 * state.refDeg;
+      let lastOutsideIdx = -1;
+      for (let i = 0; i < trace.length; i++) {
+        if (Math.abs(trace[i].thetaDeg - state.refDeg) > band) {
+          lastOutsideIdx = i;
+        }
+      }
+      if (lastOutsideIdx < trace.length - 5) {
+        ts = lastOutsideIdx >= 0 ? trace[lastOutsideIdx].t : 0;
+      }
+    }
+
+    const mp = (refRad > 0.01 && maxTheta > refRad)
+      ? ((maxTheta - refRad) / refRad) * 100.0
+      : 0.0;
+
+    const essDeg = state.refDeg - ((th * 180) / Math.PI);
+
+    // Closed-loop poles & Routh-Hurwitz check
+    const poles = solveClosedLoopPoles(state.kp, state.ki, state.kd);
+    const routhLhs = state.kp * (4.0 + 16.0 * state.kd);
+    const routhStable = (state.kp > 0) && (routhLhs > state.ki + 1e-6);
+    const polesStable = poles.every(p => p.re < -1e-5);
+    const stable = routhStable && polesStable;
+
+    // Effective damping ratio & natural frequency from dominant pole
+    let zeta = 1.0, wn = 0.0;
+    const complexPoles = poles.filter(p => Math.abs(p.im) > 1e-4);
+    if (complexPoles.length > 0) {
+      const dom = complexPoles[0];
+      wn = Math.hypot(dom.re, dom.im);
+      zeta = wn > 1e-6 ? (-dom.re / wn) : 0;
+    } else if (poles.length > 0) {
+      const sorted = poles.slice().sort((a, b) => b.re - a.re);
+      wn = Math.abs(sorted[0].re);
+      zeta = sorted[0].re > 0 ? -1.0 : 1.0;
+    }
+
+    const bode = computeBodeMargins(state.kp, state.ki, state.kd);
+
+    state.stepData = trace;
+    state.metrics = {
+      tr: (t10 !== null && t90 !== null) ? (t90 - t10) : null,
+      tp: (mp > 0.1) ? tPeak : null,
+      mp,
+      ts,
+      essDeg,
+      zeta,
+      wn,
+      stable,
+      routhLhs,
+      poles,
+      gmDb: bode.gmDb,
+      pmDeg: bode.pmDeg,
+      wgc: bode.wgc,
+      wpc: bode.wpc
+    };
+
+    updateMetricsUI();
+    drawDSO();
+    drawStabilityPlot();
+    updateStabilityAlert();
+  }
+
+  /* ============================================================================
+   * 3. PROCEDURAL CANVAS TEXTURES FOR 3D APPARATUS
+   * ============================================================================ */
+
+  function createESDMatTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 512; i += 32) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(10, 10, 492, 492);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  function createNameplateTexture(title, subtitle) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, 512, 128);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(6, 6, 500, 116);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 28px Inter, sans-serif';
+    ctx.fillText(title, 24, 54);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 18px JetBrains Mono, monospace';
+    ctx.fillText(subtitle, 24, 92);
+    return new THREE.CanvasTexture(c);
+  }
+
+  function createProtractorTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    const cx = 256, cy = 256;
+
+    // Brushed brass radial gradient
+    const grad = ctx.createRadialGradient(cx, cy, 20, cx, cy, 250);
+    grad.addColorStop(0, '#fef3c7');
+    grad.addColorStop(0.55, '#d97706');
+    grad.addColorStop(0.88, '#b45309');
+    grad.addColorStop(1, '#78350f');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 250, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Inner dark contrast ring
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 162, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 242, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Degree ticks 0..355 (0 deg at top)
+    for (let deg = 0; deg < 360; deg += 5) {
+      const rad = ((deg - 90) * Math.PI) / 180;
+      const isMajor = deg % 30 === 0;
+      const isMid = deg % 15 === 0;
+      const rOuter = 238;
+      const rInner = isMajor ? 202 : (isMid ? 214 : 224);
+      ctx.strokeStyle = isMajor ? '#0f172a' : '#451a03';
+      ctx.lineWidth = isMajor ? 3.5 : 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx + rInner * Math.cos(rad), cy + rInner * Math.sin(rad));
+      ctx.lineTo(cx + rOuter * Math.cos(rad), cy + rOuter * Math.sin(rad));
+      ctx.stroke();
+
+      if (isMajor) {
+        const rTxt = 182;
+        ctx.save();
+        ctx.translate(cx + rTxt * Math.cos(rad), cy + rTxt * Math.sin(rad));
+        ctx.fillStyle = '#fef3c7';
+        ctx.font = 'bold 20px JetBrains Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(deg + '°', 0, 0);
+        ctx.restore();
+      }
+    }
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 16px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('DC POSITION SERVO', cx, cy + 70);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '600 14px JetBrains Mono, monospace';
+    ctx.fillText('0° - 360° PROTRACTOR', cx, cy + 92);
+
+    return new THREE.CanvasTexture(c);
+  }
+
+  function createDialSkirtTexture(label, accent) {
+    const c = document.createElement('canvas');
+    c.width = 160; c.height = 160;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 0, 160, 160);
+    const cx = 80, cy = 80;
+    for (let i = 0; i <= 10; i++) {
+      const ang = (135 + i * 27) * (Math.PI / 180);
+      ctx.strokeStyle = i % 5 === 0 ? accent : '#94a3b8';
+      ctx.lineWidth = i % 5 === 0 ? 3 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx + 48 * Math.cos(ang), cy + 48 * Math.sin(ang));
+      ctx.lineTo(cx + 64 * Math.cos(ang), cy + 64 * Math.sin(ang));
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 22px JetBrains Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, cx, 148);
+    return new THREE.CanvasTexture(c);
+  }
+
+  function createPCBTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#064e3b';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 2;
+    for (let i = 20; i < 240; i += 24) {
+      ctx.beginPath();
+      ctx.moveTo(16, i);
+      ctx.lineTo(100, i);
+      ctx.lineTo(130, i + 12);
+      ctx.lineTo(240, i + 12);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#fbbf24';
+    for (let x = 24; x < 240; x += 36) {
+      for (let y = 24; y < 240; y += 36) {
+        ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    return new THREE.CanvasTexture(c);
+  }
+
+  // Live OLED CanvasTexture on 3D PID Console
+  const oledCanvas = document.createElement('canvas');
+  oledCanvas.width = 360; oledCanvas.height = 170;
+  const oledCtx = oledCanvas.getContext('2d');
+  const oledTexture = new THREE.CanvasTexture(oledCanvas);
+
+  function updateOLEDScreen() {
+    const ctx = oledCtx;
+    ctx.fillStyle = '#030712';
+    ctx.fillRect(0, 0, 360, 170);
+    ctx.strokeStyle = state.powerOn ? (state.metrics.stable ? '#38bdf8' : '#f43f5e') : '#334155';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(4, 4, 352, 162);
+
+    if (!state.powerOn) {
+      ctx.fillStyle = '#475569';
+      ctx.font = 'bold 20px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('PID CONTROLLER STANDBY', 180, 78);
+      ctx.font = '14px JetBrains Mono, monospace';
+      ctx.fillText('PRESS POWER ON TO ENERGIZE', 180, 108);
+      oledTexture.needsUpdate = true;
+      return;
+    }
+
+    const thDeg = (state.thetaRad * 180) / Math.PI;
+    const errDeg = state.refDeg - thDeg;
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = state.metrics.stable ? '#10b981' : '#f43f5e';
+    ctx.font = 'bold 14px JetBrains Mono, monospace';
+    ctx.fillText(state.metrics.stable ? '● CLOSED-LOOP STABLE' : '▲ ROUTH UNSTABLE!', 16, 26);
+
+    ctx.fillStyle = '#f59e0b';
+    ctx.font = 'bold 21px JetBrains Mono, monospace';
+    ctx.fillText('REF: ' + state.refDeg.toFixed(1) + '°', 16, 62);
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText('POS: ' + thDeg.toFixed(1) + '°', 184, 62);
+
+    ctx.fillStyle = '#fb7185';
+    ctx.font = '600 17px JetBrains Mono, monospace';
+    ctx.fillText('ERR: ' + errDeg.toFixed(1) + '°', 16, 98);
+
+    ctx.fillStyle = '#34d399';
+    ctx.fillText('U: ' + state.uVolt.toFixed(2) + 'V', 184, 98);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '14px JetBrains Mono, monospace';
+    ctx.fillText(`Kp:${state.kp.toFixed(1)}  Ki:${state.ki.toFixed(1)}  Kd:${state.kd.toFixed(2)}`, 16, 134);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(`ζ:${state.metrics.zeta.toFixed(2)}  Mp:${state.metrics.mp.toFixed(1)}%`, 16, 155);
+
+    oledTexture.needsUpdate = true;
+  }
+
+  // Live 3D DSO Screen CanvasTexture
+  const dso3DCanvas = document.createElement('canvas');
+  dso3DCanvas.width = 320; dso3DCanvas.height = 200;
+  const dso3DCtx = dso3DCanvas.getContext('2d');
+  const dso3DTexture = new THREE.CanvasTexture(dso3DCanvas);
+
+  function update3DDSOScreen() {
+    const ctx = dso3DCtx;
+    ctx.fillStyle = '#020617';
+    ctx.fillRect(0, 0, 320, 200);
+
+    // Graticule
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= 320; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 200); ctx.stroke(); }
+    for (let y = 0; y <= 200; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(320, y); ctx.stroke(); }
+
+    if (!state.powerOn) {
+      ctx.fillStyle = '#475569';
+      ctx.font = 'bold 15px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('DSO CH1/CH2 READY', 160, 105);
+      dso3DTexture.needsUpdate = true;
+      return;
+    }
+
+    const data = state.stepData;
+    if (data.length > 2) {
+      const maxY = Math.max(180, state.refDeg * 1.55);
+      const mapX = (t) => 12 + (t / 6.0) * 296;
+      const mapY = (deg) => 178 - Math.max(-0.15, Math.min(1.15, deg / maxY)) * 150;
+
+      // Reference dashed
+      ctx.strokeStyle = '#f59e0b';
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const yRef = mapY(state.refDeg);
+      ctx.moveTo(12, yRef); ctx.lineTo(308, yRef);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Output theta(t)
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let i = 0; i < data.length; i++) {
+        const px = mapX(data[i].t);
+        const py = mapY(data[i].thetaDeg);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 11px JetBrains Mono, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('CH1: θ(t)', 12, 16);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillText('REF: ' + state.refDeg.toFixed(0) + '°', 110, 16);
+    dso3DTexture.needsUpdate = true;
+  }
+
+  /* ============================================================================
+   * 4. THREE.JS r128 STUDIO 3D SCENE CONSTRUCTION
+   * ============================================================================ */
+  const container = document.getElementById('canvas-container');
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x0b1120, 0.042);
+
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 60);
+  camera.position.set(0.3, 3.85, 5.85);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  container.appendChild(renderer.domElement);
+
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.07;
+  controls.minDistance = 1.6;
+  controls.maxDistance = 12.0;
+  controls.maxPolarAngle = Math.PI * 0.485;
+  controls.target.set(0.15, 0.72, 0.0);
+  controls.update();
+
+  // Studio 3-point lighting
+  const hemiLight = new THREE.HemisphereLight(0xcbe8ff, 0x1e293b, 0.85);
+  scene.add(hemiLight);
+
+  const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.35);
+  keyLight.position.set(4.5, 7.5, 5.0);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.width = 2048;
+  keyLight.shadow.mapSize.height = 2048;
+  keyLight.shadow.camera.near = 1;
+  keyLight.shadow.camera.far = 20;
+  keyLight.shadow.camera.left = -5;
+  keyLight.shadow.camera.right = 5;
+  keyLight.shadow.camera.top = 4;
+  keyLight.shadow.camera.bottom = -4;
+  keyLight.shadow.bias = -0.0005;
+  scene.add(keyLight);
+
+  const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.65);
+  rimLight.position.set(-5.0, 4.0, -4.5);
+  scene.add(rimLight);
+
+  // Shared PBR Materials
+  const matDarkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.38 });
+  const matBrushedAlu = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.82, roughness: 0.28 });
+  const matBrass = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.88, roughness: 0.22 });
+  const matCopper = new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.85, roughness: 0.26 });
+  const matRedAnodized = new THREE.MeshStandardMaterial({ color: 0xe11d48, metalness: 0.55, roughness: 0.30 });
+  const matAmberRef = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6, roughness: 0.25 });
+  const matRubber = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.05, roughness: 0.85 });
+
+  // Cutaway-aware housing materials
+  const cutawayMaterials = [];
+  function makeCutawayMat(color, metalness, roughness) {
+    const m = new THREE.MeshStandardMaterial({
+      color, metalness, roughness, transparent: true, opacity: 1.0
+    });
+    cutawayMaterials.push(m);
+    return m;
+  }
+
+  // Interactive Raycaster Registry
+  const interactiveMeshes = [];
+  function tagInteractive(mesh, name, detail, focusKey, terminalId) {
+    mesh.userData.labInfo = { name, detail, focusKey, terminalId: terminalId || null };
+    interactiveMeshes.push(mesh);
+  }
+
+  // Explode animation registry: { obj, basePos: Vector3, offset: Vector3 }
+  const explodeParts = [];
+  function registerExplode(obj, dx, dy, dz) {
+    explodeParts.push({
+      obj,
+      basePos: obj.position.clone(),
+      offset: new THREE.Vector3(dx, dy, dz)
+    });
+  }
+
+  /* --- 4A. GROUNDED ESD LAB WORKBENCH --- */
+  const benchGroup = new THREE.Group();
+  scene.add(benchGroup);
+
+  const tableTop = new THREE.Mesh(
+    new THREE.BoxGeometry(7.8, 0.18, 3.2),
+    new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.15, roughness: 0.65 })
+  );
+  tableTop.position.set(0.2, -0.09, 0);
+  tableTop.receiveShadow = true;
+  benchGroup.add(tableTop);
+
+  // ESD Anti-static Mat
+  const esdMat = new THREE.Mesh(
+    new THREE.BoxGeometry(7.2, 0.025, 2.7),
+    new THREE.MeshStandardMaterial({ map: createESDMatTexture(), roughness: 0.8, metalness: 0.08 })
+  );
+  esdMat.position.set(0.2, 0.0125, 0);
+  esdMat.receiveShadow = true;
+  benchGroup.add(esdMat);
+
+  // Steel Legs
+  const legGeo = new THREE.BoxGeometry(0.14, 2.4, 0.14);
+  [[-3.4, -1.35, -1.3], [3.8, -1.35, -1.3], [-3.4, -1.35, 1.3], [3.8, -1.35, 1.3]].forEach(p => {
+    const leg = new THREE.Mesh(legGeo, matDarkMetal);
+    leg.position.set(p[0], p[1], p[2]);
+    benchGroup.add(leg);
+  });
+
+  /* --- 4B. 3D PID CONTROLLER TRAINER CONSOLE (LEFT) --- */
+  const pidGroup = new THREE.Group();
+  pidGroup.position.set(-1.55, 0.025, 0.0);
+  scene.add(pidGroup);
+
+  const pidBase = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.45, 1.45), matDarkMetal);
+  pidBase.position.set(0, 0.225, 0);
+  pidBase.castShadow = true;
+  pidBase.receiveShadow = true;
+  pidGroup.add(pidBase);
+  tagInteractive(pidBase, 'PID Controller Trainer (CTL-3201)', 'Analog/Digital PID controller with ±24V servo drive amplifier.', 'controller');
+
+  // Cutaway Top Cover
+  const matPidCover = makeCutawayMat(0x1e293b, 0.55, 0.35);
+  const pidTopCover = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.52, 1.15), matPidCover);
+  pidTopCover.position.set(0, 0.68, -0.14);
+  pidTopCover.castShadow = true;
+  pidGroup.add(pidTopCover);
+  registerExplode(pidTopCover, 0, 0.72, -0.25);
+
+  // Internal PCB inside Controller (revealed in Cutaway / Exploded)
+  const pcbBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(1.82, 0.04, 0.92),
+    new THREE.MeshStandardMaterial({ map: createPCBTexture(), roughness: 0.45, metalness: 0.2 })
+  );
+  pcbBoard.position.set(0, 0.48, -0.14);
+  pidGroup.add(pcbBoard);
+  tagInteractive(pcbBoard, 'PID Op-Amp & ADC Control PCB', 'Houses Proportional, Integrator, Differentiator & Error Summing stages.', 'controller');
+
+  // IC chips & capacitors on PCB
+  for (let i = -2; i <= 2; i++) {
+    const ic = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.14), matRubber);
+    ic.position.set(i * 0.34, 0.53, -0.18);
+    pidGroup.add(ic);
+  }
+
+  // Nameplate Strip
+  const nameplate = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.96, 0.24),
+    new THREE.MeshStandardMaterial({ map: createNameplateTexture('NEXORA CTL-3201', 'PID SERVO CONTROLLER TRAINER'), roughness: 0.35 })
+  );
+  nameplate.position.set(0, 0.96, 0.445);
+  pidGroup.add(nameplate);
+
+  // Live OLED Screen on Console Face
+  const oledMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.02, 0.48),
+    new THREE.MeshBasicMaterial({ map: oledTexture })
+  );
+  oledMesh.position.set(-0.42, 0.65, 0.445);
+  pidGroup.add(oledMesh);
+  tagInteractive(oledMesh, 'Live PID Telemetry OLED', 'Displays real-time θref, θ(t), error e(t), u(t), and stability status.', 'controller');
+
+  // Rotary Knobs (Kp, Ki, Kd, Ref)
+  const knobRefs = {};
+  const knobSpecs = [
+    { key: 'kp',  label: 'Kp',  color: '#38bdf8', x: 0.28, y: 0.78 },
+    { key: 'ki',  label: 'Ki',  color: '#10b981', x: 0.72, y: 0.78 },
+    { key: 'kd',  label: 'Kd',  color: '#a78bfa', x: 0.28, y: 0.50 },
+    { key: 'ref', label: 'REF', color: '#f59e0b', x: 0.72, y: 0.50 }
+  ];
+
+  knobSpecs.forEach(spec => {
+    const skirt = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.32, 0.32),
+      new THREE.MeshBasicMaterial({ map: createDialSkirtTexture(spec.label, spec.color) })
+    );
+    skirt.position.set(spec.x, spec.y, 0.442);
+    pidGroup.add(skirt);
+
+    const kGroup = new THREE.Group();
+    kGroup.position.set(spec.x, spec.y, 0.48);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.11, 24), matBrushedAlu);
+    body.rotation.x = Math.PI / 2;
+    body.castShadow = true;
+    kGroup.add(body);
+
+    const pointer = new THREE.Mesh(
+      new THREE.BoxGeometry(0.018, 0.075, 0.025),
+      new THREE.MeshStandardMaterial({ color: spec.color, emissive: spec.color, emissiveIntensity: 0.4 })
+    );
+    pointer.position.set(0, 0.035, 0.055);
+    kGroup.add(pointer);
+
+    pidGroup.add(kGroup);
+    knobRefs[spec.key] = kGroup;
+    tagInteractive(body, `Rotary ${spec.label} Potentiometer`, `Adjusts ${spec.label} gain/setpoint in real time.`, 'controller');
+  });
+
+  // Power Toggle Switch & Emissive LED on Console
+  const powerLedMat = new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0x000000, emissiveIntensity: 0.0 });
+  const powerLedMesh = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 16), powerLedMat);
+  powerLedMesh.position.set(-0.88, 0.26, 0.73);
+  pidGroup.add(powerLedMesh);
+
+  const powerSwitchLever = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.12, 12), matBrushedAlu);
+  powerSwitchLever.position.set(-0.74, 0.26, 0.74);
+  powerSwitchLever.rotation.x = Math.PI / 3;
+  pidGroup.add(powerSwitchLever);
+  tagInteractive(powerSwitchLever, 'Mains Power Toggle', 'Energizes the ±24V DC servomotor amplifier.', 'controller');
+
+  /* --- 4C. 3D DC POSITION SERVOMOTOR RIG (CENTER-RIGHT) --- */
+  const servoGroup = new THREE.Group();
+  servoGroup.position.set(0.75, 0.025, 0.0);
+  scene.add(servoGroup);
+
+  // Heavy Machined Aluminum Baseplate
+  const servoBase = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.22, 1.50), matBrushedAlu);
+  servoBase.position.set(0, 0.11, 0);
+  servoBase.castShadow = true;
+  servoBase.receiveShadow = true;
+  servoGroup.add(servoBase);
+  tagInteractive(servoBase, 'DC Position Servomotor Rig', 'Armature-controlled 24V DC servo with 5:1 gearbox, brass protractor & feedback pot.', 'servo');
+
+  // Servo Motor Stator Casing (Cutaway-capable)
+  const matMotorShell = makeCutawayMat(0x334155, 0.72, 0.32);
+  const motorShell = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.78, 32, 1, true), matMotorShell);
+  motorShell.rotation.z = Math.PI / 2;
+  motorShell.position.set(-0.32, 0.62, -0.15);
+  motorShell.castShadow = true;
+  servoGroup.add(motorShell);
+  registerExplode(motorShell, -0.42, 0.35, 0);
+  tagInteractive(motorShell, '24V DC Servomotor Stator', 'Permanent-magnet stator housing (Km = 4.0 rad/s·V, τm = 0.25 s).', 'servo');
+
+  // Motor Endbell
+  const motorEndbell = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 32), matDarkMetal);
+  motorEndbell.rotation.z = Math.PI / 2;
+  motorEndbell.position.set(-0.73, 0.62, -0.15);
+  servoGroup.add(motorEndbell);
+  registerExplode(motorEndbell, -0.75, 0, 0);
+
+  // Internal Copper Armature Rotor (Rotates at 5x output shaft!)
+  const armatureGroup = new THREE.Group();
+  armatureGroup.position.set(-0.32, 0.62, -0.15);
+  servoGroup.add(armatureGroup);
+
+  const rotorCore = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.56, 16), matCopper);
+  rotorCore.rotation.z = Math.PI / 2;
+  armatureGroup.add(rotorCore);
+
+  // Laminated slots on rotor so rotation is clearly visible in Cutaway
+  for (let i = 0; i < 6; i++) {
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.04, 0.38), matDarkMetal);
+    slot.rotation.x = (i * Math.PI) / 6;
+    armatureGroup.add(slot);
+  }
+  const motorShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 1.15, 16), matBrushedAlu);
+  motorShaft.rotation.z = Math.PI / 2;
+  motorShaft.position.set(0.22, 0, 0);
+  armatureGroup.add(motorShaft);
+  tagInteractive(rotorCore, 'Copper Armature Rotor', 'Low-inertia armature winding driven by PID control voltage u(t).', 'servo');
+
+  // Gearbox Housing (Cutaway-capable)
+  const matGearbox = makeCutawayMat(0x475569, 0.68, 0.35);
+  const gearboxShell = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.72, 0.72), matGearbox);
+  gearboxShell.position.set(0.24, 0.68, -0.15);
+  gearboxShell.castShadow = true;
+  servoGroup.add(gearboxShell);
+  registerExplode(gearboxShell, 0, 0.62, 0);
+
+  // Meshing Spur Gears (Pinion + Output Gear)
+  function createSpurGear(radius, teeth, thickness, mat) {
+    const g = new THREE.Group();
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, thickness, 28), mat);
+    disc.rotation.z = Math.PI / 2;
+    g.add(disc);
+    for (let i = 0; i < teeth; i++) {
+      const ang = (i / teeth) * Math.PI * 2;
+      const tooth = new THREE.Mesh(new THREE.BoxGeometry(thickness, 0.032, 0.045), mat);
+      tooth.position.set(0, Math.cos(ang) * (radius + 0.015), Math.sin(ang) * (radius + 0.015));
+      tooth.rotation.x = ang;
+      g.add(tooth);
+    }
+    return g;
+  }
+
+  const pinionGear = createSpurGear(0.095, 10, 0.11, matBrass);
+  pinionGear.position.set(0.24, 0.62, -0.15);
+  servoGroup.add(pinionGear);
+
+  const outputGear = createSpurGear(0.22, 22, 0.11, matBrushedAlu);
+  outputGear.position.set(0.24, 0.94, -0.15);
+  servoGroup.add(outputGear);
+  registerExplode(outputGear, 0.18, 0.25, 0);
+  tagInteractive(outputGear, '5:1 Precision Spur Gearbox', 'Steps down motor speed and amplifies output shaft torque.', 'servo');
+
+  // Output Shaft Assembly + 360° Graduated Brass Protractor Dial (Facing Forward!)
+  const dialMount = new THREE.Group();
+  dialMount.position.set(0.24, 0.94, 0.36);
+  servoGroup.add(dialMount);
+
+  // Brass Protractor Bezel & Face
+  const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.48, 0.08, 48), matBrass);
+  bezel.rotation.x = Math.PI / 2;
+  bezel.castShadow = true;
+  dialMount.add(bezel);
+  registerExplode(bezel, 0, 0, 0.35);
+
+  const protractorFace = new THREE.Mesh(
+    new THREE.CircleGeometry(0.43, 48),
+    new THREE.MeshStandardMaterial({ map: createProtractorTexture(), roughness: 0.35, metalness: 0.35 })
+  );
+  protractorFace.position.set(0, 0, 0.042);
+  dialMount.add(protractorFace);
+  registerExplode(protractorFace, 0, 0, 0.35);
+  tagInteractive(protractorFace, '360° Brass Protractor Dial', 'Graduated angular position scale measuring output shaft θ(t).', 'servo');
+
+  // Setpoint Reference Marker Needle (Amber)
+  const refPointerPivot = new THREE.Group();
+  refPointerPivot.position.set(0, 0, 0.055);
+  dialMount.add(refPointerPivot);
+  registerExplode(refPointerPivot, 0, 0, 0.55);
+
+  const refNeedle = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.36, 0.015), matAmberRef);
+  refNeedle.position.set(0, 0.18, 0);
+  refPointerPivot.add(refNeedle);
+
+  // Actual Output Shaft Rotating Pointer Disc (Red Anodized)
+  const outputPointerPivot = new THREE.Group();
+  outputPointerPivot.position.set(0, 0, 0.075);
+  dialMount.add(outputPointerPivot);
+  registerExplode(outputPointerPivot, 0, 0, 0.72);
+
+  const pointerHub = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.04, 24), matDarkMetal);
+  pointerHub.rotation.x = Math.PI / 2;
+  outputPointerPivot.add(pointerHub);
+
+  const pointerBlade = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.38, 0.018), matRedAnodized);
+  pointerBlade.position.set(0, 0.16, 0);
+  outputPointerPivot.add(pointerBlade);
+
+  const pointerTip = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.08, 4), matRedAnodized);
+  pointerTip.position.set(0, 0.38, 0);
+  outputPointerPivot.add(pointerTip);
+  tagInteractive(pointerBlade, 'Servo Output Pointer Disc', 'Physically animates damped oscillation, overshoot, and settling in real time.', 'servo');
+
+  // Feedback Precision Potentiometer (Rear of Output Shaft)
+  const matPotShell = makeCutawayMat(0x1d4ed8, 0.45, 0.35);
+  const potBody = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.24, 24), matPotShell);
+  potBody.rotation.x = Math.PI / 2;
+  potBody.position.set(0.24, 0.94, -0.60);
+  servoGroup.add(potBody);
+  registerExplode(potBody, 0, 0, -0.45);
+  tagInteractive(potBody, 'Feedback Potentiometer (10 kΩ)', 'Converts shaft angle θ(t) into proportional feedback voltage for closed-loop summing.', 'servo');
+
+  const potWiper = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.13, 0.04), matBrass);
+  potWiper.position.set(0.24, 0.94, -0.58);
+  servoGroup.add(potWiper);
+
+  /* --- 4D. 3D BENCHTOP DSO OSCILLOSCOPE UNIT (FAR RIGHT) --- */
+  const dsoGroup = new THREE.Group();
+  dsoGroup.position.set(2.58, 0.025, -0.05);
+  dsoGroup.rotation.y = -0.22;
+  scene.add(dsoGroup);
+
+  const dsoBody = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.05, 0.92), matDarkMetal);
+  dsoBody.position.set(0, 0.525, 0);
+  dsoBody.castShadow = true;
+  dsoBody.receiveShadow = true;
+  dsoGroup.add(dsoBody);
+  tagInteractive(dsoBody, 'Digital Storage Oscilloscope (DSO)', 'Live dual-channel waveform monitor displaying θref(t) and θ(t).', 'dso');
+
+  const dsoScreenMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.95, 0.60),
+    new THREE.MeshBasicMaterial({ map: dso3DTexture })
+  );
+  dsoScreenMesh.position.set(-0.18, 0.60, 0.466);
+  dsoGroup.add(dsoScreenMesh);
+
+  // DSO Knobs
+  for (let r = 0; r < 3; r++) {
+    const dk = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.06, 18), matBrushedAlu);
+    dk.rotation.x = Math.PI / 2;
+    dk.position.set(0.52, 0.78 - r * 0.22, 0.48);
+    dsoGroup.add(dk);
+  }
+
+  /* --- 4E. 3D BINDING POSTS (TERMINALS) --- */
+  const terminalMeshes = {};
+  TERMINALS.forEach(t => {
+    const postGroup = new THREE.Group();
+    postGroup.position.set(t.pos[0], t.pos[1], t.pos[2]);
+
+    const collar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.048, 0.054, 0.07, 18),
+      new THREE.MeshStandardMaterial({ color: t.color, roughness: 0.35, metalness: 0.2 })
+    );
+    collar.rotation.x = Math.PI / 2;
+    postGroup.add(collar);
+
+    const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.09, 12), matBrass);
+    nut.rotation.x = Math.PI / 2;
+    nut.position.z = 0.02;
+    postGroup.add(nut);
+
+    scene.add(postGroup);
+    terminalMeshes[t.id] = collar;
+    tagInteractive(collar, `Terminal ${t.id}: ${t.label}`, `${t.unit} binding post. Click to patch a 3D cable.`, null, t.id);
+  });
+
+  /* --- 4F. 3D DRAPED WIRING HARNESS (CatmullRomCurve3 + TubeGeometry) --- */
+  const wireGroup = new THREE.Group();
+  scene.add(wireGroup);
+
+  function rebuild3DWires() {
+    while (wireGroup.children.length > 0) {
+      const child = wireGroup.children[0];
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) child.material.dispose();
+      wireGroup.remove(child);
+    }
+
+    if (!state.show3DWires) return;
+
+    state.connections.forEach((conn, idx) => {
+      const tA = TERMINALS.find(t => t.id === conn.from);
+      const tB = TERMINALS.find(t => t.id === conn.to);
+      if (!tA || !tB) return;
+
+      const p0 = new THREE.Vector3(tA.pos[0], tA.pos[1], tA.pos[2] + 0.05);
+      const p3 = new THREE.Vector3(tB.pos[0], tB.pos[1], tB.pos[2] + 0.05);
+
+      const sagZ = 0.96 + (idx % 3) * 0.14;
+      const p1 = new THREE.Vector3(p0.x * 0.68 + p3.x * 0.32, 0.065 + (idx % 2) * 0.02, sagZ);
+      const p2 = new THREE.Vector3(p0.x * 0.32 + p3.x * 0.68, 0.065 + ((idx + 1) % 2) * 0.02, sagZ);
+
+      const curve = new THREE.CatmullRomCurve3([p0, p1, p2, p3]);
+      const geo = new THREE.TubeGeometry(curve, 36, 0.017, 10, false);
+      const mat = new THREE.MeshStandardMaterial({
+        color: conn.color,
+        roughness: 0.42,
+        metalness: 0.15
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      wireGroup.add(mesh);
+    });
+  }
+
+  /* ============================================================================
+   * 5. INTERACTIVE WIRING LOGIC & VALIDATION
+   * ============================================================================ */
+  function pairMatches(c, a, b) {
+    return (c.from === a && c.to === b) || (c.from === b && c.to === a);
+  }
+
+  function validateWiring() {
+    // Check for short circuit: DRV (+) T3 directly to GND T4 or POT GND T8
+    const hasShort = state.connections.some(c => pairMatches(c, 'T3', 'T4') || pairMatches(c, 'T3', 'T8') || pairMatches(c, 'T3', 'T6'));
+    state.shortCircuit = hasShort;
+
+    let matched = 0;
+    REQUIRED_WIRES.forEach(req => {
+      if (state.connections.some(c => pairMatches(c, req.a, req.b))) matched++;
+    });
+
+    state.wiringValid = !hasShort && (matched === REQUIRED_WIRES.length);
+
+    if (!state.wiringValid && state.powerOn) {
+      state.powerOn = false;
+      updatePowerUI();
+      showToast('Mains Power tripped — check closed-loop wiring!');
+    }
+
+    renderWiringDrawer(matched);
+    rebuild3DWires();
+  }
+
+  function renderWiringDrawer(matchedCount) {
+    const card = document.getElementById('wiring-status-card');
+    const title = document.getElementById('wiring-status-title');
+    const badge = document.getElementById('wiring-badge');
+    const msg = document.getElementById('wiring-status-msg');
+
+    if (state.shortCircuit) {
+      card.className = 'metric-card border-rose-500/60 bg-rose-950/40';
+      title.className = 'text-xs font-bold text-rose-300';
+      title.textContent = 'SHORT CIRCUIT DETECTED!';
+      badge.className = 'font-mono-tech text-[10px] px-2 py-0.5 rounded bg-rose-500/30 text-rose-200';
+      badge.textContent = 'FAULT';
+      msg.textContent = 'DRV (+) is shorted to Ground/Return. Clear and re-wire before energizing.';
+    } else if (state.wiringValid) {
+      card.className = 'metric-card border-emerald-500/40 bg-emerald-950/25';
+      title.className = 'text-xs font-bold text-emerald-300';
+      title.textContent = `Circuit Validated (${matchedCount}/${REQUIRED_WIRES.length})`;
+      badge.className = 'font-mono-tech text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200';
+      badge.textContent = 'READY';
+      msg.textContent = 'Closed-loop armature drive, feedback pot, and DSO probe are properly connected.';
+    } else {
+      card.className = 'metric-card border-amber-500/40 bg-amber-950/25';
+      title.className = 'text-xs font-bold text-amber-300';
+      title.textContent = `Incomplete Wiring (${matchedCount}/${REQUIRED_WIRES.length})`;
+      badge.className = 'font-mono-tech text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200';
+      badge.textContent = 'OPEN';
+      msg.textContent = 'Complete all 5 connections or press Auto-Wire to energize the servo bench.';
+    }
+
+    // Terminal buttons
+    const tGrid = document.getElementById('terminal-grid');
+    tGrid.innerHTML = '';
+    TERMINALS.forEach(t => {
+      const btn = document.createElement('button');
+      const isSel = state.selectedTerminal === t.id;
+      btn.className = 'px-2 py-1.5 rounded-lg text-left text-[11px] font-mono-tech border transition flex items-center gap-1.5 ' +
+        (isSel ? 'bg-amber-500/25 border-amber-400 text-amber-200' : 'bg-slate-800/80 border-slate-700 text-slate-200 hover:border-sky-400');
+      btn.innerHTML = `<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${t.color}"></span><span>${t.id} ${t.label}</span>`;
+      btn.onclick = () => handleTerminalClick(t.id);
+      tGrid.appendChild(btn);
+    });
+
+    // Checklist
+    const list = document.getElementById('wire-checklist');
+    list.innerHTML = '';
+    REQUIRED_WIRES.forEach(req => {
+      const done = state.connections.some(c => pairMatches(c, req.a, req.b));
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between px-2 py-1.5 rounded bg-slate-900/80 border ' +
+        (done ? 'border-emerald-500/35 text-emerald-200' : 'border-slate-800 text-slate-400');
+      row.innerHTML = `<span>${done ? '✓' : '○'} ${req.desc}</span><span class="font-mono-tech text-[10px]">${req.a}-${req.b}</span>`;
+      list.appendChild(row);
+    });
+  }
+
+  window.handleTerminalClick = function(termId) {
+    const ind = document.getElementById('selected-term-indicator');
+    if (!state.selectedTerminal) {
+      state.selectedTerminal = termId;
+      ind.textContent = `Selected Terminal: ${termId} (click destination terminal)`;
+      renderWiringDrawer(countMatchedWires());
+      return;
+    }
+
+    if (state.selectedTerminal === termId) {
+      state.selectedTerminal = null;
+      ind.textContent = 'Selected Terminal: None';
+      renderWiringDrawer(countMatchedWires());
+      return;
+    }
+
+    const from = state.selectedTerminal;
+    const to = termId;
+    state.selectedTerminal = null;
+    ind.textContent = 'Selected Terminal: None';
+
+    // Remove existing if duplicate, else add
+    const existIdx = state.connections.findIndex(c => pairMatches(c, from, to));
+    if (existIdx >= 0) {
+      state.connections.splice(existIdx, 1);
+      showToast(`Removed wire ${from} ↔ ${to}`);
+    } else {
+      const req = REQUIRED_WIRES.find(r => (r.a === from && r.b === to) || (r.a === to && r.b === from));
+      const tObj = TERMINALS.find(t => t.id === from);
+      state.connections.push({ from, to, color: req ? req.color : (tObj ? tObj.color : '#38bdf8') });
+      showToast(`Connected ${from} → ${to}`);
+    }
+    validateWiring();
+  };
+
+  function countMatchedWires() {
+    let m = 0;
+    REQUIRED_WIRES.forEach(r => { if (state.connections.some(c => pairMatches(c, r.a, r.b))) m++; });
+    return m;
+  }
+
+  window.autoCompleteWiring = function() {
+    state.connections = REQUIRED_WIRES.map(r => ({ from: r.a, to: r.b, color: r.color }));
+    state.selectedTerminal = null;
+    document.getElementById('selected-term-indicator').textContent = 'Selected Terminal: None';
+    validateWiring();
+    showToast('Closed-loop wiring auto-completed (5/5 valid)');
+  };
+
+  window.clearAllWires = function() {
+    state.connections = [];
+    state.selectedTerminal = null;
+    document.getElementById('selected-term-indicator').textContent = 'Selected Terminal: None';
+    validateWiring();
+    showToast('All 3D patch cables cleared');
+  };
+
+  window.toggle3DWiresVisibility = function() {
+    state.show3DWires = !state.show3DWires;
+    document.getElementById('btn-toggle-wires').textContent = state.show3DWires ? 'Hide 3D' : 'Show 3D';
+    rebuild3DWires();
+  };
+
+  /* ============================================================================
+   * 6. 2D ANALYTICAL CANVASES: DSO STEP RESPONSE + ROOT-LOCUS & BODE PLOTS
+   * ============================================================================ */
+
+  function drawDSO() {
+    const canvas = document.getElementById('dso-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+
+    ctx.fillStyle = '#020617';
+    ctx.fillRect(0, 0, W, H);
+
+    const padL = 36, padR = 14, padT = 16, padB = 24;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    // Grid
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 6; i++) {
+      const x = padL + (i / 6) * plotW;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+      ctx.fillStyle = '#64748b';
+      ctx.font = '10px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(i + 's', x, H - 7);
+    }
+
+    const maxDeg = Math.max(150, state.refDeg * 1.6);
+    const minDeg = -maxDeg * 0.22;
+    const mapX = (t) => padL + (t / 6.0) * plotW;
+    const mapY = (deg) => {
+      const norm = (deg - minDeg) / (maxDeg - minDeg);
+      return padT + plotH - Math.max(-0.05, Math.min(1.05, norm)) * plotH;
+    };
+
+    for (let j = 0; j <= 4; j++) {
+      const val = minDeg + (j / 4) * (maxDeg - minDeg);
+      const y = mapY(val);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+      ctx.fillStyle = '#64748b';
+      ctx.textAlign = 'right';
+      ctx.fillText(val.toFixed(0) + '°', padL - 4, y + 3);
+    }
+
+    // +/- 2% Settling Band
+    if (state.refDeg > 1) {
+      const yTop = mapY(state.refDeg * 1.02);
+      const yBot = mapY(state.refDeg * 0.98);
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+      ctx.fillRect(padL, yTop, plotW, Math.max(2, yBot - yTop));
+    }
+
+    const showRef = document.getElementById('chk-ref').checked;
+    const showTheta = document.getElementById('chk-theta').checked;
+    const showErr = document.getElementById('chk-err').checked;
+    const showU = document.getElementById('chk-u').checked;
+    const data = state.stepData;
+
+    if (showRef) {
+      ctx.strokeStyle = '#f59e0b';
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 1.6;
+      const yr = mapY(state.refDeg);
+      ctx.beginPath(); ctx.moveTo(padL, yr); ctx.lineTo(padL + plotW, yr); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    if (showErr && data.length > 1) {
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.78)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let i = 0; i < data.length; i++) {
+        const px = mapX(data[i].t), py = mapY(data[i].errDeg);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    if (showU && data.length > 1) {
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let i = 0; i < data.length; i++) {
+        // Scale +/- 24V onto plot height
+        const uNorm = (data[i].uVolt + PLANT.uMax) / (2 * PLANT.uMax);
+        const px = mapX(data[i].t);
+        const py = padT + plotH - uNorm * plotH;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    if (showTheta && data.length > 1) {
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let i = 0; i < data.length; i++) {
+        const px = mapX(data[i].t), py = mapY(data[i].thetaDeg);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    // Peak marker
+    if (state.metrics.tp !== null && showTheta) {
+      const peakDeg = state.refDeg * (1 + state.metrics.mp / 100);
+      const px = mapX(state.metrics.tp), py = mapY(peakDeg);
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath(); ctx.arc(px, py, 3.8, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  window.drawDSO = drawDSO;
+
+  function drawStabilityPlot() {
+    const canvas = document.getElementById('stability-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    ctx.fillStyle = '#020617';
+    ctx.fillRect(0, 0, W, H);
+
+    if (state.stabilityTab === 'rlocus') {
+      drawRootLocus(ctx, W, H);
+    } else {
+      drawBodePlot(ctx, W, H);
+    }
+  }
+
+  function drawRootLocus(ctx, W, H) {
+    const padL = 34, padR = 14, padT = 16, padB = 24;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const reMin = -14, reMax = 4;
+    const imMax = 14;
+
+    const mapX = (re) => padL + ((re - reMin) / (reMax - reMin)) * plotW;
+    const mapY = (im) => padT + plotH * 0.5 - (im / imMax) * (plotH * 0.5);
+
+    // RHP Unstable Shading
+    const xZero = mapX(0);
+    ctx.fillStyle = 'rgba(244, 63, 94, 0.14)';
+    ctx.fillRect(xZero, padT, padL + plotW - xZero, plotH);
+
+    // Axes
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(xZero, padT); ctx.lineTo(xZero, padT + plotH); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(padL, mapY(0)); ctx.lineTo(padL + plotW, mapY(0)); ctx.stroke();
+
+    ctx.fillStyle = '#f43f5e';
+    ctx.font = 'bold 9.5px JetBrains Mono, monospace';
+    ctx.fillText('RHP (UNSTABLE)', xZero + 4, padT + 12);
+    ctx.fillStyle = '#64748b';
+    ctx.fillText('LHP (STABLE)', padL + 6, padT + 12);
+    ctx.fillText('Re(s)', padL + plotW - 28, mapY(0) - 5);
+    ctx.fillText('jω', xZero + 4, padT + plotH - 4);
+
+    // Root-locus trajectory sweeping Kp from 0.05 to 25 (holding Ki, Kd)
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.42)';
+    for (let k = 0.05; k <= 25.0; k += 0.18) {
+      const rts = solveClosedLoopPoles(k, state.ki, state.kd);
+      rts.forEach(p => {
+        if (p.re >= reMin && p.re <= reMax && Math.abs(p.im) <= imMax) {
+          ctx.fillRect(mapX(p.re) - 1, mapY(p.im) - 1, 2, 2);
+        }
+      });
+    }
+
+    // Open-loop plant poles at s = 0, s = -4
+    [0, -4].forEach(rp => {
+      const px = mapX(rp), py = mapY(0);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(px - 4, py - 4); ctx.lineTo(px + 4, py + 4);
+      ctx.moveTo(px + 4, py - 4); ctx.lineTo(px - 4, py + 4);
+      ctx.stroke();
+    });
+
+    // Current Closed-Loop Poles
+    state.metrics.poles.forEach(p => {
+      const clampedRe = Math.max(reMin + 0.3, Math.min(reMax - 0.3, p.re));
+      const clampedIm = Math.max(-imMax + 0.5, Math.min(imMax - 0.5, p.im));
+      const px = mapX(clampedRe), py = mapY(clampedIm);
+      ctx.fillStyle = p.re > 0 ? '#f43f5e' : '#38bdf8';
+      ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+  }
+
+  function drawBodePlot(ctx, W, H) {
+    const padL = 38, padR = 14, padT = 12, midGap = 16, padB = 22;
+    const plotW = W - padL - padR;
+    const halfH = (H - padT - padB - midGap) / 2;
+    const wMin = 0.1, wMax = 100;
+
+    const mapX = (w) => padL + (Math.log10(w / wMin) / Math.log10(wMax / wMin)) * plotW;
+    const mapMagY = (db) => padT + halfH - ((Math.max(-40, Math.min(40, db)) + 40) / 80) * halfH;
+    const phTop = padT + halfH + midGap;
+    const mapPhY = (deg) => phTop + halfH - ((Math.max(-240, Math.min(-60, deg)) + 240) / 180) * halfH;
+
+    // Decade grid
+    [0.1, 1, 10, 100].forEach(w => {
+      const x = mapX(w);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + halfH); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, phTop); ctx.lineTo(x, phTop + halfH); ctx.stroke();
+      ctx.fillStyle = '#64748b';
+      ctx.font = '9.5px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(w + '', x, H - 6);
+    });
+
+    // 0 dB & -180 deg reference lines
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(padL, mapMagY(0)); ctx.lineTo(padL + plotW, mapMagY(0)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(padL, mapPhY(-180)); ctx.lineTo(padL + plotW, mapPhY(-180)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.textAlign = 'right';
+    ctx.fillText('0dB', padL - 4, mapMagY(0) + 3);
+    ctx.fillText('-180°', padL - 4, mapPhY(-180) + 3);
+
+    // Magnitude Curve
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const w = wMin * Math.pow(wMax / wMin, i / 140);
+      const r = evalOpenLoopFreq(w, state.kp, state.ki, state.kd);
+      const px = mapX(w), py = mapMagY(r.magDb);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Phase Curve
+    ctx.strokeStyle = '#a78bfa';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const w = wMin * Math.pow(wMax / wMin, i / 140);
+      const r = evalOpenLoopFreq(w, state.kp, state.ki, state.kd);
+      const px = mapX(w), py = mapPhY(r.phaseDeg);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Crossover markers
+    if (state.metrics.wgc) {
+      const x = mapX(state.metrics.wgc);
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath(); ctx.arc(x, mapMagY(0), 3.8, 0, Math.PI * 2); ctx.fill();
+    }
+    if (state.metrics.wpc) {
+      const x = mapX(state.metrics.wpc);
+      ctx.fillStyle = '#f43f5e';
+      ctx.beginPath(); ctx.arc(x, mapPhY(-180), 3.8, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  /* ============================================================================
+   * 7. UI CONTROLS, PRESETS, OBSERVATION TABLE & CSV EXPORT
+   * ============================================================================ */
+
+  function updateMetricsUI() {
+    const m = state.metrics;
+    document.getElementById('m-tr').textContent = m.tr !== null ? m.tr.toFixed(3) + ' s' : '—';
+    document.getElementById('m-tp').textContent = m.tp !== null ? m.tp.toFixed(3) + ' s' : 'No Peak';
+    document.getElementById('m-mp').textContent = m.mp.toFixed(2) + ' %';
+    document.getElementById('m-ts').textContent = m.ts !== null ? m.ts.toFixed(3) + ' s' : '> 6.0 s';
+    document.getElementById('m-ess').textContent = m.essDeg.toFixed(2) + '°';
+    document.getElementById('m-zeta').textContent = m.stable ? m.zeta.toFixed(3) : 'UNSTABLE';
+
+    const pill = document.getElementById('stab-status-pill');
+    pill.textContent = m.stable ? 'STABLE' : 'UNSTABLE';
+    pill.className = 'font-mono-tech ' + (m.stable ? 'text-emerald-300' : 'text-rose-400 font-bold');
+
+    const routhEl = document.getElementById('routh-eval');
+    routhEl.textContent = `${m.routhLhs.toFixed(1)} ${m.stable ? '>' : '≤'} ${state.ki.toFixed(1)} (${m.stable ? 'PASS' : 'FAIL'})`;
+    routhEl.className = m.stable ? 'text-emerald-300 font-bold' : 'text-rose-400 font-bold';
+
+    document.getElementById('m-gm').textContent = Number.isFinite(m.gmDb) ? m.gmDb.toFixed(1) + ' dB' : '∞ dB';
+    document.getElementById('m-pm').textContent = m.pmDeg !== null ? m.pmDeg.toFixed(1) + '°' : '—';
+
+    const poleStr = m.poles.map((p, idx) => {
+      const imStr = Math.abs(p.im) > 0.01 ? (p.im > 0 ? ` + j${p.im.toFixed(2)}` : ` - j${Math.abs(p.im).toFixed(2)}`) : '';
+      return `p${idx + 1}=${p.re.toFixed(2)}${imStr}`;
+    }).join(' | ');
+    document.getElementById('m-poles').textContent = poleStr;
+  }
+
+  function updateStabilityAlert() {
+    const alertBox = document.getElementById('stability-alert');
+    if (state.powerOn && !state.metrics.stable) {
+      alertBox.style.display = 'block';
+      document.getElementById('stability-alert-detail').textContent =
+        `Routh-Hurwitz violated: Kp(4+16Kd) = ${state.metrics.routhLhs.toFixed(2)} ≤ Ki = ${state.ki.toFixed(2)}. Reduce Ki or increase Kp/Kd.`;
+    } else {
+      alertBox.style.display = 'none';
+    }
+  }
+
+  function updatePowerUI() {
+    const btn = document.getElementById('btn-power');
+    const led = document.getElementById('power-led');
+    const lbl = document.getElementById('power-label');
+    if (state.powerOn) {
+      btn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition bg-emerald-950/80 border-emerald-400 text-emerald-200 shadow-[0_0_12px_rgba(16,185,129,0.35)]';
+      led.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+      lbl.textContent = 'POWER ON';
+      powerSwitchLever.rotation.x = -Math.PI / 4;
+      powerLedMat.color.setHex(0x10b981);
+      powerLedMat.emissive.setHex(0x10b981);
+      powerLedMat.emissiveIntensity = 1.6;
+    } else {
+      btn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition bg-slate-800 border-slate-600 text-slate-200 hover:border-emerald-400';
+      led.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+      lbl.textContent = 'POWER OFF';
+      powerSwitchLever.rotation.x = Math.PI / 3;
+      powerLedMat.color.setHex(0x334155);
+      powerLedMat.emissive.setHex(0x000000);
+      powerLedMat.emissiveIntensity = 0.0;
+    }
+    updateStabilityAlert();
+  }
+
+  window.togglePower = function() {
+    if (!state.powerOn && !state.wiringValid) {
+      showToast('Cannot energize: complete valid closed-loop wiring in Drawer 2 first!');
+      selectDrawer('wiring');
+      return;
+    }
+    state.powerOn = !state.powerOn;
+    if (!state.powerOn) {
+      state.uVolt = 0;
+      state.intErrRad = 0;
+    }
+    updatePowerUI();
+    showToast(state.powerOn ? '24V DC Servo Amplifier Energized' : 'System Powered Down');
+  };
+
+  window.onControlParamChange = function(param, val) {
+    const num = parseFloat(val);
+    if (param === 'ref') {
+      state.refDeg = num;
+      document.getElementById('val-ref').innerHTML = num.toFixed(0) + '&deg;';
+      document.getElementById('hud-ref').innerHTML = num.toFixed(1) + '&deg;';
+    } else if (param === 'kp') {
+      state.kp = num;
+      document.getElementById('val-kp').textContent = num.toFixed(1);
+    } else if (param === 'ki') {
+      state.ki = num;
+      document.getElementById('val-ki').textContent = num.toFixed(1);
+    } else if (param === 'kd') {
+      state.kd = num;
+      document.getElementById('val-kd').textContent = num.toFixed(2);
+    } else if (param === 'disturb') {
+      state.disturb = num;
+      document.getElementById('val-disturb').textContent = num.toFixed(1) + ' V-eq';
+    }
+    computeStepMetricsAndTrace();
+  };
+
+  window.applyStepResponse = function() {
+    if (!state.wiringValid) {
+      showToast('Complete closed-loop wiring before applying step input!');
+      selectDrawer('wiring');
+      return;
+    }
+    if (!state.powerOn) {
+      state.powerOn = true;
+      updatePowerUI();
+    }
+    // Reset shaft to 0 deg and launch clean step to theta_ref
+    state.thetaRad = 0.0;
+    state.omegaRad = 0.0;
+    state.intErrRad = 0.0;
+    state.simTime = 0.0;
+    computeStepMetricsAndTrace();
+    showToast(`Step input applied: 0° → ${state.refDeg.toFixed(0)}°`);
+  };
+
+  window.applyPreset = function(name) {
+    const presets = {
+      overdamped:  { kp: 0.2, ki: 0.0, kd: 0.0,  ref: 90 },
+      underdamped: { kp: 4.0, ki: 0.0, kd: 0.0,  ref: 90 },
+      pd:          { kp: 4.0, ki: 0.0, kd: 0.45, ref: 90 },
+      pid:         { kp: 6.5, ki: 2.2, kd: 0.65, ref: 120 },
+      unstable:    { kp: 2.0, ki: 10.5, kd: 0.0, ref: 90 }
+    };
+    const p = presets[name];
+    if (!p) return;
+    state.kp = p.kp; state.ki = p.ki; state.kd = p.kd; state.refDeg = p.ref;
+    document.getElementById('slider-kp').value = p.kp;
+    document.getElementById('slider-ki').value = p.ki;
+    document.getElementById('slider-kd').value = p.kd;
+    document.getElementById('slider-ref').value = p.ref;
+    document.getElementById('val-kp').textContent = p.kp.toFixed(1);
+    document.getElementById('val-ki').textContent = p.ki.toFixed(1);
+    document.getElementById('val-kd').textContent = p.kd.toFixed(2);
+    document.getElementById('val-ref').innerHTML = p.ref.toFixed(0) + '&deg;';
+    applyStepResponse();
+  };
+
+  /* --- Drawer Navigation --- */
+  const DRAWER_META = {
+    apparatus: ['Apparatus & Procedure', 'BPUT EEPC3201 / ETPC3201 · Sem 5 Control Lab'],
+    wiring:    ['Closed-Loop Wiring', 'Interactive 3D Patch Harness & Validation'],
+    dso:       ['Step Response DSO', 'Time-Domain Traces & Transient Specifications'],
+    stability: ['Root-Locus & Bode', 's-Plane Poles, Routh-Hurwitz & Stability Margins'],
+    table:     ['Observation Table', 'Recorded Experimental Trials & CSV Export']
+  };
+
+  window.selectDrawer = function(key) {
+    const panel = document.getElementById('drawer-panel');
+    if (state.activeDrawer === key && !panel.classList.contains('closed')) {
+      panel.classList.add('closed');
+      document.querySelectorAll('.rail-btn').forEach(b => b.classList.remove('active'));
+      return;
+    }
+    state.activeDrawer = key;
+    panel.classList.remove('closed');
+    document.querySelectorAll('.rail-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.drawer === key);
+    });
+    ['apparatus', 'wiring', 'dso', 'stability', 'table'].forEach(k => {
+      document.getElementById('pane-' + k).classList.toggle('hidden', k !== key);
+    });
+    document.getElementById('drawer-title').textContent = DRAWER_META[key][0];
+    document.getElementById('drawer-subtitle').textContent = DRAWER_META[key][1];
+    if (key === 'dso') drawDSO();
+    if (key === 'stability') drawStabilityPlot();
+  };
+
+  window.closeDrawer = function() {
+    document.getElementById('drawer-panel').classList.add('closed');
+    document.querySelectorAll('.rail-btn').forEach(b => b.classList.remove('active'));
+  };
+
+  window.setStabilityTab = function(tab) {
+    state.stabilityTab = tab;
+    const bR = document.getElementById('tab-rlocus');
+    const bB = document.getElementById('tab-bode');
+    const act = 'py-1.5 rounded-lg text-xs font-semibold bg-sky-500/25 text-sky-300 border border-sky-500/40';
+    const inact = 'py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200';
+    bR.className = tab === 'rlocus' ? act : inact;
+    bB.className = tab === 'bode' ? act : inact;
+    document.getElementById('stab-canvas-title').textContent =
+      tab === 'rlocus' ? 's-PLANE ROOT-LOCUS & POLES' : 'BODE MAGNITUDE (dB) & PHASE (deg)';
+    drawStabilityPlot();
+  };
+
+  /* --- Observation Table & CSV --- */
+  window.recordObservation = function() {
+    const m = state.metrics;
+    state.observations.push({
+      idx: state.observations.length + 1,
+      kp: state.kp.toFixed(1),
+      ki: state.ki.toFixed(1),
+      kd: state.kd.toFixed(2),
+      ref: state.refDeg.toFixed(0),
+      tr: m.tr !== null ? m.tr.toFixed(3) : '-',
+      tp: m.tp !== null ? m.tp.toFixed(3) : '-',
+      mp: m.mp.toFixed(2),
+      ts: m.ts !== null ? m.ts.toFixed(3) : '>6.0',
+      ess: m.essDeg.toFixed(2),
+      zeta: m.stable ? m.zeta.toFixed(3) : 'UNST',
+      status: m.stable ? 'Stable' : 'Unstable'
+    });
+    renderObservations();
+    showToast(`Recorded Trial #${state.observations.length} to Observation Table`);
+  };
+
+  function renderObservations() {
+    const tb = document.getElementById('obs-tbody');
+    if (state.observations.length === 0) {
+      tb.innerHTML = '<tr><td colspan="8" class="p-3 text-center text-slate-500">No readings recorded yet.</td></tr>';
+      return;
+    }
+    tb.innerHTML = state.observations.map(r => `
+      <tr class="hover:bg-slate-900/70">
+        <td class="p-1.5 text-slate-400">${r.idx}</td>
+        <td class="p-1.5 text-sky-300">${r.kp}/${r.ki}/${r.kd}</td>
+        <td class="p-1.5">${r.ref}&deg;</td>
+        <td class="p-1.5">${r.tr}</td>
+        <td class="p-1.5 ${parseFloat(r.mp) > 25 ? 'text-rose-300' : 'text-amber-300'}">${r.mp}%</td>
+        <td class="p-1.5">${r.ts}</td>
+        <td class="p-1.5">${r.ess}&deg;</td>
+        <td class="p-1.5 ${r.status === 'Unstable' ? 'text-rose-400 font-bold' : 'text-emerald-300'}">${r.zeta}</td>
+      </tr>
+    `).join('');
+  }
+
+  window.clearObservations = function() {
+    state.observations = [];
+    renderObservations();
+    showToast('Observation table cleared');
+  };
+
+  window.exportCSV = function() {
+    if (state.observations.length === 0) {
+      showToast('Record at least one reading before exporting CSV');
+      return;
+    }
+    const header = 'Trial,Kp,Ki,Kd,Theta_Ref(deg),Rise_Time_tr(s),Peak_Time_tp(s),Max_Overshoot_%Mp,Settling_Time_ts(s),Steady_State_Error_ess(deg),Damping_Ratio_zeta,Stability\n';
+    const rows = state.observations.map(r =>
+      `${r.idx},${r.kp},${r.ki},${r.kd},${r.ref},${r.tr},${r.tp},${r.mp},${r.ts},${r.ess},${r.zeta},${r.status}`
+    ).join('\n');
+    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'eepc3201_exp01_pid_servo_observations.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('Exported CSV observation sheet');
+  };
+
+  /* ============================================================================
+   * 8. STUDIO INSPECTION CONTROLS: CUTAWAY, EXPLODE, FOCUS, CLEAN, FULLSCREEN
+   * ============================================================================ */
+  let camTween = null;
+  const CAMERA_PRESETS = {
+    bench:      { pos: [0.3, 3.85, 5.85],  target: [0.15, 0.72, 0.0] },
+    controller: { pos: [-1.55, 1.55, 2.85], target: [-1.55, 0.65, 0.1] },
+    servo:      { pos: [0.95, 1.65, 2.45],  target: [0.75, 0.78, 0.0] },
+    dso:        { pos: [2.75, 1.45, 2.35],  target: [2.52, 0.58, 0.0] }
+  };
+
+  window.focusEquipment = function(key) {
+    const p = CAMERA_PRESETS[key] || CAMERA_PRESETS.bench;
+    camTween = {
+      startPos: camera.position.clone(),
+      endPos: new THREE.Vector3(...p.pos),
+      startTgt: controls.target.clone(),
+      endTgt: new THREE.Vector3(...p.target),
+      progress: 0
+    };
+  };
+
+  window.resetCameraView = function() {
+    focusEquipment('bench');
+  };
+
+  window.toggleCutawayQuick = function() {
+    state.cutaway = !state.cutaway;
+    const btn = document.getElementById('btn-cutaway');
+    btn.classList.toggle('bg-sky-500/30', state.cutaway);
+    btn.classList.toggle('border-sky-400', state.cutaway);
+    btn.classList.toggle('text-sky-200', state.cutaway);
+    cutawayMaterials.forEach(m => {
+      m.opacity = state.cutaway ? 0.22 : 1.0;
+      m.depthWrite = !state.cutaway;
+      m.needsUpdate = true;
+    });
+    showToast(state.cutaway ? 'Cutaway View ON — internal gears, armature & PCB visible' : 'Cutaway View OFF');
+  };
+
+  window.toggleExplodeView = function() {
+    state.exploded = !state.exploded;
+    const btn = document.getElementById('btn-explode');
+    btn.classList.toggle('bg-amber-500/30', state.exploded);
+    btn.classList.toggle('border-amber-400', state.exploded);
+    btn.classList.toggle('text-amber-200', state.exploded);
+    showToast(state.exploded ? 'Exploded Assembly View ON' : 'Exploded View OFF');
+  };
+
+  window.toggleCleanView = function() {
+    state.cleanView = !state.cleanView;
+    document.body.classList.toggle('clean-view', state.cleanView);
+    const btn = document.getElementById('btn-clean');
+    btn.classList.toggle('bg-sky-500/30', state.cleanView);
+    btn.classList.toggle('border-sky-400', state.cleanView);
+    showToast(state.cleanView ? 'Clean View ON (Top PID Controls Remain Active)' : 'Clean View OFF');
+  };
+
+  window.toggleFullscreen3D = function() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {
+        showToast('Fullscreen unavailable in current iframe sandbox');
+      });
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  };
+
+  document.addEventListener('fullscreenchange', () => {
+    const btn = document.getElementById('btn-fullscreen');
+    btn.innerHTML = document.fullscreenElement ? '&#x2715; Exit' : '&#x26F6; Full';
+    // Enforce top bar visibility explicitly on fullscreen transition
+    const topBar = document.getElementById('top-control-bar');
+    topBar.style.display = 'flex';
+    topBar.style.visibility = 'visible';
+    topBar.style.opacity = '1';
+  });
+
+  /* --- Raycaster Hover Tooltips & Click-to-Focus / Terminal Patching --- */
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const tooltip = document.getElementById('hover-tooltip');
+
+  function on3DPointerMove(ev) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(interactiveMeshes, false);
+    if (hits.length > 0 && hits[0].object.userData.labInfo) {
+      const info = hits[0].object.userData.labInfo;
+      tooltip.style.display = 'block';
+      tooltip.style.left = Math.min(window.innerWidth - 255, ev.clientX + 14) + 'px';
+      tooltip.style.top = Math.min(window.innerHeight - 90, ev.clientY + 14) + 'px';
+      tooltip.innerHTML = `<div class="font-bold text-sky-300">${info.name}</div><div class="text-slate-300 mt-0.5">${info.detail}</div>`;
+      renderer.domElement.style.cursor = 'pointer';
+    } else {
+      tooltip.style.display = 'none';
+      renderer.domElement.style.cursor = 'grab';
+    }
+  }
+
+  let pointerDownPos = { x: 0, y: 0 };
+  renderer.domElement.addEventListener('pointermove', on3DPointerMove);
+  renderer.domElement.addEventListener('pointerdown', (e) => { pointerDownPos = { x: e.clientX, y: e.clientY }; });
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 6) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(interactiveMeshes, false);
+    if (hits.length > 0 && hits[0].object.userData.labInfo) {
+      const info = hits[0].object.userData.labInfo;
+      if (info.terminalId) {
+        handleTerminalClick(info.terminalId);
+      } else if (info.focusKey) {
+        focusEquipment(info.focusKey);
+      }
+    }
+  });
+
+  /* --- Toast Helper --- */
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast-msg');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  /* ============================================================================
+   * 9. MAIN 60FPS ANIMATION & REAL-TIME RK4 PHYSICS LOOP
+   * ============================================================================ */
+  let lastTime = performance.now();
+  let uiFrameCounter = 0;
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dtFrame = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    // Real-time RK4 physics sub-stepping (500 Hz)
+    if (state.powerOn && state.wiringValid) {
+      const refRad = (state.refDeg * Math.PI) / 180.0;
+      const subSteps = 10;
+      const subDt = dtFrame / subSteps;
+      for (let s = 0; s < subSteps; s++) {
+        const next = rk4Step(state.thetaRad, state.omegaRad, state.intErrRad, refRad, state.kp, state.ki, state.kd, state.disturb, subDt);
+        state.thetaRad = next.theta;
+        state.omegaRad = next.omega;
+        state.intErrRad = next.intErr;
+        state.uVolt = next.uVolt;
+      }
+      state.errRad = refRad - state.thetaRad;
+      state.simTime += dtFrame;
+    } else {
+      // Viscous coast down when power is OFF
+      state.omegaRad *= Math.exp(-6.0 * dtFrame);
+      state.thetaRad += state.omegaRad * dtFrame;
+      state.uVolt = 0;
+    }
+
+    // Animate 3D Servomotor Pointer Disc, Reference Needle, Gears & Armature
+    const refRad = (state.refDeg * Math.PI) / 180.0;
+    refPointerPivot.rotation.z = -refRad;
+    outputPointerPivot.rotation.z = -state.thetaRad;
+    potWiper.rotation.z = -state.thetaRad;
+    outputGear.rotation.x = state.thetaRad;
+    pinionGear.rotation.x = -state.thetaRad * PLANT.gearRatio;
+    armatureGroup.rotation.x = -state.thetaRad * PLANT.gearRatio;
+
+    // Animate 3D PID Console Knobs proportionally to slider values
+    if (knobRefs.kp)  knobRefs.kp.rotation.z  = -(state.kp / 25.0) * 4.5 + 2.25;
+    if (knobRefs.ki)  knobRefs.ki.rotation.z  = -(state.ki / 15.0) * 4.5 + 2.25;
+    if (knobRefs.kd)  knobRefs.kd.rotation.z  = -(state.kd / 5.0) * 4.5 + 2.25;
+    if (knobRefs.ref) knobRefs.ref.rotation.z = -(state.refDeg / 300.0) * 4.5 + 2.25;
+
+    // Smooth Explode View interpolation
+    const targetExp = state.exploded ? 1.0 : 0.0;
+    explodeParts.forEach(item => {
+      const tx = item.basePos.x + item.offset.x * targetExp;
+      const ty = item.basePos.y + item.offset.y * targetExp;
+      const tz = item.basePos.z + item.offset.z * targetExp;
+      item.obj.position.x += (tx - item.obj.position.x) * 0.12;
+      item.obj.position.y += (ty - item.obj.position.y) * 0.12;
+      item.obj.position.z += (tz - item.obj.position.z) * 0.12;
+    });
+
+    // Smooth Camera Focus Tween
+    if (camTween) {
+      camTween.progress = Math.min(1, camTween.progress + dtFrame * 2.4);
+      const t = 1 - Math.pow(1 - camTween.progress, 3);
+      camera.position.lerpVectors(camTween.startPos, camTween.endPos, t);
+      controls.target.lerpVectors(camTween.startTgt, camTween.endTgt, t);
+      if (camTween.progress >= 1) camTween = null;
+    }
+
+    // Update OLED, 3D DSO & Telemetry HUD at ~15 Hz to keep 60fps silky smooth
+    uiFrameCounter++;
+    if (uiFrameCounter % 4 === 0) {
+      updateOLEDScreen();
+      update3DDSOScreen();
+      const thDeg = (state.thetaRad * 180) / Math.PI;
+      const errDeg = state.refDeg - thDeg;
+      document.getElementById('hud-theta').innerHTML = thDeg.toFixed(1) + '&deg;';
+      document.getElementById('hud-ref').innerHTML = state.refDeg.toFixed(1) + '&deg;';
+      document.getElementById('hud-err').innerHTML = errDeg.toFixed(1) + '&deg;';
+      document.getElementById('hud-u').textContent = state.uVolt.toFixed(2) + ' V';
+      const stEl = document.getElementById('hud-state');
+      if (!state.powerOn) {
+        stEl.textContent = 'STANDBY';
+        stEl.className = 'text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300';
+      } else if (!state.metrics.stable) {
+        stEl.textContent = 'UNSTABLE';
+        stEl.className = 'text-[10px] px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-300 font-bold';
+      } else {
+        stEl.textContent = 'ACTIVE';
+        stEl.className = 'text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-300 font-bold';
+      }
+    }
+
+    controls.update();
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  /* ============================================================================
+   * 10. INITIALIZATION
+   * ============================================================================ */
+  autoCompleteWiring();
+  computeStepMetricsAndTrace();
+  renderObservations();
+  updatePowerUI();
+  updateOLEDScreen();
+  update3DDSOScreen();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

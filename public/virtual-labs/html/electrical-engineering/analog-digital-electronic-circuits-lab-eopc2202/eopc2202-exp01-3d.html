@@ -1,0 +1,2846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EOPC2202 Exp 01 • BJT Common-Emitter (CE) Amplifier: Characteristics, Q-Point & Frequency Response</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #F5F6F8;
+      --bg-panel: #FFFFFF;
+      --text-primary: #172033;
+      --text-secondary: #64748B;
+      --accent: #2563EB;
+      --success: #16A34A;
+      --warning: #D97706;
+      --danger: #DC2626;
+      --border: #E5E7EB;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      height: 5px;
+      background: #E2E8F0;
+      border-radius: 999px;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 15px;
+      width: 15px;
+      border-radius: 50%;
+      background: #2563EB;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+      margin-top: -5px;
+      transition: transform 0.12s ease;
+    }
+    input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.14); }
+
+    .feature-drawer {
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .feature-drawer.closed {
+      transform: translateX(-106%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .feature-drawer.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .rail-btn .rail-tooltip {
+      opacity: 0;
+      transform: translateX(-4px);
+      pointer-events: none;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .rail-btn:hover .rail-tooltip {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* CRITICAL FULLSCREEN & CLEAN VIEW RULE:
+       #top-bar is NEVER hidden in Clean View or Fullscreen.
+       Only secondary overlays and the left rail toggle in Clean View. */
+    .clean-mode-hidden {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateY(-8px);
+    }
+    .clean-mode-rail-hidden {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateX(-100%);
+    }
+
+    .terminal-node {
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .terminal-node:hover {
+      filter: drop-shadow(0 0 4px rgba(37, 99, 235, 0.7));
+    }
+    .terminal-selected {
+      filter: drop-shadow(0 0 6px rgba(37, 99, 235, 0.95));
+    }
+
+    #canvas-container canvas {
+      display: block;
+      outline: none;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-[#F5F6F8] text-[#172033]">
+
+  <!-- ========================================================================= -->
+  <!-- TOP STUDIO CONTROL BAR (ALWAYS VISIBLE IN FULLSCREEN & CLEAN VIEW)        -->
+  <!-- ========================================================================= -->
+  <header id="top-bar" class="min-h-[54px] shrink-0 bg-white border-b border-[#E5E7EB] px-2.5 sm:px-3.5 py-1 flex items-center justify-between gap-2 z-40 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <!-- Brand + Experiment ID -->
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-[#2563EB] text-white flex items-center justify-center font-bold text-[11px] tracking-tight shrink-0 shadow-sm font-mono-tech">
+        CE
+      </div>
+      <div class="min-w-0 hidden xl:block">
+        <div class="text-[13px] font-semibold text-[#172033] leading-tight truncate">BJT Common-Emitter (CE) Amplifier</div>
+        <div class="text-[10.5px] text-[#64748B] font-mono-tech leading-tight truncate">BPUT EOPC2202 • Exp 01 • BC547 NPN (β=150)</div>
+      </div>
+      <div class="min-w-0 xl:hidden">
+        <div class="text-xs font-semibold text-[#172033] leading-tight truncate">Exp 01: BJT CE Amp</div>
+        <div class="text-[10px] text-[#64748B] font-mono-tech leading-tight">EOPC2202 • BC547</div>
+      </div>
+    </div>
+
+    <!-- Center Controls: Mode Switch, DC Supply ON/OFF, Primary Sliders -->
+    <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-center">
+      <!-- Mode Toggle -->
+      <div class="flex items-center bg-[#F1F5F9] p-0.5 rounded-lg border border-[#E2E8F0]">
+        <button id="btn-mode-ac" onclick="setExperimentMode('AC')"
+          class="px-2 py-1 rounded-md text-[11px] font-semibold transition bg-[#2563EB] text-white shadow-xs">
+          AC Amp &amp; Freq
+        </button>
+        <button id="btn-mode-dc" onclick="setExperimentMode('DC')"
+          class="px-2 py-1 rounded-md text-[11px] font-semibold transition text-[#475569] hover:text-[#172033]">
+          DC Char
+        </button>
+      </div>
+
+      <!-- DC Supply Power Switch -->
+      <button id="btn-dc-power" onclick="toggleDCPower()"
+        class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#334155] transition shadow-xs">
+        <span id="power-led" class="w-2.5 h-2.5 rounded-full bg-slate-300 ring-2 ring-slate-200 transition"></span>
+        <span id="power-label">DC OFF</span>
+      </button>
+
+      <!-- Primary Slider 1: VCC (in DC Mode) or Frequency (in AC Mode) -->
+      <div id="ctrl-freq-wrap" class="flex items-center gap-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-2 py-1">
+        <span class="text-[10.5px] font-medium text-[#475569] hidden sm:inline">Freq</span>
+        <input id="freq-slider" type="range" min="1" max="7" step="0.02" value="3" oninput="onFreqLogInput(this.value)" class="w-20 sm:w-28 md:w-32" />
+        <span id="freq-readout" class="font-mono-tech text-[11.5px] font-semibold text-[#2563EB] w-16 text-right">1.00 kHz</span>
+      </div>
+
+      <!-- Secondary Slider: Vin (in AC Mode) or Vcc/Vbb (in DC Mode) -->
+      <div id="ctrl-vin-wrap" class="flex items-center gap-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-2 py-1">
+        <span class="text-[10.5px] font-medium text-[#475569] hidden md:inline">V<sub>in</sub></span>
+        <input id="vin-slider" type="range" min="2" max="100" step="1" value="20" oninput="onVinInput(this.value)" class="w-16 sm:w-20" />
+        <span id="vin-readout" class="font-mono-tech text-[11px] font-semibold text-[#0F766E] w-12 text-right">20 mV</span>
+      </div>
+
+      <!-- DC Mode Sliders (shown when Mode === 'DC') -->
+      <div id="ctrl-vcc-wrap" class="hidden items-center gap-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-2 py-1">
+        <span class="text-[10.5px] font-medium text-[#475569]">V<sub>CC</sub></span>
+        <input id="vcc-slider" type="range" min="0" max="15" step="0.1" value="12" oninput="onVccInput(this.value)" class="w-20 sm:w-24" />
+        <span id="vcc-readout" class="font-mono-tech text-[11.5px] font-semibold text-[#2563EB] w-12 text-right">12.0 V</span>
+      </div>
+
+      <div id="ctrl-vbb-wrap" class="hidden items-center gap-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-2 py-1">
+        <span class="text-[10.5px] font-medium text-[#475569]">V<sub>BB</sub></span>
+        <input id="vbb-slider" type="range" min="0" max="8" step="0.05" value="2.7" oninput="onVbbInput(this.value)" class="w-16 sm:w-20" />
+        <span id="vbb-readout" class="font-mono-tech text-[11px] font-semibold text-[#D97706] w-11 text-right">2.70 V</span>
+      </div>
+
+      <button id="btn-set-qpoint" onclick="setNominalQPoint()" title="Set Nominal Q-Point (12V, 1kHz, 20mV)"
+        class="px-2 py-1 rounded-md bg-blue-50 hover:bg-blue-100 text-[#2563EB] text-[10.5px] font-semibold border border-blue-200 transition hidden sm:inline-flex">
+        Q-Pt
+      </button>
+    </div>
+
+    <!-- Right Studio Inspection Controls -->
+    <div class="flex items-center gap-1">
+      <button id="btn-cutaway" onclick="toggleCutawayQuick()" title="Cutaway View (Reveal BC547 Silicon Die & E-B-C Junctions)"
+        class="px-2 py-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F5F6F8] text-[#334155] text-[11px] font-medium flex items-center gap-1 transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span class="hidden lg:inline">Cutaway</span>
+      </button>
+      <button id="btn-explode" onclick="toggleExplodeView()" title="Exploded Transistor & Breadboard Assembly"
+        class="px-2 py-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F5F6F8] text-[#334155] text-[11px] font-medium flex items-center gap-1 transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        <span class="hidden lg:inline">Explode</span>
+      </button>
+      <button onclick="resetCameraView()" title="Reset 3D Camera View"
+        class="p-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F5F6F8] text-[#334155] transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+      <button id="btn-clean-view" onclick="toggleCleanView()" title="Clean 3D View (Keeps Top Controls Visible)"
+        class="p-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F5F6F8] text-[#334155] transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+      </button>
+      <button id="btn-app-fullscreen" onclick="toggleAppFullscreen()" title="Fullscreen (Keeps All Top Controls Visible)"
+        class="p-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F5F6F8] text-[#334155] transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- MAIN WORKSPACE: LEFT ICON RAIL + 5 DRAWERS + 3D WEBGL BENCH               -->
+  <!-- ========================================================================= -->
+  <div class="relative flex-1 flex overflow-hidden">
+
+    <!-- LEFT VERTICAL ICON RAIL -->
+    <nav id="left-rail" class="w-13 min-w-[52px] shrink-0 bg-white border-r border-[#E5E7EB] flex flex-col items-center py-2.5 gap-2 z-30 transition-all duration-200">
+      <button id="rail-apparatus" onclick="toggleDrawer('drawer-apparatus', 'rail-apparatus')"
+        class="rail-btn relative w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#F1F5F9] hover:text-[#2563EB] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span class="rail-tooltip absolute left-12 bg-[#172033] text-white text-[11px] font-medium px-2.5 py-1 rounded-md whitespace-nowrap shadow-lg z-50">1. Apparatus &amp; Procedure</span>
+      </button>
+
+      <button id="rail-wiring" onclick="toggleDrawer('drawer-wiring', 'rail-wiring')"
+        class="rail-btn relative w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#F1F5F9] hover:text-[#2563EB] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H14a4 4 0 0 1 4 4v5.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.5 18H12"/></svg>
+        <span id="wiring-badge" class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-500 border-2 border-white"></span>
+        <span class="rail-tooltip absolute left-12 bg-[#172033] text-white text-[11px] font-medium px-2.5 py-1 rounded-md whitespace-nowrap shadow-lg z-50">2. Interactive Terminal Wiring</span>
+      </button>
+
+      <button id="rail-dso" onclick="toggleDrawer('drawer-dso', 'rail-dso')"
+        class="rail-btn relative w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#F1F5F9] hover:text-[#2563EB] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M5 13c1.5-5 3-5 4.5 0s3 5 4.5 0 3-5 5-1"/></svg>
+        <span class="rail-tooltip absolute left-12 bg-[#172033] text-white text-[11px] font-medium px-2.5 py-1 rounded-md whitespace-nowrap shadow-lg z-50">3. Live Dual-Channel DSO</span>
+      </button>
+
+      <button id="rail-curves" onclick="toggleDrawer('drawer-curves', 'rail-curves')"
+        class="rail-btn relative w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#F1F5F9] hover:text-[#2563EB] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M6 17c3-9 7-11 13-11"/></svg>
+        <span class="rail-tooltip absolute left-12 bg-[#172033] text-white text-[11px] font-medium px-2.5 py-1 rounded-md whitespace-nowrap shadow-lg z-50">4. BJT Curves &amp; Bode Plot</span>
+      </button>
+
+      <button id="rail-table" onclick="toggleDrawer('drawer-table', 'rail-table')"
+        class="rail-btn relative w-9 h-9 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#F1F5F9] hover:text-[#2563EB] transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        <span class="rail-tooltip absolute left-12 bg-[#172033] text-white text-[11px] font-medium px-2.5 py-1 rounded-md whitespace-nowrap shadow-lg z-50">5. Observation Table &amp; CSV</span>
+      </button>
+
+      <div class="mt-auto flex flex-col items-center gap-2 pt-2 border-t border-[#E5E7EB] w-full">
+        <button id="btn-toggle-wires-rail" onclick="toggle3DWiresVisibility()" title="Show/Hide 3D Cables"
+          class="rail-btn relative w-9 h-9 rounded-lg flex items-center justify-center text-[#2563EB] bg-blue-50 hover:bg-blue-100 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 17c4-8 12-8 16 0"/><circle cx="4" cy="17" r="2"/><circle cx="20" cy="17" r="2"/></svg>
+          <span class="rail-tooltip absolute left-12 bg-[#172033] text-white text-[11px] font-medium px-2.5 py-1 rounded-md whitespace-nowrap shadow-lg z-50">Toggle 3D Cables</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ======================================================================= -->
+    <!-- DRAWER 1: APPARATUS & GUIDED PROCEDURE                                  -->
+    <!-- ======================================================================= -->
+    <aside id="drawer-apparatus" class="feature-drawer closed absolute left-[52px] top-0 bottom-0 w-[350px] sm:w-[385px] max-w-[88vw] bg-white/97 backdrop-blur-md border-r border-[#E5E7EB] shadow-xl z-20 flex flex-col">
+      <div class="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-[#172033]">Apparatus &amp; Procedure</h2>
+          <p class="text-[11px] text-[#64748B]">BPUT EOPC2202 • Exp 01 • Click apparatus to focus 3D</p>
+        </div>
+        <button onclick="closeAllDrawers()" class="p-1 rounded-md text-[#64748B] hover:bg-[#F1F5F9]">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+        <!-- Aim -->
+        <div class="bg-blue-50/70 border border-blue-200/80 rounded-xl p-3">
+          <div class="font-semibold text-[#1E40AF] mb-1">Aim of Experiment</div>
+          <p class="text-[#334155] leading-relaxed">
+            Plot the input &amp; output characteristics of a Silicon NPN <strong>BC547</strong> BJT in Common-Emitter (CE) configuration, establish its DC Q-point on the load line, verify 180° phase inversion, and measure the midband voltage gain ($A_v$) and frequency response ($f_L, f_H$, Bandwidth).
+          </p>
+        </div>
+
+        <!-- Circuit Parameters & Live Toggles -->
+        <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-[#172033]">Circuit Component Controls</span>
+            <span class="font-mono-tech text-[10px] text-[#2563EB] bg-blue-50 px-1.5 py-0.5 rounded">BC547B • β=150</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 font-mono-tech text-[10.5px] text-[#475569]">
+            <div class="bg-white border border-[#E2E8F0] rounded-lg px-2 py-1.5">R<sub>1</sub> = 47 kΩ, R<sub>2</sub> = 10 kΩ</div>
+            <div class="bg-white border border-[#E2E8F0] rounded-lg px-2 py-1.5">R<sub>C</sub> = 2.2 kΩ, R<sub>E</sub> = 470 Ω</div>
+            <div class="bg-white border border-[#E2E8F0] rounded-lg px-2 py-1.5">C<sub>1</sub> = C<sub>2</sub> = 10 μF</div>
+            <div class="bg-white border border-[#E2E8F0] rounded-lg px-2 py-1.5">V<sub>A</sub> = 100 V, V<sub>BE</sub> = 0.7 V</div>
+          </div>
+
+          <!-- Bypass Capacitor CE Toggle -->
+          <div class="flex items-center justify-between pt-1 border-t border-[#E2E8F0]">
+            <div>
+              <div class="font-medium text-[#172033]">Emitter Bypass C<sub>E</sub> (47 μF)</div>
+              <div class="text-[10px] text-[#64748B]">Toggle OFF to observe emitter degeneration</div>
+            </div>
+            <button id="btn-toggle-ce" onclick="toggleEmitterBypass()"
+              class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-600 text-white shadow-xs transition">
+              C<sub>E</sub> ON
+            </button>
+          </div>
+
+          <!-- Load Resistance RL Selector -->
+          <div class="flex items-center justify-between pt-1 border-t border-[#E2E8F0]">
+            <div>
+              <div class="font-medium text-[#172033]">Load Resistor R<sub>L</sub></div>
+              <div class="text-[10px] text-[#64748B]">Affects AC load R<sub>ac</sub> = R<sub>C</sub> || R<sub>L</sub></div>
+            </div>
+            <select id="select-rl" onchange="onLoadChange(this.value)"
+              class="font-mono-tech text-[11px] bg-white border border-[#CBD5E1] rounded-md px-2 py-1 text-[#172033]">
+              <option value="2200">2.2 kΩ</option>
+              <option value="4700" selected>4.7 kΩ</option>
+              <option value="10000">10 kΩ</option>
+              <option value="1000000">Open (∞)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Focusable Apparatus List -->
+        <div>
+          <div class="font-semibold text-[#172033] mb-2">3D Bench Apparatus (Click to Focus)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="focusEquipment('psu')" class="text-left p-2 rounded-lg border border-[#E2E8F0] hover:border-[#2563EB] hover:bg-blue-50/40 transition">
+              <div class="font-semibold text-[#172033]">Dual DC Supply</div>
+              <div class="text-[10px] text-[#64748B] font-mono-tech">0–15 V • V<sub>BB</sub> &amp; V<sub>CC</sub></div>
+            </button>
+            <button onclick="focusEquipment('fgen')" class="text-left p-2 rounded-lg border border-[#E2E8F0] hover:border-[#2563EB] hover:bg-blue-50/40 transition">
+              <div class="font-semibold text-[#172033]">Function Gen</div>
+              <div class="text-[10px] text-[#64748B] font-mono-tech">10 Hz–10 MHz Sine</div>
+            </button>
+            <button onclick="focusEquipment('dso')" class="text-left p-2 rounded-lg border border-[#E2E8F0] hover:border-[#2563EB] hover:bg-blue-50/40 transition">
+              <div class="font-semibold text-[#172033]">Dual-Ch DSO</div>
+              <div class="text-[10px] text-[#64748B] font-mono-tech">CH1 V<sub>in</sub> / CH2 V<sub>out</sub></div>
+            </button>
+            <button onclick="focusEquipment('breadboard')" class="text-left p-2 rounded-lg border border-[#E2E8F0] hover:border-[#2563EB] hover:bg-blue-50/40 transition">
+              <div class="font-semibold text-[#172033]">BC547 Breadboard</div>
+              <div class="text-[10px] text-[#64748B] font-mono-tech">TO-92 + Bias Network</div>
+            </button>
+            <button onclick="focusEquipment('ib_meter')" class="text-left p-2 rounded-lg border border-[#E2E8F0] hover:border-[#2563EB] hover:bg-blue-50/40 transition">
+              <div class="font-semibold text-[#172033]">Microammeter</div>
+              <div class="text-[10px] text-[#64748B] font-mono-tech">I<sub>B</sub> • 0–100 μA DC</div>
+            </button>
+            <button onclick="focusEquipment('ic_meter')" class="text-left p-2 rounded-lg border border-[#E2E8F0] hover:border-[#2563EB] hover:bg-blue-50/40 transition">
+              <div class="font-semibold text-[#172033]">Milliammeter</div>
+              <div class="text-[10px] text-[#64748B] font-mono-tech">I<sub>C</sub> • 0–10 mA DC</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Procedure -->
+        <div>
+          <div class="font-semibold text-[#172033] mb-2">Guided Lab Procedure</div>
+          <ol class="space-y-1.5 text-[#334155] list-decimal list-inside leading-relaxed">
+            <li>Open <strong>Drawer 2 (Wiring)</strong> and patch all 8 circuit leads (or click <em>Auto-Wire</em>) with DC Power OFF.</li>
+            <li>Switch <strong>DC ON</strong> in the top bar. Verify active-region Q-point: $I_{CQ} \approx 2.66\text{ mA}$, $V_{CEQ} \approx 4.89\text{ V}$.</li>
+            <li>Switch to <strong>DC Char</strong> mode to sweep $V_{CC}$ &amp; $V_{BB}$ and trace the $I_C\text{–}V_{CE}$ output family and $I_B\text{–}V_{BE}$ input curve.</li>
+            <li>Return to <strong>AC Amp &amp; Freq</strong> mode at $1\text{ kHz}$, $V_{in} = 20\text{ mV}$. Open <strong>Drawer 3 (DSO)</strong> to observe 180° phase inversion.</li>
+            <li>Increase $V_{in}$ above $45\text{ mV}$ to observe asymmetric saturation/cutoff clipping, then restore $20\text{ mV}$.</li>
+            <li>Sweep frequency from $10\text{ Hz}$ to $10\text{ MHz}$ (or use <em>Auto-Sweep Bode</em> in Drawer 5) to find $f_L$, $f_H$, and Bandwidth.</li>
+          </ol>
+        </div>
+
+        <!-- Key Formulas -->
+        <div class="bg-slate-900 text-slate-100 rounded-xl p-3 font-mono-tech text-[10.5px] space-y-1">
+          <div class="text-blue-300 font-semibold mb-1">Governing SI Equations (BC547)</div>
+          <div>I_CQ = β·I_BQ · (1 + V_CEQ / V_A)</div>
+          <div>V_CEQ = V_CC − I_CQ·R_C − I_EQ·R_E</div>
+          <div>r_e = V_T / I_EQ = 26 mV / I_EQ</div>
+          <div>A_v(mid) = −(R_C || R_L || r_o) / r_e</div>
+          <div>Gain (dB) = 20 · log₁₀(|V_out / V_in|)</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ======================================================================= -->
+    <!-- DRAWER 2: INTERACTIVE TERMINAL WIRING                                   -->
+    <!-- ======================================================================= -->
+    <aside id="drawer-wiring" class="feature-drawer closed absolute left-[52px] top-0 bottom-0 w-[370px] sm:w-[410px] max-w-[90vw] bg-white/97 backdrop-blur-md border-r border-[#E5E7EB] shadow-xl z-20 flex flex-col">
+      <div class="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-[#172033]">Interactive Terminal Wiring</h2>
+          <p class="text-[11px] text-[#64748B]">Click a terminal pair to patch 3D cables</p>
+        </div>
+        <button onclick="closeAllDrawers()" class="p-1 rounded-md text-[#64748B] hover:bg-[#F1F5F9]">✕</button>
+      </div>
+
+      <div class="p-3 border-b border-[#E5E7EB] flex items-center justify-between gap-2 bg-[#F8FAFC]">
+        <div class="flex items-center gap-1.5">
+          <span id="wiring-progress-pill" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 font-mono-tech">0 / 8 Wired</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="autoCompleteWiring()" class="px-2.5 py-1 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[11px] font-semibold transition shadow-xs">
+            Auto-Wire
+          </button>
+          <button onclick="clearAllWires()" class="px-2.5 py-1 rounded-md bg-white hover:bg-red-50 text-red-600 border border-red-200 text-[11px] font-semibold transition">
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- Validation Banner -->
+      <div id="wiring-feedback" class="mx-3 mt-2.5 px-3 py-2 rounded-lg text-[11px] bg-slate-100 text-slate-700 border border-slate-200">
+        Select any source terminal and its destination terminal below to connect a 3D lead.
+      </div>
+
+      <!-- Interactive SVG Schematic Patchboard -->
+      <div class="px-3 pt-2">
+        <svg id="wiring-svg" viewBox="0 0 360 225" class="w-full h-auto bg-[#0F172A] rounded-xl border border-slate-700 shadow-inner">
+          <!-- Instrument Boxes -->
+          <rect x="10" y="12" width="92" height="58" rx="6" fill="#1E293B" stroke="#334155" stroke-width="1.2"/>
+          <text x="56" y="27" fill="#94A3B8" font-size="8.5" font-weight="700" text-anchor="middle" font-family="Inter">DC SUPPLY</text>
+          <text x="56" y="38" fill="#38BDF8" font-size="7.5" text-anchor="middle" font-family="JetBrains Mono">0–15V Dual</text>
+
+          <rect x="130" y="12" width="100" height="58" rx="6" fill="#1E293B" stroke="#334155" stroke-width="1.2"/>
+          <text x="180" y="27" fill="#94A3B8" font-size="8.5" font-weight="700" text-anchor="middle" font-family="Inter">FUNC GEN</text>
+          <text x="180" y="38" fill="#FACC15" font-size="7.5" text-anchor="middle" font-family="JetBrains Mono">10Hz–10MHz</text>
+
+          <rect x="255" y="12" width="95" height="58" rx="6" fill="#1E293B" stroke="#334155" stroke-width="1.2"/>
+          <text x="302" y="27" fill="#94A3B8" font-size="8.5" font-weight="700" text-anchor="middle" font-family="Inter">DUAL DSO</text>
+          <text x="302" y="38" fill="#22D3EE" font-size="7.5" text-anchor="middle" font-family="JetBrains Mono">CH1 / CH2</text>
+
+          <!-- Meters -->
+          <rect x="10" y="155" width="92" height="58" rx="6" fill="#1E293B" stroke="#334155" stroke-width="1.2"/>
+          <text x="56" y="171" fill="#FBBF24" font-size="8.5" font-weight="700" text-anchor="middle" font-family="Inter">μA METER (I_B)</text>
+
+          <rect x="255" y="155" width="95" height="58" rx="6" fill="#1E293B" stroke="#334155" stroke-width="1.2"/>
+          <text x="302" y="171" fill="#60A5FA" font-size="8.5" font-weight="700" text-anchor="middle" font-family="Inter">mA METER (I_C)</text>
+
+          <!-- Breadboard Center -->
+          <rect x="116" y="92" width="128" height="121" rx="8" fill="#1E293B" stroke="#3B82F6" stroke-width="1.4"/>
+          <text x="180" y="108" fill="#E2E8F0" font-size="9" font-weight="700" text-anchor="middle" font-family="Inter">BC547 CE BOARD</text>
+          <circle cx="180" cy="148" r="14" fill="#0F172A" stroke="#94A3B8" stroke-width="1.2"/>
+          <text x="180" y="151" fill="#F8FAFC" font-size="8" font-weight="700" text-anchor="middle" font-family="JetBrains Mono">Q1</text>
+
+          <!-- Dynamic Wires Layer -->
+          <g id="svg-wires-layer"></g>
+
+          <!-- Terminal Nodes Layer -->
+          <g id="svg-terminals-layer"></g>
+        </svg>
+      </div>
+
+      <!-- Connection Checklist -->
+      <div class="flex-1 overflow-y-auto px-3 py-2.5 space-y-1.5" id="wiring-list"></div>
+    </aside>
+
+    <!-- ======================================================================= -->
+    <!-- DRAWER 3: LIVE DUAL-CHANNEL DSO OSCILLOSCOPE                            -->
+    <!-- ======================================================================= -->
+    <aside id="drawer-dso" class="feature-drawer closed absolute left-[52px] top-0 bottom-0 w-[380px] sm:w-[440px] max-w-[92vw] bg-white/97 backdrop-blur-md border-r border-[#E5E7EB] shadow-xl z-20 flex flex-col">
+      <div class="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-[#172033]">Dual-Channel DSO Oscilloscope</h2>
+          <p class="text-[11px] text-[#64748B]">CH1: V<sub>in</sub> (Yellow) vs CH2: V<sub>out</sub> (Cyan • 180° Inverted)</p>
+        </div>
+        <button onclick="closeAllDrawers()" class="p-1 rounded-md text-[#64748B] hover:bg-[#F1F5F9]">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-3">
+        <!-- DSO Canvas Screen -->
+        <div class="relative rounded-xl overflow-hidden border-2 border-slate-800 bg-[#060D17] shadow-lg">
+          <canvas id="dso-canvas" width="410" height="250" class="w-full h-[230px] block"></canvas>
+          <div id="dso-clip-badge" class="hidden absolute top-2 right-2 px-2 py-0.5 rounded bg-red-600/90 text-white text-[10px] font-mono-tech font-bold animate-pulse">
+            CLIPPING OVERDRIVE!
+          </div>
+        </div>
+
+        <!-- Live DSO Measurements Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono-tech text-[11px]">
+          <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-2">
+            <div class="text-[9.5px] text-[#64748B]">CH1 V<sub>in(pp)</sub></div>
+            <div id="dso-vin-pp" class="font-bold text-amber-600">40.0 mV</div>
+          </div>
+          <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-2">
+            <div class="text-[9.5px] text-[#64748B]">CH2 V<sub>out(pp)</sub></div>
+            <div id="dso-vout-pp" class="font-bold text-cyan-700">0.00 V</div>
+          </div>
+          <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-2">
+            <div class="text-[9.5px] text-[#64748B]">Gain |A<sub>v</sub>|</div>
+            <div id="dso-gain-val" class="font-bold text-[#2563EB]">0.0 V/V</div>
+          </div>
+          <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-2">
+            <div class="text-[9.5px] text-[#64748B]">Phase Δφ</div>
+            <div id="dso-phase-val" class="font-bold text-emerald-700">180.0°</div>
+          </div>
+        </div>
+
+        <!-- DSO Controls -->
+        <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3 space-y-2.5 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-[#172033]">Oscilloscope Controls</span>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-dso-run" onclick="toggleDsoRun()" class="px-2.5 py-1 rounded-md bg-emerald-600 text-white text-[11px] font-semibold">RUN</button>
+              <button id="btn-dso-ch1" onclick="toggleDsoChannel(1)" class="px-2 py-1 rounded-md bg-amber-500 text-white text-[10.5px] font-semibold">CH1</button>
+              <button id="btn-dso-ch2" onclick="toggleDsoChannel(2)" class="px-2 py-1 rounded-md bg-cyan-600 text-white text-[10.5px] font-semibold">CH2</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] text-[#64748B] mb-1">CH1 (mV/div)</label>
+              <select id="dso-ch1-scale" onchange="updateDsoSettings()" class="w-full font-mono-tech text-[11px] bg-white border border-[#CBD5E1] rounded-md px-1.5 py-1">
+                <option value="10">10 mV</option>
+                <option value="20" selected>20 mV</option>
+                <option value="50">50 mV</option>
+                <option value="100">100 mV</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] text-[#64748B] mb-1">CH2 (V/div)</label>
+              <select id="dso-ch2-scale" onchange="updateDsoSettings()" class="w-full font-mono-tech text-[11px] bg-white border border-[#CBD5E1] rounded-md px-1.5 py-1">
+                <option value="0.5">0.5 V</option>
+                <option value="1">1.0 V</option>
+                <option value="2" selected>2.0 V</option>
+                <option value="5">5.0 V</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] text-[#64748B] mb-1">Timebase</label>
+              <select id="dso-timebase" onchange="updateDsoSettings()" class="w-full font-mono-tech text-[11px] bg-white border border-[#CBD5E1] rounded-md px-1.5 py-1">
+                <option value="auto" selected>Auto (2 Cyc)</option>
+                <option value="1">1 Cycle</option>
+                <option value="3">3 Cycles</option>
+                <option value="4">4 Cycles</option>
+              </select>
+            </div>
+          </div>
+          <div class="text-[10.5px] text-[#475569] leading-relaxed pt-1 border-t border-[#E2E8F0]">
+            <strong>180° Phase Inversion:</strong> As $V_{in}$ rises, $I_B$ and $I_C$ increase, increasing the drop $I_C R_C$ so $V_{out} = V_{CC} - I_C R_C$ falls. Overdriving $V_{in}$ clips the positive peak at cutoff ($+I_{CQ} R_{ac}$) and negative peak at saturation ($-(V_{CEQ}-0.2\text{ V})$).
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ======================================================================= -->
+    <!-- DRAWER 4: BJT CHARACTERISTICS & GAIN-FREQUENCY BODE PLOT                -->
+    <!-- ======================================================================= -->
+    <aside id="drawer-curves" class="feature-drawer closed absolute left-[52px] top-0 bottom-0 w-[390px] sm:w-[460px] max-w-[92vw] bg-white/97 backdrop-blur-md border-r border-[#E5E7EB] shadow-xl z-20 flex flex-col">
+      <div class="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-[#172033]">BJT Characteristics &amp; Bode Plot</h2>
+          <p class="text-[11px] text-[#64748B]">DC Load Line, Q-Point &amp; Frequency Response</p>
+        </div>
+        <button onclick="closeAllDrawers()" class="p-1 rounded-md text-[#64748B] hover:bg-[#F1F5F9]">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-3.5">
+        <!-- Plot 1: Output / Input Characteristics Toggle -->
+        <div class="bg-white border border-[#E2E8F0] rounded-xl p-2.5 shadow-xs space-y-2">
+          <div class="flex items-center justify-between">
+            <span id="char-plot-title" class="text-xs font-semibold text-[#172033]">Output Characteristics (I<sub>C</sub> vs V<sub>CE</sub>)</span>
+            <div class="flex bg-[#F1F5F9] p-0.5 rounded-md border border-[#E2E8F0] text-[10.5px]">
+              <button id="btn-char-out" onclick="setCharPlotType('OUT')" class="px-2 py-0.5 rounded bg-[#2563EB] text-white font-semibold">Output</button>
+              <button id="btn-char-in" onclick="setCharPlotType('IN')" class="px-2 py-0.5 rounded text-[#475569] font-medium">Input</button>
+            </div>
+          </div>
+          <canvas id="char-canvas" width="420" height="215" class="w-full h-[205px] rounded-lg bg-[#0B1120] block"></canvas>
+          <div class="grid grid-cols-3 gap-1.5 font-mono-tech text-[10.5px]">
+            <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded px-2 py-1">
+              <span class="text-[#64748B]">Q-Pt V<sub>CEQ</sub>:</span> <strong id="q-vce-val" class="text-[#2563EB]">4.89 V</strong>
+            </div>
+            <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded px-2 py-1">
+              <span class="text-[#64748B]">I<sub>CQ</sub>:</span> <strong id="q-ic-val" class="text-emerald-600">2.66 mA</strong>
+            </div>
+            <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded px-2 py-1">
+              <span class="text-[#64748B]">I<sub>BQ</sub>:</span> <strong id="q-ib-val" class="text-amber-600">17.7 μA</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Plot 2: Gain-Frequency Bode Plot -->
+        <div class="bg-white border border-[#E2E8F0] rounded-xl p-2.5 shadow-xs space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-[#172033]">Frequency Response (Bode Magnitude Plot)</span>
+            <span id="bode-bw-badge" class="font-mono-tech text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-[#2563EB] border border-blue-200">BW: 630 kHz</span>
+          </div>
+          <canvas id="bode-canvas" width="420" height="205" class="w-full h-[195px] rounded-lg bg-[#0B1120] block"></canvas>
+          <div class="grid grid-cols-3 gap-1.5 font-mono-tech text-[10.5px]">
+            <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded px-2 py-1">
+              <span class="text-[#64748B]">f<sub>L</sub> (-3dB):</span> <strong id="bode-fl-val" class="text-amber-600">260 Hz</strong>
+            </div>
+            <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded px-2 py-1">
+              <span class="text-[#64748B]">f<sub>H</sub> (-3dB):</span> <strong id="bode-fh-val" class="text-cyan-700">634 kHz</strong>
+            </div>
+            <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded px-2 py-1">
+              <span class="text-[#64748B]">Midband:</span> <strong id="bode-mid-val" class="text-emerald-700">40.0 dB</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ======================================================================= -->
+    <!-- DRAWER 5: OBSERVATION TABLE & CSV EXPORT                                -->
+    <!-- ======================================================================= -->
+    <aside id="drawer-table" class="feature-drawer closed absolute left-[52px] top-0 bottom-0 w-[400px] sm:w-[490px] max-w-[94vw] bg-white/97 backdrop-blur-md border-r border-[#E5E7EB] shadow-xl z-20 flex flex-col">
+      <div class="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-[#172033]">Observation Table &amp; CSV Export</h2>
+          <p class="text-[11px] text-[#64748B]">Record live DC Q-Point &amp; Frequency Response readings</p>
+        </div>
+        <button onclick="closeAllDrawers()" class="p-1 rounded-md text-[#64748B] hover:bg-[#F1F5F9]">✕</button>
+      </div>
+
+      <div class="p-3 border-b border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC]">
+        <div class="flex items-center gap-1.5">
+          <button onclick="recordObservation()" class="px-2.5 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[11px] font-semibold transition shadow-xs">
+            + Record Reading
+          </button>
+          <button onclick="autoSweepBode()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition shadow-xs">
+            Auto-Sweep Bode
+          </button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="exportObservationsCSV()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#F1F5F9] text-[#172033] border border-[#CBD5E1] text-[11px] font-semibold transition">
+            Export CSV
+          </button>
+          <button onclick="clearObservations()" class="px-2 py-1.5 rounded-lg bg-white hover:bg-red-50 text-red-600 border border-red-200 text-[11px] font-semibold transition">
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-auto p-3">
+        <table class="w-full text-left border-collapse font-mono-tech text-[10.5px]">
+          <thead>
+            <tr class="bg-[#F1F5F9] text-[#475569] border-b border-[#E2E8F0]">
+              <th class="py-1.5 px-2">#</th>
+              <th class="py-1.5 px-2">Mode</th>
+              <th class="py-1.5 px-2">Freq / V<sub>CC</sub></th>
+              <th class="py-1.5 px-2">I<sub>B</sub> (μA)</th>
+              <th class="py-1.5 px-2">I<sub>C</sub> (mA)</th>
+              <th class="py-1.5 px-2">V<sub>CE</sub> (V)</th>
+              <th class="py-1.5 px-2">|A<sub>v</sub>|</th>
+              <th class="py-1.5 px-2">Gain (dB)</th>
+            </tr>
+          </thead>
+          <tbody id="obs-tbody" class="divide-y divide-[#E2E8F0]">
+            <tr>
+              <td colspan="8" class="py-6 text-center text-[#94A3B8] font-sans text-xs">
+                Energize DC Supply and click <strong>+ Record Reading</strong> or <strong>Auto-Sweep Bode</strong>.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </aside>
+
+    <!-- ======================================================================= -->
+    <!-- 3D WEBGL LABORATORY VIEWPORT                                            -->
+    <!-- ======================================================================= -->
+    <main class="relative flex-1 bg-[#0F172A] overflow-hidden">
+      <div id="canvas-container" class="w-full h-full"></div>
+
+      <!-- Floating Live Telemetry HUD (Compact, Top-Right of 3D Viewport) -->
+      <div id="hud-telemetry" class="absolute top-3 right-3 bg-slate-900/88 backdrop-blur-md border border-slate-700/80 text-slate-100 rounded-xl px-3 py-2 shadow-xl pointer-events-none transition-all duration-200 min-w-[205px]">
+        <div class="flex items-center justify-between gap-3 border-b border-slate-700/80 pb-1 mb-1.5">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Live Telemetry</span>
+          <span id="hud-region-badge" class="text-[9.5px] font-mono-tech font-bold px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">OFF</span>
+        </div>
+        <div class="grid grid-cols-2 gap-x-3 gap-y-1 font-mono-tech text-[11px]">
+          <div class="text-slate-400">I<sub>B</sub>: <span id="hud-ib" class="text-amber-400 font-semibold">0.0 μA</span></div>
+          <div class="text-slate-400">I<sub>C</sub>: <span id="hud-ic" class="text-sky-400 font-semibold">0.00 mA</span></div>
+          <div class="text-slate-400">V<sub>CE</sub>: <span id="hud-vce" class="text-emerald-400 font-semibold">0.00 V</span></div>
+          <div class="text-slate-400">|A<sub>v</sub>|: <span id="hud-av" class="text-cyan-300 font-semibold">0.0</span></div>
+        </div>
+      </div>
+
+      <!-- Guided Status Toast / Step Banner (Bottom-Center) -->
+      <div id="status-banner" class="absolute bottom-3 left-1/2 -translate-x-1/2 bg-slate-900/88 backdrop-blur-md border border-slate-700/80 text-slate-100 px-3.5 py-1.5 rounded-full text-[11.5px] shadow-lg flex items-center gap-2 transition-all duration-200 max-w-[92%] truncate">
+        <span id="status-dot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+        <span id="status-text" class="truncate">Open Wiring (Drawer 2) to connect circuit or click Auto-Wire, then turn DC ON.</span>
+      </div>
+
+      <!-- Raycaster 3D Hover Tooltip -->
+      <div id="hover-tooltip" class="hidden fixed z-50 pointer-events-none bg-slate-900/95 text-white text-[11px] px-2.5 py-1.5 rounded-lg border border-slate-700 shadow-xl max-w-[240px]">
+        <div id="tooltip-title" class="font-semibold text-blue-300"></div>
+        <div id="tooltip-desc" class="text-[10px] text-slate-300 font-mono-tech mt-0.5"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- SIMULATION ENGINE + THREE.JS 3D LAB BENCH SCRIPT                          -->
+  <!-- ========================================================================= -->
+  <script>
+    // =========================================================================
+    // 1. GLOBAL LAB STATE & BC547B SI PHYSICS CONSTANTS
+    // =========================================================================
+    const BJT = {
+      beta: 150,          // hFE
+      vbeOn: 0.70,        // V
+      vceSat: 0.20,       // V
+      va: 100.0,          // Early Voltage (V)
+      vt: 0.026,          // Thermal Voltage at 300K (V)
+      r1: 47000,          // 47 kOhm
+      r2: 10000,          // 10 kOhm
+      rc: 2200,           // 2.2 kOhm
+      re: 470,            // 470 Ohm
+      rs: 600,            // Function Gen internal output impedance (600 Ohm)
+      rbChar: 100000,     // 100 kOhm base series resistor in DC Char mode
+      c1: 10e-6,          // 10 uF input coupling
+      c2: 10e-6,          // 10 uF output coupling
+      ce: 47e-6,          // 47 uF emitter bypass
+      cPi: 22e-12,        // 22 pF base-emitter diffusion/junction cap
+      cMu: 4e-12,         // 4 pF collector-base Miller cap
+      cLoad: 15e-12       // 15 pF DSO probe capacitance
+    };
+
+    const state = {
+      mode: 'AC',             // 'AC' (Voltage-Divider CE Amp) or 'DC' (Input/Output Characteristics)
+      dcPowerOn: false,
+      vcc: 12.0,              // V (0 - 15 V)
+      vbb: 2.70,              // V (0 - 8 V, used in DC Char mode)
+      freqHz: 1000,           // Hz (10 Hz - 10 MHz)
+      vinPeakMv: 20,          // mV peak (2 - 100 mV)
+      ceBypassOn: true,       // Emitter bypass capacitor connected
+      rl: 4700,               // Load resistance (Ohm)
+      cutaway: false,
+      exploded: false,
+      cleanView: false,
+      show3DWires: true,
+      charPlotType: 'OUT',    // 'OUT' (IC vs VCE) or 'IN' (IB vs VBE)
+      dsoRunning: true,
+      dsoShowCh1: true,
+      dsoShowCh2: true,
+      dsoCh1MvDiv: 20,
+      dsoCh2VDiv: 2.0,
+      dsoCycles: 2,
+      dsoPhaseAnim: 0,
+      // Computed live SI physics values
+      ibUa: 0,
+      icMa: 0,
+      ieMa: 0,
+      vbe: 0,
+      vce: 0,
+      reSmall: 9.7,
+      rPi: 1456,
+      rIn: 1237,
+      rAc: 1444,
+      avMid: 0,
+      avMag: 0,
+      avDb: -60,
+      phaseDeg: 180,
+      fLow: 260,
+      fHigh: 634000,
+      bwHz: 633740,
+      voutPeakV: 0,
+      voutPosClip: 3.84,
+      voutNegClip: -4.69,
+      isClipping: false,
+      region: 'OFF',
+      observations: []
+    };
+
+    // =========================================================================
+    // 2. WIRING SPECIFICATION (8 TERMINAL-TO-TERMINAL CONNECTIONS)
+    // =========================================================================
+    const TERMINALS = {
+      PSU_VCC:  { label: '+12V', x: 32,  y: 56, color: '#EF4444' },
+      PSU_GND:  { label: 'GND',  x: 80,  y: 56, color: '#64748B' },
+      FG_OUT:   { label: 'SIG',  x: 180, y: 56, color: '#FACC15' },
+      DSO_CH1:  { label: 'CH1',  x: 280, y: 56, color: '#22C55E' },
+      DSO_CH2:  { label: 'CH2',  x: 326, y: 56, color: '#06B6D4' },
+      BB_VCC:   { label: '+Rail',x: 135, y: 122, color: '#EF4444' },
+      BB_GND:   { label: '-Rail',x: 225, y: 122, color: '#64748B' },
+      BB_VIN:   { label: 'C1 In',x: 135, y: 155, color: '#FACC15' },
+      BB_VOUT:  { label: 'C2 Out',x: 225, y: 155, color: '#06B6D4' },
+      BB_BASE:  { label: 'Base', x: 135, y: 192, color: '#F59E0B' },
+      BB_COLL:  { label: 'Coll', x: 225, y: 192, color: '#3B82F6' },
+      BB_EMIT:  { label: 'Emit', x: 180, y: 196, color: '#A855F7' },
+      UA_PLUS:  { label: 'μA+',  x: 56,  y: 196, color: '#F59E0B' },
+      MA_PLUS:  { label: 'mA+',  x: 302, y: 196, color: '#3B82F6' },
+      CE_NODE:  { label: 'CE',   x: 180, y: 175, color: '#A855F7' }
+    };
+
+    const REQUIRED_WIRES = [
+      { id: 'w1', from: 'PSU_VCC', to: 'BB_VCC',  color: '#EF4444', hex: 0xef4444, name: 'DC Supply (+VCC) → Breadboard +Rail' },
+      { id: 'w2', from: 'PSU_GND', to: 'BB_GND',  color: '#1E293B', hex: 0x1e293b, name: 'DC Supply (GND) → Breadboard -Rail' },
+      { id: 'w3', from: 'UA_PLUS', to: 'BB_BASE', color: '#F59E0B', hex: 0xf59e0b, name: 'Microammeter (IB) → Q1 Base Node' },
+      { id: 'w4', from: 'MA_PLUS', to: 'BB_COLL', color: '#3B82F6', hex: 0x3b82f6, name: 'Milliammeter (IC) → Q1 Collector Node' },
+      { id: 'w5', from: 'FG_OUT',  to: 'BB_VIN',  color: '#EAB308', hex: 0xeab308, name: 'Function Gen Output → Input Cap C1' },
+      { id: 'w6', from: 'DSO_CH1', to: 'BB_VIN',  color: '#22C55E', hex: 0x22c55e, name: 'DSO CH1 Probe → Amplifier Input (Vin)' },
+      { id: 'w7', from: 'DSO_CH2', to: 'BB_VOUT', color: '#06B6D4', hex: 0x06b6d4, name: 'DSO CH2 Probe → Amplifier Output (Vout)' },
+      { id: 'w8', from: 'BB_EMIT', to: 'CE_NODE', color: '#A855F7', hex: 0xa855f7, name: 'Q1 Emitter → Bypass Capacitor CE Loop' }
+    ];
+
+    const connectedWires = new Set();
+    let selectedTerminal = null;
+
+    function isCircuitFullyWired() {
+      return connectedWires.size === REQUIRED_WIRES.length;
+    }
+
+    // =========================================================================
+    // 3. SI PHYSICS ENGINE (BC547B NPN COMMON-EMITTER AMPLIFIER)
+    // =========================================================================
+    function computePhysics() {
+      if (!state.dcPowerOn || !isCircuitFullyWired()) {
+        state.ibUa = 0;
+        state.icMa = 0;
+        state.ieMa = 0;
+        state.vbe = 0;
+        state.vce = 0;
+        state.avMag = 0;
+        state.avDb = -60;
+        state.voutPeakV = 0;
+        state.isClipping = false;
+        state.region = !isCircuitFullyWired() ? 'UNWIRED' : 'OFF';
+        return;
+      }
+
+      const vcc = state.vcc;
+
+      if (state.mode === 'DC') {
+        // DC Characteristics Mode: Independent V_BB (through 100k) and V_CC (through 2.2k)
+        const vbb = state.vbb;
+        // Smooth Shockley-like turn-on for V_BE
+        let ibA = 0;
+        let vbe = 0;
+        if (vbb <= 0.05) {
+          vbe = vbb;
+          ibA = 0;
+        } else if (vbb < 0.72) {
+          // Exponential knee region
+          vbe = Math.min(0.68, vbb * 0.92);
+          ibA = 1e-13 * (Math.exp(vbe / (1.35 * BJT.vt)) - 1);
+          ibA = Math.min(ibA, Math.max(0, (vbb - vbe) / BJT.rbChar));
+        } else {
+          ibA = (vbb - BJT.vbeOn) / BJT.rbChar;
+          vbe = BJT.vbeOn + 0.026 * Math.log(1 + ibA / 15e-6);
+        }
+
+        const icSatLimit = Math.max(0, (vcc - BJT.vceSat) / BJT.rc);
+        // Realistic saturation knee + Early effect
+        let vceEst = Math.max(0, vcc - BJT.beta * ibA * BJT.rc);
+        let earlyFactor = 1 + vceEst / BJT.va;
+        let icIdeal = BJT.beta * ibA * earlyFactor;
+        let icA = 0;
+        let vce = vcc;
+
+        if (vcc < 0.02 || ibA < 1e-9) {
+          icA = 0;
+          vce = vcc;
+          state.region = 'CUTOFF';
+        } else if (icIdeal >= icSatLimit) {
+          // Saturation region
+          const knee = Math.tanh(vcc / 0.35);
+          icA = icSatLimit * knee;
+          vce = Math.max(0.02, vcc - icA * BJT.rc);
+          state.region = 'SATURATION';
+        } else {
+          // Active region (iterate once for Early effect consistency)
+          vce = Math.max(BJT.vceSat, vcc - icIdeal * BJT.rc);
+          icA = BJT.beta * ibA * (1 + vce / BJT.va) * Math.tanh(vce / 0.18);
+          vce = Math.max(0.05, vcc - icA * BJT.rc);
+          state.region = 'ACTIVE';
+        }
+
+        state.ibUa = ibA * 1e6;
+        state.icMa = icA * 1e3;
+        state.ieMa = (icA + ibA) * 1e3;
+        state.vbe = vbe;
+        state.vce = vce;
+        state.avMag = 0;
+        state.avDb = -60;
+        state.voutPeakV = 0;
+        state.isClipping = false;
+        return;
+      }
+
+      // AC Amplifier Mode: Voltage-Divider Bias (R1=47k, R2=10k, RC=2.2k, RE=470)
+      const vth = vcc * (BJT.r2 / (BJT.r1 + BJT.r2));
+      const rth = (BJT.r1 * BJT.r2) / (BJT.r1 + BJT.r2);
+
+      if (vth <= BJT.vbeOn) {
+        state.ibUa = 0;
+        state.icMa = 0;
+        state.ieMa = 0;
+        state.vbe = vth;
+        state.vce = vcc;
+        state.avMag = 0;
+        state.avDb = -60;
+        state.voutPeakV = 0;
+        state.isClipping = false;
+        state.region = 'CUTOFF';
+        return;
+      }
+
+      const ibQ = (vth - BJT.vbeOn) / (rth + (BJT.beta + 1) * BJT.re);
+      const icSat = Math.max(0, (vcc - BJT.vceSat) / (BJT.rc + BJT.re));
+      let icQ = BJT.beta * ibQ;
+      let ieQ = (BJT.beta + 1) * ibQ;
+      let vceQ = vcc - icQ * BJT.rc - ieQ * BJT.re;
+
+      if (vceQ <= BJT.vceSat) {
+        icQ = icSat;
+        ieQ = icQ * (BJT.beta + 1) / BJT.beta;
+        vceQ = BJT.vceSat;
+        state.region = 'SATURATION';
+      } else {
+        // Apply slight Early effect refinement
+        icQ = BJT.beta * ibQ * (1 + vceQ / BJT.va);
+        ieQ = icQ + ibQ;
+        vceQ = Math.max(BJT.vceSat, vcc - icQ * BJT.rc - ieQ * BJT.re);
+        state.region = 'ACTIVE';
+      }
+
+      state.ibUa = ibQ * 1e6;
+      state.icMa = icQ * 1e3;
+      state.ieMa = ieQ * 1e3;
+      state.vbe = BJT.vbeOn;
+      state.vce = vceQ;
+
+      // Small-signal AC model
+      const reSmall = BJT.vt / Math.max(ieQ, 1e-6);
+      const rPi = BJT.beta * reSmall;
+      const rO = (BJT.va + vceQ) / Math.max(icQ, 1e-6);
+      const rAc = 1 / (1 / BJT.rc + 1 / state.rl + 1 / rO);
+
+      const reEff = state.ceBypassOn ? reSmall : (reSmall + BJT.re);
+      const rInBase = BJT.beta * reEff;
+      const rIn = (rth * rInBase) / (rth + rInBase);
+
+      // Midband gain (with source impedance Rs = 600 Ohm)
+      const avIntrinsic = (state.region === 'ACTIVE') ? (rAc / reEff) : 0.8;
+      const inputAtten = rIn / (rIn + BJT.rs);
+      const avMidOverall = avIntrinsic * inputAtten;
+
+      state.reSmall = reSmall;
+      state.rPi = rPi;
+      state.rIn = rIn;
+      state.rAc = rAc;
+      state.avMid = avMidOverall;
+
+      // Low-frequency cutoff poles
+      const fL1 = 1 / (2 * Math.PI * (BJT.rs + rIn) * BJT.c1);
+      const fL2 = 1 / (2 * Math.PI * (BJT.rc + state.rl) * BJT.c2);
+      const rSigPar = (BJT.rs * rth) / (BJT.rs + rth);
+      const rEth = (BJT.re * (reSmall + rSigPar / (BJT.beta + 1))) / (BJT.re + reSmall + rSigPar / (BJT.beta + 1));
+      const fL3 = state.ceBypassOn ? (1 / (2 * Math.PI * rEth * BJT.ce)) : 0.1;
+
+      const fLow = Math.sqrt(fL1 * fL1 + fL2 * fL2 + fL3 * fL3);
+
+      // High-frequency cutoff poles (Miller capacitance)
+      const cMillerIn = BJT.cPi + BJT.cMu * (1 + avIntrinsic);
+      const rSigPrime = 1 / (1 / BJT.rs + 1 / rth + 1 / rInBase);
+      const fH1 = 1 / (2 * Math.PI * rSigPrime * cMillerIn);
+      const fH2 = 1 / (2 * Math.PI * rAc * (BJT.cMu + BJT.cLoad));
+      const fHigh = 1 / Math.sqrt(1 / (fH1 * fH1) + 1 / (fH2 * fH2));
+
+      state.fLow = fLow;
+      state.fHigh = fHigh;
+      state.bwHz = Math.max(0, fHigh - fLow);
+
+      // Evaluate transfer function H(f) at current frequency
+      const resp = evaluateBodeAt(state.freqHz, avMidOverall, fLow, fHigh);
+      state.avMag = resp.mag;
+      state.avDb = resp.db;
+      state.phaseDeg = resp.phaseDeg;
+
+      // Output peak swing & clipping bounds
+      const vinV = state.vinPeakMv * 1e-3;
+      const voutIdealPeak = vinV * state.avMag;
+      const posClip = icQ * rAc;                 // Cutoff limit on positive output swing
+      const negClip = -(vceQ - BJT.vceSat);      // Saturation limit on negative output swing
+
+      state.voutPosClip = posClip;
+      state.voutNegClip = negClip;
+      state.isClipping = (voutIdealPeak > posClip * 0.99) || (-voutIdealPeak < negClip * 0.99);
+      state.voutPeakV = Math.min(voutIdealPeak, Math.max(posClip, Math.abs(negClip)));
+    }
+
+    function evaluateBodeAt(f, avMid, fL, fH) {
+      if (avMid <= 0) return { mag: 0, db: -60, phaseDeg: 180 };
+      const lowRatio = fL / Math.max(f, 0.1);
+      const highRatio = f / Math.max(fH, 1);
+      const mag = avMid / (Math.sqrt(1 + lowRatio * lowRatio) * Math.sqrt(1 + highRatio * highRatio));
+      const db = 20 * Math.log10(Math.max(mag, 1e-4));
+      const phaseLow = Math.atan(lowRatio) * (180 / Math.PI);
+      const phaseHigh = -Math.atan(highRatio) * (180 / Math.PI);
+      const phaseDeg = 180 + phaseLow + phaseHigh;
+      return { mag, db, phaseDeg };
+    }
+
+    function formatFrequency(hz) {
+      if (hz >= 1e6) return (hz / 1e6).toFixed(2) + ' MHz';
+      if (hz >= 1e3) return (hz / 1e3).toFixed(hz >= 1e5 ? 0 : 2) + ' kHz';
+      return hz.toFixed(hz < 100 ? 1 : 0) + ' Hz';
+    }
+
+    // =========================================================================
+    // 4. THREE.JS 3D LABORATORY BENCH SCENE
+    // =========================================================================
+    let scene, camera, renderer, controls, raycaster, pointer;
+    const interactiveObjects = [];
+    const focusTargets = {};
+    const wireMeshes = {};
+    const meterTextures = {};
+    let psuCanvas, psuCtx, psuTex;
+    let fgenCanvas, fgenCtx, fgenTex;
+    let dso3DCanvas, dso3DCtx, dso3DTex;
+    let ibCanvas, ibCtx, ibTex;
+    let icCanvas, icCtx, icTex;
+
+    // Cutaway & Exploded references
+    let q1EpoxyMat, q1DieMat, q1EpoxyMesh, q1DieGroup;
+    let explodeParts = [];
+    let cameraTween = null;
+    let frameCounter = 0;
+
+    function initThreeScene() {
+      const container = document.getElementById('canvas-container');
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0f172a);
+      scene.fog = new THREE.Fog(0x0f172a, 16, 36);
+
+      camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+      camera.position.set(0.2, 6.4, 9.6);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.065;
+      controls.maxPolarAngle = Math.PI / 2 - 0.04;
+      controls.minDistance = 2.6;
+      controls.maxDistance = 19;
+      controls.target.set(0, 0.9, -0.3);
+
+      // Studio Lighting
+      const hemi = new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 0.85);
+      scene.add(hemi);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+      keyLight.position.set(6, 12, 7);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 2048;
+      keyLight.shadow.mapSize.height = 2048;
+      keyLight.shadow.camera.near = 1;
+      keyLight.shadow.camera.far = 30;
+      keyLight.shadow.camera.left = -9;
+      keyLight.shadow.camera.right = 9;
+      keyLight.shadow.camera.top = 9;
+      keyLight.shadow.camera.bottom = -9;
+      keyLight.shadow.bias = -0.0005;
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.45);
+      rimLight.position.set(-8, 6, -6);
+      scene.add(rimLight);
+
+      raycaster = new THREE.Raycaster();
+      pointer = new THREE.Vector2();
+
+      buildLabWorkbench();
+      buildPowerSupply3D();
+      buildFunctionGenerator3D();
+      buildDSO3D();
+      buildBreadboardAndCircuit3D();
+      buildAnalogMeters3D();
+      build3DWiringHarness();
+
+      window.addEventListener('resize', onWindowResize);
+      renderer.domElement.addEventListener('pointermove', on3DPointerMove);
+      renderer.domElement.addEventListener('click', on3DClick);
+    }
+
+    // Helper: Register hoverable/focusable 3D object
+    function registerInteractive(mesh, key, title, desc) {
+      mesh.userData = { key, title, desc };
+      interactiveObjects.push(mesh);
+    }
+
+    // Helper: Procedural ESD Mat Texture
+    function createESDMatTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 512; i += 32) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(12, 12, 488, 488);
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.font = '600 14px Inter, sans-serif';
+      ctx.fillText('ESD SAFE WORKSURFACE • EOPC2202 ELECTRONICS LAB', 26, 486);
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    // Helper: Breadboard Tie-Point CanvasTexture
+    function createBreadboardTexture() {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, 1024, 512);
+
+      // Power rail red & blue stripes
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(28, 36, 968, 5);
+      ctx.fillRect(28, 444, 968, 5);
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(28, 82, 968, 5);
+      ctx.fillRect(28, 482, 968, 5);
+
+      // Center DIP channel
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(28, 244, 968, 24);
+
+      // Tie-point holes
+      ctx.fillStyle = '#334155';
+      for (let col = 0; col < 44; col++) {
+        const x = 44 + col * 21.5;
+        // Top & bottom power rails
+        ctx.fillRect(x, 52, 6, 6);
+        ctx.fillRect(x, 68, 6, 6);
+        ctx.fillRect(x, 454, 6, 6);
+        ctx.fillRect(x, 468, 6, 6);
+        // Main 5+5 tie-point strips
+        for (let r = 0; r < 5; r++) {
+          ctx.fillRect(x, 120 + r * 22, 6, 6);
+          ctx.fillRect(x, 286 + r * 22, 6, 6);
+        }
+      }
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 16px JetBrains Mono, monospace';
+      ctx.fillText('+', 10, 44);
+      ctx.fillText('−', 10, 90);
+      ctx.fillText('BC547 CE AMPLIFIER PROTOTYPE BOARD', 340, 261);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    // Helper: TO-92 Transistor Front Face Texture
+    function createTransistorLabelTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 42px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('BC547B', 128, 102);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 28px JetBrains Mono, monospace';
+      ctx.fillText('NPN  Si', 128, 148);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 24px JetBrains Mono, monospace';
+      ctx.fillText('C   B   E', 128, 210);
+      return new THREE.CanvasTexture(c);
+    }
+
+    // -------------------------------------------------------------------------
+    // 4.1 GROUNDED ESD WORKBENCH
+    // -------------------------------------------------------------------------
+    function buildLabWorkbench() {
+      // Main Lab Table
+      const tableGeo = new THREE.BoxGeometry(15.5, 0.45, 9.2);
+      const tableMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65, metalness: 0.15 });
+      const table = new THREE.Mesh(tableGeo, tableMat);
+      table.position.set(0, -0.225, 0);
+      table.receiveShadow = true;
+      scene.add(table);
+
+      // ESD Rubber Mat
+      const matGeo = new THREE.BoxGeometry(13.6, 0.04, 7.6);
+      const matMat = new THREE.MeshStandardMaterial({
+        map: createESDMatTexture(),
+        roughness: 0.82,
+        metalness: 0.05
+      });
+      const esdMat = new THREE.Mesh(matGeo, matMat);
+      esdMat.position.set(0, 0.02, 0.1);
+      esdMat.receiveShadow = true;
+      scene.add(esdMat);
+
+      // Subtle floor plane
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(60, 60),
+        new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: 0.95 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -3.2;
+      scene.add(floor);
+    }
+
+    // -------------------------------------------------------------------------
+    // 4.2 DUAL REGULATED DC POWER SUPPLY (LEFT BACK)
+    // -------------------------------------------------------------------------
+    function buildPowerSupply3D() {
+      const grp = new THREE.Group();
+      grp.position.set(-4.2, 0.04, -2.1);
+      grp.rotation.y = 0.22;
+
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(2.8, 1.9, 2.0),
+        new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.45, metalness: 0.25 })
+      );
+      body.position.y = 0.95;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      grp.add(body);
+
+      const bezel = new THREE.Mesh(
+        new THREE.BoxGeometry(2.68, 1.78, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.4 })
+      );
+      bezel.position.set(0, 0.95, 1.0);
+      grp.add(bezel);
+
+      // Live LCD Display
+      psuCanvas = document.createElement('canvas');
+      psuCanvas.width = 512; psuCanvas.height = 220;
+      psuCtx = psuCanvas.getContext('2d');
+      psuTex = new THREE.CanvasTexture(psuCanvas);
+      const screen = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.35, 0.95),
+        new THREE.MeshBasicMaterial({ map: psuTex })
+      );
+      screen.position.set(0, 1.28, 1.05);
+      grp.add(screen);
+
+      // Rotary Voltage Knobs
+      const knobMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.6 });
+      [-0.75, 0.75].forEach(kx => {
+        const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.22, 24), knobMat);
+        knob.rotation.x = Math.PI / 2;
+        knob.position.set(kx, 0.52, 1.08);
+        grp.add(knob);
+      });
+
+      // Binding Posts (+VCC Red, GND Black)
+      const postRed = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.18, 16), new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.4, roughness: 0.3 }));
+      postRed.rotation.x = Math.PI / 2;
+      postRed.position.set(-0.22, 0.36, 1.08);
+      grp.add(postRed);
+
+      const postBlk = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.18, 16), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.4, roughness: 0.3 }));
+      postBlk.rotation.x = Math.PI / 2;
+      postBlk.position.set(0.22, 0.36, 1.08);
+      grp.add(postBlk);
+
+      scene.add(grp);
+      registerInteractive(body, 'psu', 'Dual Regulated DC Power Supply', 'CH1: V_BB (0–8V) • CH2: V_CC (0–15V)');
+      focusTargets.psu = { pos: new THREE.Vector3(-3.3, 2.3, 1.5), look: new THREE.Vector3(-4.2, 1.0, -2.1) };
+    }
+
+    // -------------------------------------------------------------------------
+    // 4.3 DIGITAL FUNCTION GENERATOR (CENTER BACK)
+    // -------------------------------------------------------------------------
+    function buildFunctionGenerator3D() {
+      const grp = new THREE.Group();
+      grp.position.set(-0.1, 0.04, -2.45);
+
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(2.9, 1.65, 1.9),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.42, metalness: 0.28 })
+      );
+      body.position.y = 0.825;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      grp.add(body);
+
+      const bezel = new THREE.Mesh(
+        new THREE.BoxGeometry(2.76, 1.52, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.35 })
+      );
+      bezel.position.set(0, 0.825, 0.95);
+      grp.add(bezel);
+
+      fgenCanvas = document.createElement('canvas');
+      fgenCanvas.width = 512; fgenCanvas.height = 220;
+      fgenCtx = fgenCanvas.getContext('2d');
+      fgenTex = new THREE.CanvasTexture(fgenCanvas);
+      const lcd = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.2, 0.92),
+        new THREE.MeshBasicMaterial({ map: fgenTex })
+      );
+      lcd.position.set(-0.18, 0.98, 1.0);
+      grp.add(lcd);
+
+      // Frequency Dial Knob
+      const dial = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.26, 0.2, 28),
+        new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.65, roughness: 0.3 })
+      );
+      dial.rotation.x = Math.PI / 2;
+      dial.position.set(1.08, 0.95, 1.05);
+      grp.add(dial);
+
+      // BNC Output Jack
+      const bnc = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.08, 0.22, 16),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.2 })
+      );
+      bnc.rotation.x = Math.PI / 2;
+      bnc.position.set(1.05, 0.34, 1.04);
+      grp.add(bnc);
+
+      scene.add(grp);
+      registerInteractive(body, 'fgen', 'Digital Function Generator', '10 Hz – 10 MHz Sine Wave • 600 Ω Output');
+      focusTargets.fgen = { pos: new THREE.Vector3(-0.1, 2.2, 1.1), look: new THREE.Vector3(-0.1, 0.9, -2.45) };
+    }
+
+    // -------------------------------------------------------------------------
+    // 4.4 DUAL-CHANNEL DSO OSCILLOSCOPE (RIGHT BACK)
+    // -------------------------------------------------------------------------
+    function buildDSO3D() {
+      const grp = new THREE.Group();
+      grp.position.set(4.1, 0.04, -2.05);
+      grp.rotation.y = -0.24;
+
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(3.3, 2.25, 1.85),
+        new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4, metalness: 0.22 })
+      );
+      body.position.y = 1.125;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      grp.add(body);
+
+      const face = new THREE.Mesh(
+        new THREE.BoxGeometry(3.16, 2.1, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.3 })
+      );
+      face.position.set(0, 1.125, 0.92);
+      grp.add(face);
+
+      // Live 3D DSO Waveform CanvasTexture
+      dso3DCanvas = document.createElement('canvas');
+      dso3DCanvas.width = 512; dso3DCanvas.height = 320;
+      dso3DCtx = dso3DCanvas.getContext('2d');
+      dso3DTex = new THREE.CanvasTexture(dso3DCanvas);
+      const crt = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.05, 1.38),
+        new THREE.MeshBasicMaterial({ map: dso3DTex })
+      );
+      crt.position.set(-0.42, 1.24, 0.97);
+      grp.add(crt);
+
+      // DSO Control Knobs
+      const knobMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.6, roughness: 0.3 });
+      for (let i = 0; i < 3; i++) {
+        const k = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, 0.16, 20), knobMat);
+        k.rotation.x = Math.PI / 2;
+        k.position.set(1.05, 1.65 - i * 0.45, 1.02);
+        grp.add(k);
+      }
+
+      // CH1 & CH2 BNC Connectors
+      const bncMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.18 });
+      [-0.75, -0.15].forEach(bx => {
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.2, 16), bncMat);
+        b.rotation.x = Math.PI / 2;
+        b.position.set(bx, 0.32, 1.0);
+        grp.add(b);
+      });
+
+      scene.add(grp);
+      registerInteractive(body, 'dso', 'Dual-Channel Digital Storage Oscilloscope', 'Live CH1 (Vin) vs CH2 (Vout 180° Inverted)');
+      focusTargets.dso = { pos: new THREE.Vector3(3.1, 2.5, 1.8), look: new THREE.Vector3(4.1, 1.15, -2.05) };
+    }
+
+    // -------------------------------------------------------------------------
+    // 4.5 BREADBOARD + HERO BC547 NPN TRANSISTOR + BIAS RESISTORS & CAPS
+    // -------------------------------------------------------------------------
+    function buildBreadboardAndCircuit3D() {
+      const grp = new THREE.Group();
+      grp.position.set(0, 0.04, 1.05);
+
+      // Aluminum Backing Plate
+      const basePlate = new THREE.Mesh(
+        new THREE.BoxGeometry(4.6, 0.08, 2.5),
+        new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.3 })
+      );
+      basePlate.position.y = 0.04;
+      basePlate.receiveShadow = true;
+      grp.add(basePlate);
+
+      // Solderless Breadboard Body
+      const bbGeo = new THREE.BoxGeometry(4.2, 0.18, 2.15);
+      const bbTopMat = new THREE.MeshStandardMaterial({ map: createBreadboardTexture(), roughness: 0.5 });
+      const bbSideMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.55 });
+      const bb = new THREE.Mesh(bbGeo, [bbSideMat, bbSideMat, bbTopMat, bbSideMat, bbSideMat, bbSideMat]);
+      bb.position.y = 0.17;
+      bb.castShadow = true;
+      bb.receiveShadow = true;
+      grp.add(bb);
+
+      // --- HERO TO-92 BC547 NPN TRANSISTOR (With Cutaway Silicon Die!) ---
+      const q1Group = new THREE.Group();
+      q1Group.position.set(0, 0.26, 0.0);
+      grp.add(q1Group);
+
+      // 3 Tinned Leads (Collector, Base, Emitter)
+      const leadMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.92, roughness: 0.18 });
+      [-0.22, 0, 0.22].forEach(lx => {
+        const lead = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 10), leadMat);
+        lead.position.set(lx, 0.275, 0);
+        q1Group.add(lead);
+      });
+
+      // TO-92 Epoxy Package (Half-Cylinder + Flat Front)
+      q1EpoxyMat = new THREE.MeshPhysicalMaterial({
+        color: 0x18181b,
+        roughness: 0.35,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 1.0,
+        clearcoat: 0.35
+      });
+      const epoxyGroup = new THREE.Group();
+      epoxyGroup.position.set(0, 0.78, 0);
+
+      const epoxyCyl = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.36, 0.36, 0.62, 24, 1, false, Math.PI, Math.PI),
+        q1EpoxyMat
+      );
+      epoxyCyl.castShadow = true;
+      epoxyGroup.add(epoxyCyl);
+
+      const flatFront = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.72, 0.62),
+        new THREE.MeshStandardMaterial({
+          map: createTransistorLabelTexture(),
+          transparent: true,
+          opacity: 1.0,
+          roughness: 0.4
+        })
+      );
+      flatFront.position.set(0, 0, 0.002);
+      epoxyGroup.add(flatFront);
+      q1EpoxyMesh = flatFront;
+
+      const capTop = new THREE.Mesh(
+        new THREE.CircleGeometry(0.36, 24, 0, Math.PI),
+        q1EpoxyMat
+      );
+      capTop.rotation.x = -Math.PI / 2;
+      capTop.position.y = 0.31;
+      epoxyGroup.add(capTop);
+
+      q1Group.add(epoxyGroup);
+      explodeParts.push({ obj: epoxyGroup, baseY: 0.78, offsetY: 0.95 });
+
+      // Internal Silicon NPN Die + E-B-C Layers + Gold Bond Wires (revealed in Cutaway/Explode)
+      q1DieGroup = new THREE.Group();
+      q1DieGroup.position.set(0, 0.72, -0.06);
+
+      const copperHeader = new THREE.Mesh(
+        new THREE.BoxGeometry(0.34, 0.26, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.85, roughness: 0.25 })
+      );
+      q1DieGroup.add(copperHeader);
+
+      // N-P-N Junction Sandwich
+      q1DieMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.15,
+        metalness: 0.6,
+        roughness: 0.2
+      });
+      const nCollector = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.08), q1DieMat);
+      nCollector.position.set(0, -0.05, 0.05);
+      q1DieGroup.add(nCollector);
+
+      const pBase = new THREE.Mesh(
+        new THREE.BoxGeometry(0.20, 0.04, 0.085),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.25 })
+      );
+      pBase.position.set(0, 0.0, 0.055);
+      q1DieGroup.add(pBase);
+
+      const nEmitter = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.05, 0.085),
+        new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.25 })
+      );
+      nEmitter.position.set(0, 0.05, 0.055);
+      q1DieGroup.add(nEmitter);
+
+      // Gold Bond Wires
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.95, roughness: 0.15 });
+      [-0.14, 0.14].forEach(bx => {
+        const gw = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.22, 8), goldMat);
+        gw.position.set(bx, -0.08, 0.06);
+        gw.rotation.z = bx > 0 ? 0.55 : -0.55;
+        q1DieGroup.add(gw);
+      });
+
+      q1Group.add(q1DieGroup);
+      explodeParts.push({ obj: q1DieGroup, baseY: 0.72, offsetY: 0.32 });
+
+      // --- 3D CARBON-FILM RESISTORS (R1, R2, RC, RE, RL) ---
+      const resistors = [
+        { name: 'R1 (47k)', x: -1.15, z: -0.45, bands: [0xeab308, 0x7c3aed, 0xf97316] },
+        { name: 'R2 (10k)', x: -1.15, z:  0.45, bands: [0x78350f, 0x0f172a, 0xf97316] },
+        { name: 'RC (2.2k)', x: 0.95, z: -0.45, bands: [0xef4444, 0xef4444, 0xef4444] },
+        { name: 'RE (470Ω)', x: 0.45, z:  0.55, bands: [0xeab308, 0x7c3aed, 0x78350f] },
+        { name: 'RL (4.7k)', x: 1.65, z:  0.22, bands: [0xeab308, 0x7c3aed, 0xef4444] }
+      ];
+      resistors.forEach((r, idx) => {
+        const rg = new THREE.Group();
+        rg.position.set(r.x, 0.36, r.z);
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.075, 0.075, 0.48, 16),
+          new THREE.MeshStandardMaterial({ color: 0xd6b88d, roughness: 0.55 })
+        );
+        body.rotation.z = Math.PI / 2;
+        body.castShadow = true;
+        rg.add(body);
+
+        // Color bands
+        r.bands.forEach((col, bi) => {
+          const band = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.078, 0.078, 0.045, 16),
+            new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 })
+          );
+          band.rotation.z = Math.PI / 2;
+          band.position.x = -0.14 + bi * 0.11;
+          rg.add(band);
+        });
+
+        // Bent Axial Leads
+        [-0.3, 0.3].forEach(lx => {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.14, 8), leadMat);
+          leg.position.set(lx, -0.06, 0);
+          rg.add(leg);
+        });
+        grp.add(rg);
+        explodeParts.push({ obj: rg, baseY: 0.36, offsetY: 0.38 + idx * 0.06 });
+      });
+
+      // --- 3D ELECTROLYTIC CAPACITORS (C1=10uF, C2=10uF, CE=47uF) ---
+      const caps = [
+        { x: -1.68, z: 0.0, h: 0.48, r: 0.14, color: 0x1d4ed8 }, // C1
+        { x:  1.38, z: -0.15, h: 0.48, r: 0.14, color: 0x1d4ed8 }, // C2
+        { x:  0.88, z:  0.55, h: 0.58, r: 0.17, color: 0x0f766e }  // CE (47uF)
+      ];
+      caps.forEach((cSpec, idx) => {
+        const cg = new THREE.Group();
+        cg.position.set(cSpec.x, 0.26 + cSpec.h / 2, cSpec.z);
+        const can = new THREE.Mesh(
+          new THREE.CylinderGeometry(cSpec.r, cSpec.r, cSpec.h, 20),
+          new THREE.MeshStandardMaterial({ color: cSpec.color, roughness: 0.32, metalness: 0.35 })
+        );
+        can.castShadow = true;
+        cg.add(can);
+        const topVent = new THREE.Mesh(
+          new THREE.CylinderGeometry(cSpec.r * 0.92, cSpec.r * 0.92, 0.02, 20),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 })
+        );
+        topVent.position.y = cSpec.h / 2 + 0.005;
+        cg.add(topVent);
+        grp.add(cg);
+        explodeParts.push({ obj: cg, baseY: 0.26 + cSpec.h / 2, offsetY: 0.52 + idx * 0.08 });
+      });
+
+      scene.add(grp);
+      registerInteractive(bb, 'breadboard', 'BC547 CE Amplifier Breadboard', 'TO-92 NPN Transistor • R1/R2/RC/RE Bias • C1/C2/CE Caps');
+      registerInteractive(epoxyCyl, 'breadboard', 'BC547B Silicon NPN Transistor (TO-92)', 'β = 150 • Click Cutaway to inspect E-B-C Silicon Die');
+      focusTargets.breadboard = { pos: new THREE.Vector3(0.0, 2.75, 4.15), look: new THREE.Vector3(0.0, 0.55, 1.05) };
+    }
+
+    // -------------------------------------------------------------------------
+    // 4.6 LIVE 3D MICROAMMETER (I_B) & MILLIAMMETER (I_C)
+    // -------------------------------------------------------------------------
+    function buildAnalogMeters3D() {
+      // Microammeter (I_B, Front Left)
+      const ibRes = createBenchMeter3D(-4.15, 1.35, 0.35, 'MICROAMMETER (I_B)', '0 – 100 μA DC', '#f59e0b');
+      ibCanvas = ibRes.canvas; ibCtx = ibRes.ctx; ibTex = ibRes.tex;
+      registerInteractive(ibRes.body, 'ib_meter', 'DC Microammeter (I_B)', 'Range: 0 – 100 μA • Measures Base Bias Current');
+      focusTargets.ib_meter = { pos: new THREE.Vector3(-3.3, 2.2, 3.85), look: new THREE.Vector3(-4.15, 0.65, 1.35) };
+
+      // Milliammeter (I_C, Front Right)
+      const icRes = createBenchMeter3D(4.15, 1.35, -0.35, 'MILLIAMMETER (I_C)', '0 – 10 mA DC', '#38bdf8');
+      icCanvas = icRes.canvas; icCtx = icRes.ctx; icTex = icRes.tex;
+      registerInteractive(icRes.body, 'ic_meter', 'DC Milliammeter (I_C)', 'Range: 0 – 10 mA • Measures Collector Current');
+      focusTargets.ic_meter = { pos: new THREE.Vector3(3.3, 2.2, 3.85), look: new THREE.Vector3(4.15, 0.65, 1.35) };
+    }
+
+    function createBenchMeter3D(x, z, rotY, title, sub, accentColor) {
+      const grp = new THREE.Group();
+      grp.position.set(x, 0.04, z);
+      grp.rotation.y = rotY;
+
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(2.05, 1.28, 1.45),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.48, metalness: 0.3 })
+      );
+      body.position.y = 0.64;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      grp.add(body);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 400; canvas.height = 260;
+      const ctx = canvas.getContext('2d');
+      const tex = new THREE.CanvasTexture(canvas);
+
+      const dial = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.78, 1.02),
+        new THREE.MeshBasicMaterial({ map: tex })
+      );
+      dial.position.set(0, 0.72, 0.735);
+      grp.add(dial);
+
+      // Clearcoat Glass Cover
+      const glass = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.82, 1.06),
+        new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.14, roughness: 0.05, clearcoat: 1.0 })
+      );
+      glass.position.set(0, 0.72, 0.745);
+      grp.add(glass);
+
+      // Red & Black Terminals
+      const tPos = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.14, 14), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+      tPos.rotation.x = Math.PI / 2; tPos.position.set(-0.45, 0.16, 0.76); grp.add(tPos);
+      const tNeg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.14, 14), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      tNeg.rotation.x = Math.PI / 2; tNeg.position.set(0.45, 0.16, 0.76); grp.add(tNeg);
+
+      scene.add(grp);
+      return { grp, body, canvas, ctx, tex, title, sub, accentColor };
+    }
+
+    // -------------------------------------------------------------------------
+    // 4.7 DRAPED 3D WIRING HARNESS (CatmullRomCurve3 + TubeGeometry)
+    // -------------------------------------------------------------------------
+    function build3DWiringHarness() {
+      const cablePaths = {
+        w1: [[-4.2, 0.42, -1.0], [-3.2, 0.35, 0.05], [-1.85, 0.48, 0.45], [-1.5, 0.32, 0.32]],
+        w2: [[-3.8, 0.42, -1.05], [-2.7, 0.25, -0.35], [-0.4, 0.28, -0.15], [1.45, 0.32, 0.28]],
+        w3: [[-3.7, 0.25, 1.95], [-2.55, 0.45, 1.85], [-1.25, 0.55, 1.45], [-0.25, 0.34, 1.05]],
+        w4: [[3.7, 0.25, 1.95], [2.55, 0.45, 1.85], [1.15, 0.55, 1.35], [0.22, 0.34, 1.05]],
+        w5: [[0.95, 0.38, -1.4], [0.55, 0.35, -0.45], [-1.1, 0.52, 0.3], [-1.68, 0.35, 1.05]],
+        w6: [[3.15, 0.38, -1.1], [1.9, 0.65, -0.35], [-0.6, 0.72, 0.45], [-1.62, 0.38, 1.12]],
+        w7: [[3.75, 0.38, -1.15], [2.75, 0.58, -0.15], [1.95, 0.55, 0.55], [1.42, 0.36, 0.92]],
+        w8: [[0.22, 0.34, 1.12], [0.52, 0.58, 1.38], [0.88, 0.44, 1.60]]
+      };
+
+      REQUIRED_WIRES.forEach(w => {
+        const pts = cablePaths[w.id].map(p => new THREE.Vector3(p[0], p[1], p[2]));
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const geo = new THREE.TubeGeometry(curve, 32, 0.032, 10, false);
+        const mat = new THREE.MeshStandardMaterial({
+          color: w.hex,
+          roughness: 0.42,
+          metalness: 0.15,
+          emissive: 0x000000
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.castShadow = true;
+        mesh.visible = false;
+        scene.add(mesh);
+        wireMeshes[w.id] = mesh;
+      });
+    }
+
+    function sync3DWiresVisibility() {
+      REQUIRED_WIRES.forEach(w => {
+        if (wireMeshes[w.id]) {
+          wireMeshes[w.id].visible = state.show3DWires && connectedWires.has(w.id);
+        }
+      });
+    }
+
+    function highlight3DWire(wireId, active) {
+      const m = wireMeshes[wireId];
+      if (!m) return;
+      m.material.emissive.setHex(active ? 0x60a5fa : 0x000000);
+      m.material.emissiveIntensity = active ? 0.65 : 0;
+    }
+
+    // =========================================================================
+    // 5. LIVE 3D INSTRUMENT CANVAS TEXTURE UPDATERS
+    // =========================================================================
+    function updatePSUTexture() {
+      const ctx = psuCtx;
+      ctx.fillStyle = '#06121e';
+      ctx.fillRect(0, 0, 512, 220);
+
+      // Header
+      ctx.fillStyle = '#0f2942';
+      ctx.fillRect(0, 0, 512, 34);
+      ctx.fillStyle = '#93c5fd';
+      ctx.font = 'bold 16px JetBrains Mono, monospace';
+      ctx.fillText('DUAL REGULATED DC SUPPLY', 16, 23);
+      ctx.fillStyle = state.dcPowerOn ? '#22c55e' : '#ef4444';
+      ctx.fillText(state.dcPowerOn ? '● OUTPUT ON' : '○ STANDBY', 375, 23);
+
+      // Divider
+      ctx.strokeStyle = '#1e3a5f';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(256, 40); ctx.lineTo(256, 210); ctx.stroke();
+
+      // CH1: V_BB
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 14px Inter, sans-serif';
+      ctx.fillText('CH1 (V_BB / BIAS)', 18, 62);
+      ctx.fillStyle = state.dcPowerOn ? '#fbbf24' : '#334155';
+      ctx.font = 'bold 46px JetBrains Mono, monospace';
+      const v1 = state.dcPowerOn ? (state.mode === 'DC' ? state.vbb : state.vcc * 10 / 57).toFixed(2) : '0.00';
+      ctx.fillText(v1 + 'V', 18, 122);
+      ctx.fillStyle = state.dcPowerOn ? '#fcd34d' : '#334155';
+      ctx.font = 'bold 24px JetBrains Mono, monospace';
+      ctx.fillText(state.ibUa.toFixed(1) + ' μA', 18, 175);
+
+      // CH2: V_CC
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 14px Inter, sans-serif';
+      ctx.fillText('CH2 (V_CC / COLLECTOR)', 274, 62);
+      ctx.fillStyle = state.dcPowerOn ? '#38bdf8' : '#334155';
+      ctx.font = 'bold 46px JetBrains Mono, monospace';
+      const v2 = state.dcPowerOn ? state.vcc.toFixed(2) : '0.00';
+      ctx.fillText(v2 + 'V', 274, 122);
+      ctx.fillStyle = state.dcPowerOn ? '#7dd3fc' : '#334155';
+      ctx.font = 'bold 24px JetBrains Mono, monospace';
+      ctx.fillText(state.icMa.toFixed(2) + ' mA', 274, 175);
+
+      psuTex.needsUpdate = true;
+    }
+
+    function updateFGenTexture() {
+      const ctx = fgenCtx;
+      ctx.fillStyle = '#071a14';
+      ctx.fillRect(0, 0, 512, 220);
+
+      ctx.fillStyle = '#11382c';
+      ctx.fillRect(0, 0, 512, 34);
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = 'bold 16px JetBrains Mono, monospace';
+      ctx.fillText('DDS FUNCTION GENERATOR • SINE', 16, 23);
+
+      const active = state.dcPowerOn && state.mode === 'AC';
+      ctx.fillStyle = active ? '#34d399' : '#334155';
+      ctx.font = 'bold 52px JetBrains Mono, monospace';
+      ctx.fillText(formatFrequency(state.freqHz), 22, 114);
+
+      ctx.fillStyle = active ? '#facc15' : '#475569';
+      ctx.font = 'bold 26px JetBrains Mono, monospace';
+      ctx.fillText(`V_in: ${state.vinPeakMv} mVpk  (${state.vinPeakMv * 2} mVpp)`, 22, 172);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '14px JetBrains Mono, monospace';
+      ctx.fillText(state.mode === 'AC' ? 'OUT: 600 Ω • ENABLED' : 'OUT: MUTED (DC CHAR MODE)', 22, 204);
+
+      fgenTex.needsUpdate = true;
+    }
+
+    function updateAnalogMeterTexture(ctx, tex, value, maxVal, unit, title, accent) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, 400, 260);
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(8, 8, 384, 244);
+
+      const cx = 200, cy = 220, r = 152;
+      const startAng = Math.PI * 1.18;
+      const endAng = Math.PI * 1.82;
+
+      // Scale Arc
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, startAng, endAng);
+      ctx.stroke();
+
+      // Ticks & Labels
+      for (let i = 0; i <= 10; i++) {
+        const frac = i / 10;
+        const ang = startAng + frac * (endAng - startAng);
+        const rIn = (i % 2 === 0) ? r - 16 : r - 9;
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = (i % 2 === 0) ? 2.5 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * rIn, cy + Math.sin(ang) * rIn);
+        ctx.lineTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r);
+        ctx.stroke();
+
+        if (i % 2 === 0) {
+          const lx = cx + Math.cos(ang) * (r - 32);
+          const ly = cy + Math.sin(ang) * (r - 32);
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 16px JetBrains Mono, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText((frac * maxVal).toFixed(0), lx, ly + 6);
+        }
+      }
+
+      // Title
+      ctx.fillStyle = '#475569';
+      ctx.font = 'bold 15px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, 200, 146);
+
+      // Digital Sub-Readout
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(120, 162, 160, 34);
+      ctx.fillStyle = accent;
+      ctx.font = 'bold 20px JetBrains Mono, monospace';
+      ctx.fillText(value.toFixed(maxVal >= 50 ? 1 : 2) + ' ' + unit, 200, 186);
+
+      // Needle
+      const clamped = Math.max(0, Math.min(1.04, value / maxVal));
+      const nAng = startAng + clamped * (endAng - startAng);
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(nAng) * (r - 8), cy + Math.sin(nAng) * (r - 8));
+      ctx.stroke();
+
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+      ctx.fill();
+
+      tex.needsUpdate = true;
+    }
+
+    function drawDSOToCanvas(ctx, width, height, is3DTexture) {
+      ctx.fillStyle = '#060d17';
+      ctx.fillRect(0, 0, width, height);
+
+      // Graticule (10x8 divisions)
+      const cols = 10, rows = 8;
+      const dx = width / cols, dy = height / rows;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < cols; i++) {
+        ctx.beginPath(); ctx.moveTo(i * dx, 0); ctx.lineTo(i * dx, height); ctx.stroke();
+      }
+      for (let j = 1; j < rows; j++) {
+        ctx.beginPath(); ctx.moveTo(0, j * dy); ctx.lineTo(width, j * dy); ctx.stroke();
+      }
+
+      // Center Axes
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(0, height / 2); ctx.lineTo(width, height / 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(width / 2, 0); ctx.lineTo(width / 2, height); ctx.stroke();
+
+      const midY = height / 2;
+      const cycles = state.dsoCycles;
+      const phaseShiftRad = (state.phaseDeg * Math.PI) / 180;
+
+      // CH1: Input Waveform (Yellow)
+      if (state.dsoShowCh1) {
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = is3DTexture ? 3.2 : 2.2;
+        ctx.beginPath();
+        for (let px = 0; px <= width; px += 2) {
+          const theta = (px / width) * cycles * Math.PI * 2 + state.dsoPhaseAnim;
+          const vinMv = (state.dcPowerOn && state.mode === 'AC' && isCircuitFullyWired())
+            ? state.vinPeakMv * Math.sin(theta)
+            : 0;
+          const divs = vinMv / state.dsoCh1MvDiv;
+          const py = midY - divs * dy;
+          if (px === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+
+      // CH2: Output Waveform (Cyan — 180° inverted & realistically clipped!)
+      if (state.dsoShowCh2) {
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = is3DTexture ? 3.5 : 2.4;
+        ctx.beginPath();
+        for (let px = 0; px <= width; px += 2) {
+          const theta = (px / width) * cycles * Math.PI * 2 + state.dsoPhaseAnim;
+          let voutV = 0;
+          if (state.dcPowerOn && state.mode === 'AC' && isCircuitFullyWired()) {
+            const raw = (state.vinPeakMv * 1e-3) * state.avMag * Math.sin(theta + phaseShiftRad);
+            // Smooth soft-hard saturation/cutoff clipping
+            voutV = Math.max(state.voutNegClip, Math.min(state.voutPosClip, raw));
+          }
+          const divs = voutV / state.dsoCh2VDiv;
+          const py = midY - divs * dy;
+          if (px === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+
+      // Overlay Header Tags
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.fillRect(0, 0, width, 24);
+      ctx.font = `bold ${is3DTexture ? 14 : 11}px JetBrains Mono, monospace`;
+      ctx.fillStyle = '#facc15';
+      ctx.fillText(`CH1 ${state.dsoCh1MvDiv}mV/div`, 8, 16);
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillText(`CH2 ${state.dsoCh2VDiv.toFixed(1)}V/div`, width * 0.34, 16);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(`f=${formatFrequency(state.freqHz)}`, width * 0.68, 16);
+    }
+
+    // =========================================================================
+    // 6. ANALYTICAL PLOTS (BJT CHARACTERISTICS + BODE FREQUENCY RESPONSE)
+    // =========================================================================
+    function renderCharacteristicsPlot() {
+      const canvas = document.getElementById('char-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      ctx.fillStyle = '#0b1120';
+      ctx.fillRect(0, 0, W, H);
+
+      const pad = { l: 46, r: 18, t: 18, b: 32 };
+      const pw = W - pad.l - pad.r;
+      const ph = H - pad.t - pad.b;
+
+      // Grid
+      ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 5; i++) {
+        const x = pad.l + (pw * i) / 5;
+        const y = pad.t + (ph * i) / 5;
+        ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      }
+
+      // Axes
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t + ph); ctx.lineTo(pad.l + pw, pad.t + ph);
+      ctx.stroke();
+
+      if (state.charPlotType === 'OUT') {
+        // Output Characteristics: IC (0-10 mA) vs VCE (0-15 V)
+        const maxV = 15, maxI = 10;
+        const mapX = v => pad.l + (v / maxV) * pw;
+        const mapY = ic => pad.t + ph - (ic / maxI) * ph;
+
+        // Family of IB curves (10, 20, 30, 40, 50, 60 uA)
+        const ibCurves = [10, 20, 30, 40, 50, 60];
+        ibCurves.forEach(ib => {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          for (let v = 0; v <= maxV; v += 0.25) {
+            const ic = (BJT.beta * ib * 1e-3) * (1 + v / BJT.va) * Math.tanh(v / 0.22);
+            const x = mapX(v), y = mapY(Math.min(maxI, ic));
+            if (v === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          const labelIc = (BJT.beta * ib * 1e-3) * (1 + 14.5 / BJT.va);
+          if (labelIc < maxI - 0.3) {
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '9px JetBrains Mono, monospace';
+            ctx.fillText(`${ib}μA`, mapX(13.2), mapY(labelIc) - 3);
+          }
+        });
+
+        // DC Load Line
+        const vccUse = state.dcPowerOn ? state.vcc : 12.0;
+        const rLoadDC = state.mode === 'AC' ? (BJT.rc + BJT.re) : BJT.rc;
+        const icSatMa = (vccUse / rLoadDC) * 1e3;
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(mapX(0), mapY(Math.min(maxI, icSatMa)));
+        ctx.lineTo(mapX(Math.min(maxV, vccUse)), mapY(0));
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Live Operating / Q-Point Marker
+        if (state.dcPowerOn && isCircuitFullyWired()) {
+          const qx = mapX(Math.min(maxV, state.vce));
+          const qy = mapY(Math.min(maxI, state.icMa));
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath(); ctx.arc(qx, qy, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = '#4ade80';
+          ctx.font = 'bold 10px JetBrains Mono, monospace';
+          ctx.fillText(`Q(${state.vce.toFixed(1)}V, ${state.icMa.toFixed(2)}mA)`, Math.min(qx + 8, W - 125), Math.max(qy - 8, 24));
+        }
+
+        // Axis Labels
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '10px JetBrains Mono, monospace';
+        ctx.fillText('V_CE (V) →', pad.l + pw / 2 - 28, H - 8);
+        ctx.fillText('0', pad.l - 4, H - 18);
+        ctx.fillText('15V', pad.l + pw - 14, H - 18);
+        ctx.fillText('10mA', 4, pad.t + 8);
+        ctx.fillText('I_C', 10, pad.t + ph / 2);
+      } else {
+        // Input Characteristics: IB (0-80 uA) vs VBE (0-1.0 V)
+        const maxV = 1.0, maxI = 80;
+        const mapX = v => pad.l + (v / maxV) * pw;
+        const mapY = ib => pad.t + ph - (ib / maxI) * ph;
+
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let v = 0; v <= 0.85; v += 0.01) {
+          const ib = Math.min(maxI, 1e-7 * (Math.exp(v / (1.35 * BJT.vt)) - 1));
+          const x = mapX(v), y = mapY(ib);
+          if (v === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Live Operating Point
+        if (state.dcPowerOn && isCircuitFullyWired()) {
+          const qx = mapX(Math.min(maxV, state.vbe));
+          const qy = mapY(Math.min(maxI, state.ibUa));
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.arc(qx, qy, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+        }
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '10px JetBrains Mono, monospace';
+        ctx.fillText('V_BE (V) →', pad.l + pw / 2 - 28, H - 8);
+        ctx.fillText('0V', pad.l - 4, H - 18);
+        ctx.fillText('0.7V', mapX(0.7) - 12, H - 18);
+        ctx.fillText('80μA', 4, pad.t + 8);
+        ctx.fillText('I_B', 10, pad.t + ph / 2);
+      }
+    }
+
+    function renderBodePlot() {
+      const canvas = document.getElementById('bode-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      ctx.fillStyle = '#0b1120';
+      ctx.fillRect(0, 0, W, H);
+
+      const pad = { l: 46, r: 16, t: 16, b: 30 };
+      const pw = W - pad.l - pad.r;
+      const ph = H - pad.t - pad.b;
+
+      const minLog = 1, maxLog = 7; // 10 Hz to 10 MHz
+      const minDb = 0, maxDb = 50;
+      const mapX = f => pad.l + ((Math.log10(Math.max(f, 10)) - minLog) / (maxLog - minLog)) * pw;
+      const mapY = db => pad.t + ph - (Math.max(0, Math.min(maxDb, db)) / maxDb) * ph;
+
+      // Decade vertical gridlines
+      ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+      ctx.lineWidth = 1;
+      const decadeLabels = ['10', '100', '1k', '10k', '100k', '1M', '10M'];
+      for (let d = 1; d <= 7; d++) {
+        const x = pad.l + ((d - 1) / 6) * pw;
+        ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '9px JetBrains Mono, monospace';
+        ctx.fillText(decadeLabels[d - 1], x - 8, H - 14);
+      }
+      for (let db = 0; db <= 50; db += 10) {
+        const y = mapY(db);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '9px JetBrains Mono, monospace';
+        ctx.fillText(`${db}dB`, 6, y + 3);
+      }
+
+      // Compute Bode Curve (use nominal midband if power off so student can preview)
+      const avMid = state.avMid > 0 ? state.avMid : 100.2;
+      const fL = state.fLow || 260;
+      const fH = state.fHigh || 634000;
+      const midDb = 20 * Math.log10(Math.max(avMid, 1));
+      const cutDb = midDb - 3.01;
+
+      // -3 dB Cutoff Line
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(pad.l, mapY(cutDb));
+      ctx.lineTo(pad.l + pw, mapY(cutDb));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Magnitude Curve
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const logF = minLog + (i / 140) * (maxLog - minLog);
+        const f = Math.pow(10, logF);
+        const r = evaluateBodeAt(f, avMid, fL, fH);
+        const x = mapX(f), y = mapY(r.db);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Mark fL and fH
+      [ { f: fL, col: '#fbbf24', lbl: 'f_L' }, { f: fH, col: '#22d3ee', lbl: 'f_H' } ].forEach(pt => {
+        const px = mapX(pt.f), py = mapY(cutDb);
+        ctx.fillStyle = pt.col;
+        ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.font = 'bold 9.5px JetBrains Mono, monospace';
+        ctx.fillText(pt.lbl, px - 8, py + 14);
+      });
+
+      // Current Frequency Cursor
+      const curX = mapX(state.freqHz);
+      const curResp = evaluateBodeAt(state.freqHz, avMid, fL, fH);
+      const curY = mapY(curResp.db);
+      ctx.strokeStyle = 'rgba(34, 197, 94, 0.45)';
+      ctx.beginPath(); ctx.moveTo(curX, pad.t); ctx.lineTo(curX, pad.t + ph); ctx.stroke();
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath(); ctx.arc(curX, curY, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.stroke();
+    }
+
+    // =========================================================================
+    // 7. INTERACTIVE WIRING UI (DRAWER 2)
+    // =========================================================================
+    function initWiringUI() {
+      const termLayer = document.getElementById('svg-terminals-layer');
+      termLayer.innerHTML = '';
+
+      Object.entries(TERMINALS).forEach(([id, t]) => {
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', 'terminal-node');
+        g.setAttribute('id', `term-${id}`);
+        g.addEventListener('click', () => handleTerminalClick(id));
+
+        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        c.setAttribute('cx', t.x);
+        c.setAttribute('cy', t.y);
+        c.setAttribute('r', '7');
+        c.setAttribute('fill', t.color);
+        c.setAttribute('stroke', '#ffffff');
+        c.setAttribute('stroke-width', '1.6');
+        g.appendChild(c);
+
+        const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        txt.setAttribute('x', t.x);
+        txt.setAttribute('y', t.y - 10);
+        txt.setAttribute('fill', '#e2e8f0');
+        txt.setAttribute('font-size', '7.5');
+        txt.setAttribute('font-weight', '600');
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('font-family', 'JetBrains Mono');
+        txt.textContent = t.label;
+        g.appendChild(txt);
+
+        termLayer.appendChild(g);
+      });
+
+      renderWiringState();
+    }
+
+    function handleTerminalClick(termId) {
+      const fb = document.getElementById('wiring-feedback');
+      if (!selectedTerminal) {
+        selectedTerminal = termId;
+        document.getElementById(`term-${termId}`).classList.add('terminal-selected');
+        fb.className = 'mx-3 mt-2.5 px-3 py-2 rounded-lg text-[11px] bg-blue-50 text-blue-800 border border-blue-200';
+        fb.textContent = `Selected ${TERMINALS[termId].label}. Now click its matching destination terminal.`;
+        return;
+      }
+
+      document.getElementById(`term-${selectedTerminal}`).classList.remove('terminal-selected');
+      if (selectedTerminal === termId) {
+        selectedTerminal = null;
+        return;
+      }
+
+      // Check for direct short-circuit (+VCC to GND)
+      if ((selectedTerminal === 'PSU_VCC' && termId === 'PSU_GND') ||
+          (selectedTerminal === 'PSU_GND' && termId === 'PSU_VCC') ||
+          (selectedTerminal === 'PSU_VCC' && termId === 'BB_GND') ||
+          (selectedTerminal === 'PSU_GND' && termId === 'BB_VCC')) {
+        fb.className = 'mx-3 mt-2.5 px-3 py-2 rounded-lg text-[11px] bg-red-50 text-red-700 border border-red-200 font-medium';
+        fb.textContent = 'Short-circuit / reverse polarity blocked! Never connect +VCC directly to GND.';
+        selectedTerminal = null;
+        return;
+      }
+
+      const match = REQUIRED_WIRES.find(w =>
+        (w.from === selectedTerminal && w.to === termId) ||
+        (w.to === selectedTerminal && w.from === termId)
+      );
+
+      if (match) {
+        if (connectedWires.has(match.id)) {
+          fb.className = 'mx-3 mt-2.5 px-3 py-2 rounded-lg text-[11px] bg-amber-50 text-amber-800 border border-amber-200';
+          fb.textContent = `Already connected: ${match.name}`;
+        } else {
+          connectedWires.add(match.id);
+          fb.className = 'mx-3 mt-2.5 px-3 py-2 rounded-lg text-[11px] bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium';
+          fb.textContent = `Connected: ${match.name}`;
+          renderWiringState();
+        }
+      } else {
+        fb.className = 'mx-3 mt-2.5 px-3 py-2 rounded-lg text-[11px] bg-red-50 text-red-700 border border-red-200';
+        fb.textContent = `Invalid connection (${TERMINALS[selectedTerminal].label} → ${TERMINALS[termId].label}). Check checklist below.`;
+      }
+
+      selectedTerminal = null;
+    }
+
+    function autoCompleteWiring() {
+      REQUIRED_WIRES.forEach(w => connectedWires.add(w.id));
+      selectedTerminal = null;
+      const fb = document.getElementById('wiring-feedback');
+      fb.className = 'mx-3 mt-2.5 px-3 py-2 rounded-lg text-[11px] bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium';
+      fb.textContent = 'All 8 circuit leads patched & polarity verified! You may now switch DC Power ON.';
+      renderWiringState();
+    }
+
+    function clearAllWires() {
+      if (state.dcPowerOn) toggleDCPower();
+      connectedWires.clear();
+      selectedTerminal = null;
+      const fb = document.getElementById('wiring-feedback');
+      fb.className = 'mx-3 mt-2.5 px-3 py-2 rounded-lg text-[11px] bg-slate-100 text-slate-700 border border-slate-200';
+      fb.textContent = 'All leads cleared. Patch terminals or click Auto-Wire.';
+      renderWiringState();
+    }
+
+    function renderWiringState() {
+      // Draw SVG Wires
+      const svgLayer = document.getElementById('svg-wires-layer');
+      svgLayer.innerHTML = '';
+      REQUIRED_WIRES.forEach(w => {
+        if (!connectedWires.has(w.id)) return;
+        const a = TERMINALS[w.from], b = TERMINALS[w.to];
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2 - 14;
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', w.color === '#1E293B' ? '#94A3B8' : w.color);
+        path.setAttribute('stroke-width', '2.5');
+        path.setAttribute('stroke-linecap', 'round');
+        svgLayer.appendChild(path);
+      });
+
+      // Render Checklist
+      const list = document.getElementById('wiring-list');
+      list.innerHTML = REQUIRED_WIRES.map(w => {
+        const done = connectedWires.has(w.id);
+        return `
+          <div onmouseenter="highlight3DWire('${w.id}', true)" onmouseleave="highlight3DWire('${w.id}', false)"
+               class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-[11px] transition ${done ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-white border-[#E2E8F0] text-[#475569]'}">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${w.color}"></span>
+              <span class="truncate">${w.name}</span>
+            </div>
+            <span class="font-mono-tech text-[10px] font-bold shrink-0 ${done ? 'text-emerald-600' : 'text-slate-400'}">${done ? 'OK' : 'OPEN'}</span>
+          </div>`;
+      }).join('');
+
+      // Update Progress Pill & Badge
+      const pill = document.getElementById('wiring-progress-pill');
+      const badge = document.getElementById('wiring-badge');
+      pill.textContent = `${connectedWires.size} / ${REQUIRED_WIRES.length} Wired`;
+      if (isCircuitFullyWired()) {
+        pill.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 font-mono-tech';
+        badge.className = 'absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white';
+      } else {
+        pill.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 font-mono-tech';
+        badge.className = 'absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-500 border-2 border-white';
+      }
+
+      sync3DWiresVisibility();
+      updateAllUI();
+    }
+
+    // =========================================================================
+    // 8. TOP CONTROL BAR & DRAWER INTERACTIONS
+    // =========================================================================
+    function setExperimentMode(mode) {
+      state.mode = mode;
+      const btnAc = document.getElementById('btn-mode-ac');
+      const btnDc = document.getElementById('btn-mode-dc');
+      const fWrap = document.getElementById('ctrl-freq-wrap');
+      const vinWrap = document.getElementById('ctrl-vin-wrap');
+      const vccWrap = document.getElementById('ctrl-vcc-wrap');
+      const vbbWrap = document.getElementById('ctrl-vbb-wrap');
+
+      if (mode === 'AC') {
+        btnAc.className = 'px-2 py-1 rounded-md text-[11px] font-semibold transition bg-[#2563EB] text-white shadow-xs';
+        btnDc.className = 'px-2 py-1 rounded-md text-[11px] font-semibold transition text-[#475569] hover:text-[#172033]';
+        fWrap.classList.remove('hidden'); fWrap.classList.add('flex');
+        vinWrap.classList.remove('hidden'); vinWrap.classList.add('flex');
+        vccWrap.classList.add('hidden'); vccWrap.classList.remove('flex');
+        vbbWrap.classList.add('hidden'); vbbWrap.classList.remove('flex');
+        state.vcc = 12.0;
+      } else {
+        btnDc.className = 'px-2 py-1 rounded-md text-[11px] font-semibold transition bg-[#2563EB] text-white shadow-xs';
+        btnAc.className = 'px-2 py-1 rounded-md text-[11px] font-semibold transition text-[#475569] hover:text-[#172033]';
+        fWrap.classList.add('hidden'); fWrap.classList.remove('flex');
+        vinWrap.classList.add('hidden'); vinWrap.classList.remove('flex');
+        vccWrap.classList.remove('hidden'); vccWrap.classList.add('flex');
+        vbbWrap.classList.remove('hidden'); vbbWrap.classList.add('flex');
+      }
+      updateAllUI();
+    }
+
+    function toggleDCPower() {
+      if (!isCircuitFullyWired() && !state.dcPowerOn) {
+        setStatusBanner('Circuit incomplete! Complete all 8 wires in Drawer 2 (or click Auto-Wire) before energizing DC Supply.', 'amber');
+        toggleDrawer('drawer-wiring', 'rail-wiring', true);
+        return;
+      }
+      state.dcPowerOn = !state.dcPowerOn;
+      const led = document.getElementById('power-led');
+      const lbl = document.getElementById('power-label');
+      const btn = document.getElementById('btn-dc-power');
+      if (state.dcPowerOn) {
+        led.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-emerald-200 transition';
+        lbl.textContent = 'DC ON';
+        btn.classList.add('border-emerald-300', 'bg-emerald-50/60', 'text-emerald-900');
+      } else {
+        led.className = 'w-2.5 h-2.5 rounded-full bg-slate-300 ring-2 ring-slate-200 transition';
+        lbl.textContent = 'DC OFF';
+        btn.classList.remove('border-emerald-300', 'bg-emerald-50/60', 'text-emerald-900');
+      }
+      updateAllUI();
+    }
+
+    function onFreqLogInput(val) {
+      state.freqHz = Math.pow(10, parseFloat(val));
+      document.getElementById('freq-readout').textContent = formatFrequency(state.freqHz);
+      updateAllUI();
+    }
+
+    function onVinInput(val) {
+      state.vinPeakMv = parseFloat(val);
+      document.getElementById('vin-readout').textContent = `${state.vinPeakMv} mV`;
+      updateAllUI();
+    }
+
+    function onVccInput(val) {
+      state.vcc = parseFloat(val);
+      document.getElementById('vcc-readout').textContent = `${state.vcc.toFixed(1)} V`;
+      updateAllUI();
+    }
+
+    function onVbbInput(val) {
+      state.vbb = parseFloat(val);
+      document.getElementById('vbb-readout').textContent = `${state.vbb.toFixed(2)} V`;
+      updateAllUI();
+    }
+
+    function setNominalQPoint() {
+      if (!isCircuitFullyWired()) autoCompleteWiring();
+      state.vcc = 12.0;
+      state.vbb = 2.70;
+      state.freqHz = 1000;
+      state.vinPeakMv = 20;
+      document.getElementById('freq-slider').value = 3;
+      document.getElementById('freq-readout').textContent = '1.00 kHz';
+      document.getElementById('vin-slider').value = 20;
+      document.getElementById('vin-readout').textContent = '20 mV';
+      document.getElementById('vcc-slider').value = 12;
+      document.getElementById('vcc-readout').textContent = '12.0 V';
+      document.getElementById('vbb-slider').value = 2.7;
+      document.getElementById('vbb-readout').textContent = '2.70 V';
+      if (!state.dcPowerOn) toggleDCPower();
+      else updateAllUI();
+    }
+
+    function toggleEmitterBypass() {
+      state.ceBypassOn = !state.ceBypassOn;
+      const btn = document.getElementById('btn-toggle-ce');
+      if (state.ceBypassOn) {
+        btn.innerHTML = 'C<sub>E</sub> ON';
+        btn.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-600 text-white shadow-xs transition';
+      } else {
+        btn.innerHTML = 'C<sub>E</sub> OFF';
+        btn.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-600 text-white shadow-xs transition';
+      }
+      updateAllUI();
+    }
+
+    function onLoadChange(val) {
+      state.rl = parseFloat(val);
+      updateAllUI();
+    }
+
+    function setCharPlotType(t) {
+      state.charPlotType = t;
+      const bo = document.getElementById('btn-char-out');
+      const bi = document.getElementById('btn-char-in');
+      const ttl = document.getElementById('char-plot-title');
+      if (t === 'OUT') {
+        bo.className = 'px-2 py-0.5 rounded bg-[#2563EB] text-white font-semibold';
+        bi.className = 'px-2 py-0.5 rounded text-[#475569] font-medium';
+        ttl.innerHTML = 'Output Characteristics (I<sub>C</sub> vs V<sub>CE</sub>)';
+      } else {
+        bi.className = 'px-2 py-0.5 rounded bg-[#2563EB] text-white font-semibold';
+        bo.className = 'px-2 py-0.5 rounded text-[#475569] font-medium';
+        ttl.innerHTML = 'Input Characteristics (I<sub>B</sub> vs V<sub>BE</sub>)';
+      }
+      renderCharacteristicsPlot();
+    }
+
+    // DSO Controls
+    function toggleDsoRun() {
+      state.dsoRunning = !state.dsoRunning;
+      const b = document.getElementById('btn-dso-run');
+      b.textContent = state.dsoRunning ? 'RUN' : 'HOLD';
+      b.className = state.dsoRunning
+        ? 'px-2.5 py-1 rounded-md bg-emerald-600 text-white text-[11px] font-semibold'
+        : 'px-2.5 py-1 rounded-md bg-amber-600 text-white text-[11px] font-semibold';
+    }
+
+    function toggleDsoChannel(ch) {
+      if (ch === 1) {
+        state.dsoShowCh1 = !state.dsoShowCh1;
+        document.getElementById('btn-dso-ch1').style.opacity = state.dsoShowCh1 ? '1' : '0.4';
+      } else {
+        state.dsoShowCh2 = !state.dsoShowCh2;
+        document.getElementById('btn-dso-ch2').style.opacity = state.dsoShowCh2 ? '1' : '0.4';
+      }
+    }
+
+    function updateDsoSettings() {
+      state.dsoCh1MvDiv = parseFloat(document.getElementById('dso-ch1-scale').value);
+      state.dsoCh2VDiv = parseFloat(document.getElementById('dso-ch2-scale').value);
+      const tb = document.getElementById('dso-timebase').value;
+      state.dsoCycles = tb === 'auto' ? 2 : parseInt(tb, 10);
+    }
+
+    // =========================================================================
+    // 9. STUDIO INSPECTION: CUTAWAY, EXPLODE, CLEAN VIEW & FULLSCREEN
+    // =========================================================================
+    function toggleCutawayQuick() {
+      state.cutaway = !state.cutaway;
+      const btn = document.getElementById('btn-cutaway');
+      btn.classList.toggle('bg-blue-50', state.cutaway);
+      btn.classList.toggle('border-blue-300', state.cutaway);
+      btn.classList.toggle('text-[#2563EB]', state.cutaway);
+
+      if (q1EpoxyMat) {
+        q1EpoxyMat.opacity = state.cutaway ? 0.22 : 1.0;
+        q1EpoxyMat.needsUpdate = true;
+      }
+      if (q1EpoxyMesh) {
+        q1EpoxyMesh.material.opacity = state.cutaway ? 0.22 : 1.0;
+        q1EpoxyMesh.material.needsUpdate = true;
+      }
+      if (state.cutaway) focusEquipment('breadboard');
+    }
+
+    function toggleExplodeView() {
+      state.exploded = !state.exploded;
+      const btn = document.getElementById('btn-explode');
+      btn.classList.toggle('bg-blue-50', state.exploded);
+      btn.classList.toggle('border-blue-300', state.exploded);
+      btn.classList.toggle('text-[#2563EB]', state.exploded);
+      if (state.exploded) focusEquipment('breadboard');
+    }
+
+    function toggle3DWiresVisibility() {
+      state.show3DWires = !state.show3DWires;
+      const btn = document.getElementById('btn-toggle-wires-rail');
+      btn.classList.toggle('bg-blue-50', state.show3DWires);
+      btn.classList.toggle('text-[#2563EB]', state.show3DWires);
+      sync3DWiresVisibility();
+    }
+
+    // CRITICAL FULLSCREEN & CLEAN VIEW RULE:
+    // #top-bar stays 100% VISIBLE and interactive in BOTH Clean View and Fullscreen!
+    function toggleCleanView() {
+      state.cleanView = !state.cleanView;
+      const btn = document.getElementById('btn-clean-view');
+      btn.classList.toggle('bg-blue-50', state.cleanView);
+      btn.classList.toggle('border-blue-300', state.cleanView);
+      btn.classList.toggle('text-[#2563EB]', state.cleanView);
+
+      if (state.cleanView) closeAllDrawers();
+      document.getElementById('left-rail').classList.toggle('clean-mode-rail-hidden', state.cleanView);
+      document.getElementById('status-banner').classList.toggle('clean-mode-hidden', state.cleanView);
+    }
+
+    function toggleAppFullscreen() {
+      const btn = document.getElementById('btn-app-fullscreen');
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().then(() => {
+          btn.classList.add('bg-blue-50', 'border-blue-300', 'text-[#2563EB]');
+        }).catch(() => {});
+      } else {
+        document.exitFullscreen().then(() => {
+          btn.classList.remove('bg-blue-50', 'border-blue-300', 'text-[#2563EB]');
+        }).catch(() => {});
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const btn = document.getElementById('btn-app-fullscreen');
+      const isFs = !!document.fullscreenElement;
+      btn.classList.toggle('bg-blue-50', isFs);
+      btn.classList.toggle('border-blue-300', isFs);
+      btn.classList.toggle('text-[#2563EB]', isFs);
+      onWindowResize();
+    });
+
+    // Drawers
+    const DRAWER_IDS = ['drawer-apparatus', 'drawer-wiring', 'drawer-dso', 'drawer-curves', 'drawer-table'];
+    const RAIL_IDS = ['rail-apparatus', 'rail-wiring', 'rail-dso', 'rail-curves', 'rail-table'];
+
+    function toggleDrawer(drawerId, railId, forceOpen = false) {
+      const target = document.getElementById(drawerId);
+      const isOpen = target.classList.contains('open');
+      closeAllDrawers();
+      if (!isOpen || forceOpen) {
+        target.classList.remove('closed');
+        target.classList.add('open');
+        const rail = document.getElementById(railId);
+        if (rail) rail.classList.add('bg-blue-50', 'text-[#2563EB]');
+        if (drawerId === 'drawer-curves') {
+          renderCharacteristicsPlot();
+          renderBodePlot();
+        }
+      }
+    }
+
+    function closeAllDrawers() {
+      DRAWER_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.remove('open');
+        el.classList.add('closed');
+      });
+      RAIL_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.remove('bg-blue-50', 'text-[#2563EB]');
+      });
+    }
+
+    // Camera Focus Tweening
+    function focusEquipment(key) {
+      const t = focusTargets[key];
+      if (!t) return;
+      cameraTween = {
+        startPos: camera.position.clone(),
+        endPos: t.pos.clone(),
+        startLook: controls.target.clone(),
+        endLook: t.look.clone(),
+        t: 0
+      };
+    }
+
+    function resetCameraView() {
+      cameraTween = {
+        startPos: camera.position.clone(),
+        endPos: new THREE.Vector3(0.2, 6.4, 9.6),
+        startLook: controls.target.clone(),
+        endLook: new THREE.Vector3(0, 0.9, -0.3),
+        t: 0
+      };
+    }
+
+    // Raycaster Hover & Click
+    function on3DPointerMove(e) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveObjects, false);
+      const tip = document.getElementById('hover-tooltip');
+
+      if (hits.length > 0 && hits[0].object.userData.title) {
+        const u = hits[0].object.userData;
+        document.getElementById('tooltip-title').textContent = u.title;
+        document.getElementById('tooltip-desc').textContent = u.desc;
+        tip.style.left = (e.clientX + 14) + 'px';
+        tip.style.top = (e.clientY + 14) + 'px';
+        tip.classList.remove('hidden');
+        renderer.domElement.style.cursor = 'pointer';
+      } else {
+        tip.classList.add('hidden');
+        renderer.domElement.style.cursor = 'grab';
+      }
+    }
+
+    function on3DClick(e) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveObjects, false);
+      if (hits.length > 0 && hits[0].object.userData.key) {
+        focusEquipment(hits[0].object.userData.key);
+      }
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById('canvas-container');
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    // =========================================================================
+    // 10. OBSERVATION TABLE & CSV EXPORT (DRAWER 5)
+    // =========================================================================
+    function recordObservation() {
+      if (!state.dcPowerOn || !isCircuitFullyWired()) {
+        setStatusBanner('Energize DC Power with all wires connected before recording a reading.', 'amber');
+        return;
+      }
+      state.observations.push({
+        mode: state.mode,
+        param: state.mode === 'AC' ? formatFrequency(state.freqHz) : `${state.vcc.toFixed(1)} V`,
+        ib: state.ibUa.toFixed(1),
+        ic: state.icMa.toFixed(2),
+        vce: state.vce.toFixed(2),
+        av: state.mode === 'AC' ? state.avMag.toFixed(1) : '—',
+        db: state.mode === 'AC' ? state.avDb.toFixed(1) : '—'
+      });
+      renderObservationsTable();
+    }
+
+    function autoSweepBode() {
+      if (!isCircuitFullyWired()) autoCompleteWiring();
+      if (state.mode !== 'AC') setExperimentMode('AC');
+      if (!state.dcPowerOn) toggleDCPower();
+
+      const freqs = [20, 50, 100, 260, 1000, 10000, 100000, 500000, 1000000, 5000000];
+      freqs.forEach(f => {
+        state.freqHz = f;
+        computePhysics();
+        state.observations.push({
+          mode: 'AC',
+          param: formatFrequency(f),
+          ib: state.ibUa.toFixed(1),
+          ic: state.icMa.toFixed(2),
+          vce: state.vce.toFixed(2),
+          av: state.avMag.toFixed(1),
+          db: state.avDb.toFixed(1)
+        });
+      });
+      // Restore 1 kHz
+      state.freqHz = 1000;
+      document.getElementById('freq-slider').value = 3;
+      document.getElementById('freq-readout').textContent = '1.00 kHz';
+      updateAllUI();
+      renderObservationsTable();
+      setStatusBanner('10-point Bode frequency sweep recorded (20 Hz – 5 MHz).', 'emerald');
+    }
+
+    function renderObservationsTable() {
+      const tbody = document.getElementById('obs-tbody');
+      if (state.observations.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-[#94A3B8] font-sans text-xs">No readings recorded yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = state.observations.map((row, i) => `
+        <tr class="hover:bg-blue-50/40">
+          <td class="py-1.5 px-2 text-[#64748B]">${i + 1}</td>
+          <td class="py-1.5 px-2 font-semibold ${row.mode === 'AC' ? 'text-[#2563EB]' : 'text-amber-600'}">${row.mode}</td>
+          <td class="py-1.5 px-2">${row.param}</td>
+          <td class="py-1.5 px-2">${row.ib}</td>
+          <td class="py-1.5 px-2">${row.ic}</td>
+          <td class="py-1.5 px-2">${row.vce}</td>
+          <td class="py-1.5 px-2 font-semibold text-[#172033]">${row.av}</td>
+          <td class="py-1.5 px-2 font-semibold text-emerald-700">${row.db}</td>
+        </tr>`).join('');
+    }
+
+    function clearObservations() {
+      state.observations = [];
+      renderObservationsTable();
+    }
+
+    function exportObservationsCSV() {
+      if (state.observations.length === 0) {
+        setStatusBanner('Record at least one observation before exporting CSV.', 'amber');
+        return;
+      }
+      const header = 'Sl_No,Mode,Freq_or_VCC,IB_uA,IC_mA,VCE_V,Voltage_Gain_Av,Gain_dB\n';
+      const rows = state.observations.map((r, i) =>
+        `${i + 1},${r.mode},"${r.param}",${r.ib},${r.ic},${r.vce},${r.av},${r.db}`
+      ).join('\n');
+      const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'EOPC2202_Exp01_BJT_CE_Amplifier_Observations.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // 11. UNIFIED UI & TELEMETRY SYNC
+    // =========================================================================
+    function setStatusBanner(msg, color = 'blue') {
+      document.getElementById('status-text').textContent = msg;
+      const dot = document.getElementById('status-dot');
+      const colors = { amber: 'bg-amber-400', emerald: 'bg-emerald-400', red: 'bg-red-500', blue: 'bg-sky-400' };
+      dot.className = `w-2 h-2 rounded-full shrink-0 ${colors[color] || 'bg-sky-400'}`;
+    }
+
+    function updateAllUI() {
+      computePhysics();
+
+      // HUD Telemetry
+      document.getElementById('hud-ib').textContent = `${state.ibUa.toFixed(1)} μA`;
+      document.getElementById('hud-ic').textContent = `${state.icMa.toFixed(2)} mA`;
+      document.getElementById('hud-vce').textContent = `${state.vce.toFixed(2)} V`;
+      document.getElementById('hud-av').textContent = state.mode === 'AC' ? `${state.avMag.toFixed(1)}` : 'DC';
+
+      const badge = document.getElementById('hud-region-badge');
+      badge.textContent = state.region;
+      if (state.region === 'ACTIVE') badge.className = 'text-[9.5px] font-mono-tech font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      else if (state.region === 'SATURATION') badge.className = 'text-[9.5px] font-mono-tech font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      else if (state.region === 'CUTOFF') badge.className = 'text-[9.5px] font-mono-tech font-bold px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/40';
+      else badge.className = 'text-[9.5px] font-mono-tech font-bold px-1.5 py-0.5 rounded bg-slate-700 text-slate-300';
+
+      // DSO Readouts
+      document.getElementById('dso-vin-pp').textContent = `${(state.vinPeakMv * 2).toFixed(1)} mV`;
+      document.getElementById('dso-vout-pp').textContent = `${(state.voutPeakV * 2).toFixed(2)} V`;
+      document.getElementById('dso-gain-val').textContent = `${state.avMag.toFixed(1)} V/V`;
+      document.getElementById('dso-phase-val').textContent = `${state.phaseDeg.toFixed(1)}°`;
+      document.getElementById('dso-clip-badge').classList.toggle('hidden', !state.isClipping);
+
+      // Characteristics & Bode Readouts
+      document.getElementById('q-vce-val').textContent = `${state.vce.toFixed(2)} V`;
+      document.getElementById('q-ic-val').textContent = `${state.icMa.toFixed(2)} mA`;
+      document.getElementById('q-ib-val').textContent = `${state.ibUa.toFixed(1)} μA`;
+      document.getElementById('bode-fl-val').textContent = formatFrequency(state.fLow);
+      document.getElementById('bode-fh-val').textContent = formatFrequency(state.fHigh);
+      document.getElementById('bode-bw-badge').textContent = `BW: ${formatFrequency(state.bwHz)}`;
+      const midDb = state.avMid > 0 ? 20 * Math.log10(state.avMid) : 40.0;
+      document.getElementById('bode-mid-val').textContent = `${midDb.toFixed(1)} dB`;
+
+      // Status Banner
+      if (!isCircuitFullyWired()) {
+        setStatusBanner(`Wiring: ${connectedWires.size}/8 connected. Open Drawer 2 or click Auto-Wire.`, 'amber');
+      } else if (!state.dcPowerOn) {
+        setStatusBanner('Wiring complete (8/8). Switch DC ON in the top bar to energize the BC547 CE Amplifier.', 'blue');
+      } else if (state.isClipping) {
+        setStatusBanner('Output clipping detected! Reduce Vin below 35 mV for undistorted linear amplification.', 'red');
+      } else if (state.mode === 'AC') {
+        setStatusBanner(`Active CE Amp: Q(${state.vce.toFixed(2)}V, ${state.icMa.toFixed(2)}mA) • |Av| = ${state.avMag.toFixed(1)} (${state.avDb.toFixed(1)} dB) • 180° Inverted.`, 'emerald');
+      } else {
+        setStatusBanner(`DC Characteristics (${state.region}): VCE = ${state.vce.toFixed(2)}V, IC = ${state.icMa.toFixed(2)}mA, IB = ${state.ibUa.toFixed(1)}μA.`, 'emerald');
+      }
+
+      // Refresh 3D Instrument Textures & Plots
+      if (psuCtx) updatePSUTexture();
+      if (fgenCtx) updateFGenTexture();
+      if (ibCtx) updateAnalogMeterTexture(ibCtx, ibTex, state.ibUa, 100, 'μA', 'BASE CURRENT (I_B)', '#fbbf24');
+      if (icCtx) updateAnalogMeterTexture(icCtx, icTex, state.icMa, 10, 'mA', 'COLLECTOR CURRENT (I_C)', '#38bdf8');
+      if (q1DieMat) {
+        q1DieMat.emissiveIntensity = state.dcPowerOn ? Math.min(1.1, 0.15 + state.icMa * 0.18) : 0.05;
+      }
+
+      renderCharacteristicsPlot();
+      renderBodePlot();
+    }
+
+    // =========================================================================
+    // 12. 60FPS ANIMATION LOOP & BOOTSTRAP
+    // =========================================================================
+    function animate() {
+      requestAnimationFrame(animate);
+      frameCounter++;
+
+      // Smooth Camera Focus Tween
+      if (cameraTween) {
+        cameraTween.t = Math.min(1, cameraTween.t + 0.045);
+        const ease = 1 - Math.pow(1 - cameraTween.t, 3);
+        camera.position.lerpVectors(cameraTween.startPos, cameraTween.endPos, ease);
+        controls.target.lerpVectors(cameraTween.startLook, cameraTween.endLook, ease);
+        if (cameraTween.t >= 1) cameraTween = null;
+      }
+
+      // Smooth Exploded View Interpolation
+      explodeParts.forEach(p => {
+        const targetY = p.baseY + (state.exploded ? p.offsetY : 0);
+        p.obj.position.y += (targetY - p.obj.position.y) * 0.12;
+      });
+
+      // Live Oscilloscope Waveform Animation
+      if (state.dsoRunning) {
+        state.dsoPhaseAnim -= 0.055;
+      }
+      if (frameCounter % 2 === 0) {
+        if (dso3DCtx) {
+          drawDSOToCanvas(dso3DCtx, dso3DCanvas.width, dso3DCanvas.height, true);
+          dso3DTex.needsUpdate = true;
+        }
+        const dso2d = document.getElementById('dso-canvas');
+        if (dso2d && document.getElementById('drawer-dso').classList.contains('open')) {
+          drawDSOToCanvas(dso2d.getContext('2d'), dso2d.width, dso2d.height, false);
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initThreeScene();
+      initWiringUI();
+      // Auto-wire on load so students can immediately energize or clear & re-wire
+      autoCompleteWiring();
+      updateAllUI();
+      animate();
+    });
+  </script>
+</body>
+</html>

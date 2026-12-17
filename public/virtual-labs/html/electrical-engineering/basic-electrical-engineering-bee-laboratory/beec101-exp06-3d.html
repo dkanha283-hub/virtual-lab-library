@@ -190,7 +190,11 @@
         class="p-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F5F6F8] text-[#334155] transition">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
       </button>
-      <button id="btn-clean-view" onclick="toggleCleanView()" title="Clean 3D / Fullscreen View"
+      <button id="btn-clean-view" onclick="toggleCleanView()" title="Clean 3D View (Keep Controls)"
+        class="p-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F5F6F8] text-[#334155] transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <button id="btn-app-fullscreen" onclick="toggleAppFullscreen()" title="Fullscreen (Keep All Controls)"
         class="p-1.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F5F6F8] text-[#334155] transition">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
       </button>
@@ -1781,20 +1785,22 @@
       if (state.exploded) focusEquipment('transformer');
     }
 
+    function toggleAppFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
     function toggleCleanView() {
       state.cleanView = !state.cleanView;
       if (state.cleanView) closeAllDrawers();
-      document.getElementById('top-bar').classList.toggle('clean-mode-hidden', state.cleanView);
+      // Keep top-bar (Mains ON/OFF & Variac slider) ALWAYS visible!
       document.getElementById('left-rail').classList.toggle('clean-mode-rail-hidden', state.cleanView);
       document.getElementById('live-hud').classList.toggle('clean-mode-hidden', state.cleanView);
       document.getElementById('camera-bar').classList.toggle('clean-mode-hidden', state.cleanView);
       document.getElementById('btn-exit-clean').classList.toggle('hidden', !state.cleanView);
-
-      if (state.cleanView && document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen().catch(() => {});
-      } else if (!state.cleanView && document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
-      }
     }
 
     function on3DPointerMove(e) {
@@ -2516,6 +2522,14 @@
       drawPerformanceCurves();
       updateSimulation();
     });
-  </script>
+  
+    // Ensure 3D WebGL canvas & overlays resize cleanly on fullscreen transitions
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => {
+      document.addEventListener(ev, () => {
+        window.dispatchEvent(new Event('resize'));
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
+      });
+    });
+</script>
 </body>
 </html>

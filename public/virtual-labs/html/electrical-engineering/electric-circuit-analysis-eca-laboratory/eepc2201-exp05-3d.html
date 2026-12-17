@@ -92,7 +92,7 @@
       transform: translateX(0);
     }
 
-    body.clean-mode header,
+    /* header kept visible in clean-mode & fullscreen */
     body.clean-mode #left-rail,
     body.clean-mode #drawer-container,
     body.clean-mode #floating-telemetry,
@@ -2665,6 +2665,14 @@
     renderWiringUI();
     recalculateAndRenderAll();
     requestAnimationFrame(animate);
-  </script>
+  
+    // Ensure 3D WebGL canvas & overlays resize cleanly on fullscreen transitions
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => {
+      document.addEventListener(ev, () => {
+        window.dispatchEvent(new Event('resize'));
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
+      });
+    });
+</script>
 </body>
 </html>

@@ -1,0 +1,2233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EEPC3205 / ETPC3205 Exp 01 — Real-Time FFT Spectrum Analysis & FIR Windowed Digital Filter Design (3D Virtual Lab)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg-studio: #0b111a;
+      --bg-panel: rgba(15, 23, 36, 0.94);
+      --border-subtle: rgba(148, 163, 184, 0.22);
+      --accent-cyan: #22d3ee;
+      --accent-amber: #f59e0b;
+      --accent-emerald: #10b981;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-studio);
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+    .font-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    /* Custom studio range sliders */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.28);
+      outline: none;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #22d3ee;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.6);
+      cursor: pointer;
+    }
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #22d3ee;
+      border: 2px solid #0f172a;
+      cursor: pointer;
+    }
+
+    /* CRITICAL FULLSCREEN & CLEAN VIEW RULE:
+       Top control bar (#top-control-bar) is NEVER hidden in Clean View or Fullscreen.
+       Clean View hides only the left rail, active drawer, and floating bottom telemetry banner. */
+    body.clean-view #left-rail,
+    body.clean-view #drawer-panel,
+    body.clean-view #bottom-hud {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-16px);
+    }
+    body.clean-view #top-control-bar {
+      display: flex !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+      visibility: visible !important;
+    }
+    :fullscreen #top-control-bar,
+    :-webkit-full-screen #top-control-bar {
+      display: flex !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+      visibility: visible !important;
+    }
+
+    /* Scrollbars inside drawers */
+    .drawer-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .drawer-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    .drawer-scroll::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 999px; }
+    .drawer-scroll::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+
+    #webgl-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D WebGL Viewport -->
+  <div id="webgl-container" class="fixed inset-0 w-full h-full z-0"></div>
+
+  <!-- Hover Raycaster Tooltip -->
+  <div id="hover-tooltip" class="fixed z-40 pointer-events-none hidden px-2.5 py-1.5 rounded-lg bg-slate-950/95 border border-cyan-400/40 shadow-xl backdrop-blur-md text-xs max-w-xs">
+    <div id="tooltip-title" class="font-semibold text-cyan-300"></div>
+    <div id="tooltip-desc" class="text-slate-300 text-[11px] mt-0.5 leading-snug"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="studio-toast" class="fixed top-20 right-4 z-50 hidden px-3.5 py-2 rounded-lg border text-xs font-medium shadow-2xl backdrop-blur-md transition-all duration-200"></div>
+
+  <!-- TOP STUDIO CONTROL BAR — ALWAYS VISIBLE IN NORMAL, CLEAN VIEW, AND FULLSCREEN -->
+  <header id="top-control-bar" class="fixed top-0 left-0 right-0 z-50 bg-slate-950/92 backdrop-blur-md border-b border-slate-700/60 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+    <!-- Brand & Power -->
+    <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2 pr-2 border-r border-slate-700/70">
+        <div class="w-7 h-7 rounded-md bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center font-mono font-bold text-xs text-slate-950 shadow-md shadow-cyan-500/20">DSP</div>
+        <div class="leading-tight hidden sm:block">
+          <div class="text-xs font-bold tracking-wide text-slate-100">EEPC3205 · Exp 01</div>
+          <div class="text-[10px] text-cyan-400 font-mono">FFT &amp; FIR Filter Lab</div>
+        </div>
+      </div>
+
+      <!-- Mains Power Button -->
+      <button id="btn-power" onclick="togglePower()" class="px-3 py-1.5 rounded-md font-mono text-xs font-bold tracking-wide flex items-center gap-1.5 border transition-all bg-rose-950/70 border-rose-500/50 text-rose-300 hover:bg-rose-900/70" title="Energize / De-energize DSP Lab Bench">
+        <span id="power-led" class="w-2 h-2 rounded-full bg-rose-500"></span>
+        <span id="power-label">POWER OFF</span>
+      </button>
+    </div>
+
+    <!-- Core DSP Parameters (Always Accessible) -->
+    <div class="flex flex-wrap items-center gap-2.5 text-xs">
+      <!-- Filter Type -->
+      <div class="flex items-center gap-1 bg-slate-900/90 border border-slate-700/70 rounded-md p-0.5">
+        <button id="btn-filt-LPF" onclick="setFilterType('LPF')" class="px-2 py-1 rounded text-[11px] font-mono font-semibold bg-cyan-500 text-slate-950 transition">LPF</button>
+        <button id="btn-filt-HPF" onclick="setFilterType('HPF')" class="px-2 py-1 rounded text-[11px] font-mono font-semibold text-slate-300 hover:text-white transition">HPF</button>
+        <button id="btn-filt-BPF" onclick="setFilterType('BPF')" class="px-2 py-1 rounded text-[11px] font-mono font-semibold text-slate-300 hover:text-white transition">BPF</button>
+      </div>
+
+      <!-- Window Type -->
+      <label class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-700/70 rounded-md px-2 py-1">
+        <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Window</span>
+        <select id="sel-window" onchange="setWindowType(this.value)" class="bg-transparent text-cyan-300 font-mono text-xs font-semibold outline-none cursor-pointer">
+          <option value="rectangular" class="bg-slate-900 text-slate-100">Rectangular</option>
+          <option value="hamming" class="bg-slate-900 text-slate-100" selected>Hamming</option>
+          <option value="hanning" class="bg-slate-900 text-slate-100">Hanning</option>
+          <option value="blackman" class="bg-slate-900 text-slate-100">Blackman</option>
+        </select>
+      </label>
+
+      <!-- Cutoff Frequency fc -->
+      <div class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-700/70 rounded-md px-2.5 py-1">
+        <span class="text-[10px] text-slate-400 font-semibold">f<sub>c</sub></span>
+        <input id="slider-fc" type="range" min="300" max="3500" step="25" value="1200" oninput="onParamChange()" class="studio-slider w-20 sm:w-24" />
+        <span id="val-fc" class="font-mono text-[11px] text-cyan-300 w-14 text-right">1200 Hz</span>
+      </div>
+
+      <!-- Filter Order N (Odd: 9..63) -->
+      <div class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-700/70 rounded-md px-2.5 py-1">
+        <span class="text-[10px] text-slate-400 font-semibold">Order N</span>
+        <input id="slider-order" type="range" min="9" max="63" step="2" value="31" oninput="onParamChange()" class="studio-slider w-16 sm:w-20" />
+        <span id="val-order" class="font-mono text-[11px] text-emerald-300 w-7 text-right">31</span>
+      </div>
+
+      <!-- Noise Level -->
+      <div class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-700/70 rounded-md px-2.5 py-1">
+        <span class="text-[10px] text-slate-400 font-semibold">Noise &sigma;</span>
+        <input id="slider-noise" type="range" min="0" max="1.2" step="0.05" value="0.45" oninput="onParamChange()" class="studio-slider w-16 sm:w-20" />
+        <span id="val-noise" class="font-mono text-[11px] text-amber-300 w-11 text-right">0.45V</span>
+      </div>
+    </div>
+
+    <!-- Studio View Actions -->
+    <div class="flex items-center gap-1.5">
+      <button id="btn-cutaway" onclick="toggleCutawayQuick()" class="px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-slate-200 transition" title="Toggle Cutaway Chassis Transparency">Cutaway</button>
+      <button id="btn-explode" onclick="toggleExplodeView()" class="px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-slate-200 transition" title="Toggle Exploded Hardware View">Explode</button>
+      <button onclick="resetCameraView()" class="px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-slate-200 transition" title="Reset 3D Camera View">Reset</button>
+      <button id="btn-clean" onclick="toggleCleanView()" class="px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-slate-200 transition" title="Hide Side Drawers (Keeps Top Controls Visible)">Clean</button>
+      <button id="btn-fullscreen" onclick="toggleFullscreen3D()" class="px-2 py-1.5 rounded-md text-[11px] font-medium bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/50 text-cyan-300 transition" title="Toggle Fullscreen Mode">Fullscreen</button>
+    </div>
+  </header>
+
+  <!-- LEFT VERTICAL ICON RAIL (5 Drawers) -->
+  <nav id="left-rail" class="fixed left-3 top-[68px] z-30 flex flex-col gap-1.5 bg-slate-950/90 backdrop-blur-md border border-slate-700/60 p-1.5 rounded-xl shadow-2xl transition-all duration-200">
+    <button id="rail-apparatus" onclick="toggleDrawer('apparatus')" class="rail-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 transition" title="1. Apparatus & Procedure">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/></svg>
+      <span>Lab</span>
+    </button>
+    <button id="rail-wiring" onclick="toggleDrawer('wiring')" class="rail-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold text-slate-400 hover:text-slate-100 hover:bg-slate-800/80 border border-transparent transition" title="2. Signal-Chain Patching">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      <span>Patch</span>
+    </button>
+    <button id="rail-dso" onclick="toggleDrawer('dso')" class="rail-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold text-slate-400 hover:text-slate-100 hover:bg-slate-800/80 border border-transparent transition" title="3. Live Time-Domain DSO">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12h3l2-6 4 12 2-6h7"/></svg>
+      <span>DSO</span>
+    </button>
+    <button id="rail-fft" onclick="toggleDrawer('fft')" class="rail-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold text-slate-400 hover:text-slate-100 hover:bg-slate-800/80 border border-transparent transition" title="4. FFT Spectrum & Filter Response">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 20h16M6 20V10m4 10V4m4 16v-8m4 8v-5"/></svg>
+      <span>FFT</span>
+    </button>
+    <button id="rail-table" onclick="toggleDrawer('table')" class="rail-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold text-slate-400 hover:text-slate-100 hover:bg-slate-800/80 border border-transparent transition" title="5. Observation Table & CSV">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 10h18M3 14h18M9 4v16M4 4h16a1 1 0 011 1v14a1 1 0 01-1 1H4a1 1 0 01-1-1V5a1 1 0 011-1z"/></svg>
+      <span>Data</span>
+    </button>
+  </nav>
+
+  <!-- COLLAPSIBLE FEATURE DRAWER -->
+  <aside id="drawer-panel" class="fixed left-[68px] top-[68px] bottom-14 z-30 w-[340px] sm:w-[410px] max-w-[calc(100vw-84px)] bg-slate-950/92 backdrop-blur-md border border-slate-700/60 rounded-xl shadow-2xl flex flex-col overflow-hidden transition-all duration-200">
+    <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-800 bg-slate-900/70">
+      <h2 id="drawer-title" class="text-xs font-bold uppercase tracking-wider text-cyan-300">1. Apparatus &amp; Procedure</h2>
+      <button onclick="closeDrawer()" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded hover:bg-slate-800" title="Collapse Drawer">&times;</button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto drawer-scroll p-3.5 space-y-3 text-xs">
+      <!-- DRAWER 1: APPARATUS & PROCEDURE -->
+      <section id="pane-apparatus" class="drawer-pane space-y-3">
+        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/60">
+          <div class="text-[10px] uppercase tracking-wider text-cyan-400 font-semibold">BPUT Sem 6 · EEPC3205 / ETPC3205</div>
+          <div class="text-sm font-bold text-slate-100 mt-0.5">Real-Time FFT Spectrum Analysis &amp; FIR Windowed Digital Filter Design</div>
+          <p class="text-[11px] text-slate-300 mt-1 leading-relaxed">
+            Synthesize a noisy dual-tone signal at <span class="font-mono text-cyan-300">f<sub>s</sub> = 8000 Hz</span>, patch the BNC signal chain through the TMS320C6713 DSP Kit, design Type-I windowed-sinc FIR filters, and analyze real-time 256-point Radix-2 FFT spectra and SNR gain.
+          </p>
+        </div>
+
+        <!-- Signal Synthesizer Tone Controls -->
+        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/60 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-slate-200">Multi-Tone Signal Synthesizer</span>
+            <span class="font-mono text-[10px] text-amber-300">f<sub>s</sub> = 8000 Hz</span>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-400">Tone 1 (f<sub>1</sub>)</span>
+              <input id="slider-f1" type="range" min="200" max="1500" step="25" value="500" oninput="onParamChange()" class="studio-slider flex-1" />
+              <span id="val-f1" class="font-mono text-amber-300 w-14 text-right">500 Hz</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-400">Tone 2 (f<sub>2</sub>)</span>
+              <input id="slider-f2" type="range" min="1600" max="3600" step="25" value="2400" oninput="onParamChange()" class="studio-slider flex-1" />
+              <span id="val-f2" class="font-mono text-rose-300 w-14 text-right">2400 Hz</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3D Camera Focus Presets -->
+        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/60 space-y-2">
+          <div class="font-semibold text-slate-200">3D Bench Focus Presets</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="focusEquipment('synth')" class="px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200 text-left">1. Signal Synthesizer</button>
+            <button onclick="focusEquipment('dsp')" class="px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200 text-left">2. TMS320 DSP Kit</button>
+            <button onclick="focusEquipment('analyzer')" class="px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200 text-left">3. FFT / DSO Console</button>
+            <button onclick="resetCameraView()" class="px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-cyan-300 text-left">4. Full Bench View</button>
+          </div>
+        </div>
+
+        <!-- Apparatus List -->
+        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/60 space-y-1.5">
+          <div class="font-semibold text-slate-200">Apparatus on ESD Bench</div>
+          <ul class="space-y-1 text-[11px] text-slate-300 list-disc pl-4">
+            <li>Dual-Tone + AWGN Synthesizer (0–4 kHz, 1.0 V<sub>pk</sub>)</li>
+            <li>TMS320C6713 Floating-Point DSP Kit + TLV320AIC23 Codec</li>
+            <li>Real-Time 256-pt FFT Spectrum Analyzer &amp; Dual-Ch DSO</li>
+            <li>50 &Omega; Shielded BNC Coaxial Patch Leads (4 Cables)</li>
+          </ul>
+        </div>
+
+        <!-- Procedure Steps -->
+        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/60 space-y-1.5">
+          <div class="font-semibold text-slate-200">Step-by-Step Lab Procedure</div>
+          <ol class="space-y-1.5 text-[11px] text-slate-300 list-decimal pl-4 leading-relaxed">
+            <li>Open <span class="text-cyan-300 font-medium">Patch</span> drawer and connect the 4 BNC cables (or click <span class="font-mono text-emerald-300">Auto-Wire</span>).</li>
+            <li>Click <span class="font-mono text-rose-300">POWER ON</span> in the top bar to energize the DSP signal chain.</li>
+            <li>Select filter mode (<span class="font-mono">LPF / HPF / BPF</span>) and window (<span class="font-mono">Rectangular, Hamming, Hanning, Blackman</span>).</li>
+            <li>Vary Cutoff <span class="font-mono">f<sub>c</sub></span>, Filter Order <span class="font-mono">N</span>, and Noise <span class="font-mono">&sigma;</span> while observing DSO waveforms and FFT sidelobes.</li>
+            <li>Open <span class="text-cyan-300 font-medium">Data</span> drawer to record observations and export CSV.</li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- DRAWER 2: INTERACTIVE SIGNAL-CHAIN PATCHING -->
+      <section id="pane-wiring" class="drawer-pane hidden space-y-3">
+        <div id="wiring-status-banner" class="p-2.5 rounded-lg border border-amber-500/40 bg-amber-950/40 text-amber-200 text-[11px]">
+          Patch all 4 BNC signal-chain leads before energizing Mains Power.
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          <button onclick="autoCompleteWiring()" class="flex-1 px-2.5 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-semibold text-xs transition">Auto-Wire All</button>
+          <button onclick="clearAllWires()" class="px-2.5 py-1.5 rounded-md bg-rose-900/80 hover:bg-rose-800 border border-rose-500/40 text-rose-200 font-medium text-xs transition">Clear</button>
+          <button id="btn-toggle-wires" onclick="toggle3DWiresVisibility()" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs transition">Hide 3D</button>
+        </div>
+
+        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/60 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-slate-200">Click Two Terminals to Patch</span>
+            <span id="selected-terminal-badge" class="font-mono text-[10px] text-cyan-300">None selected</span>
+          </div>
+          <div id="terminal-buttons-grid" class="grid grid-cols-2 gap-1.5"></div>
+        </div>
+
+        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/60 space-y-1.5">
+          <div class="font-semibold text-slate-200">Required Signal-Chain Connections</div>
+          <div id="required-wires-list" class="space-y-1.5 text-[11px]"></div>
+        </div>
+      </section>
+
+      <!-- DRAWER 3: LIVE TIME-DOMAIN DSO -->
+      <section id="pane-dso" class="drawer-pane hidden space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-[11px]">
+            <span class="flex items-center gap-1 text-amber-300 font-mono"><span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span>CH1 x[n]</span>
+            <span class="flex items-center gap-1 text-cyan-300 font-mono"><span class="w-2.5 h-0.5 bg-cyan-400 inline-block"></span>CH2 y[n]</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-align-delay" onclick="toggleGroupDelayAlign()" class="px-2 py-1 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 text-[10px] font-mono">Align &tau;<sub>g</sub>: ON</button>
+            <button id="btn-dso-run" onclick="toggleDsoFreeze()" class="px-2 py-1 rounded bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-[10px] font-mono">RUN</button>
+          </div>
+        </div>
+
+        <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-950">
+          <canvas id="canvas-dso" width="380" height="230" class="w-full h-[215px] block"></canvas>
+        </div>
+
+        <!-- DSO Scale Controls -->
+        <div class="grid grid-cols-2 gap-2 p-2 rounded-lg bg-slate-900/80 border border-slate-700/60 text-[11px]">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-slate-400">Samples</span>
+            <select id="sel-dso-samples" onchange="updateDsoScale()" class="bg-slate-800 text-cyan-300 font-mono rounded px-1.5 py-0.5 outline-none">
+              <option value="64">64 (8 ms)</option>
+              <option value="128" selected>128 (16 ms)</option>
+              <option value="200">200 (25 ms)</option>
+            </select>
+          </div>
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-slate-400">V / Div</span>
+            <select id="sel-dso-vdiv" onchange="updateDsoScale()" class="bg-slate-800 text-cyan-300 font-mono rounded px-1.5 py-0.5 outline-none">
+              <option value="0.5">0.5 V</option>
+              <option value="1.0" selected>1.0 V</option>
+              <option value="2.0">2.0 V</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Live DSO Telemetry Grid -->
+        <div class="grid grid-cols-2 gap-2 font-mono text-[11px]">
+          <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-700/60">
+            <div class="text-[10px] text-slate-400">CH1 x[n] V<sub>rms</sub></div>
+            <div id="dso-xrms" class="text-sm font-bold text-amber-300">0.000 V</div>
+          </div>
+          <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-700/60">
+            <div class="text-[10px] text-slate-400">CH2 y[n] V<sub>rms</sub></div>
+            <div id="dso-yrms" class="text-sm font-bold text-cyan-300">0.000 V</div>
+          </div>
+          <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-700/60">
+            <div class="text-[10px] text-slate-400">SNR Gain (&Delta;SNR)</div>
+            <div id="dso-snr-gain" class="text-sm font-bold text-emerald-300">+0.00 dB</div>
+          </div>
+          <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-700/60">
+            <div class="text-[10px] text-slate-400">Group Delay &tau;<sub>g</sub></div>
+            <div id="dso-delay" class="text-sm font-bold text-purple-300">1.875 ms</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DRAWER 4: LIVE FFT SPECTRUM & FIR RESPONSE -->
+      <section id="pane-fft" class="drawer-pane hidden space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-slate-200">256-pt Radix-2 FFT Spectrum</span>
+          <div class="flex items-center gap-1">
+            <button id="btn-fft-db" onclick="setFftScale('db')" class="px-2 py-0.5 rounded text-[10px] font-mono bg-cyan-500 text-slate-950 font-semibold">dB</button>
+            <button id="btn-fft-lin" onclick="setFftScale('lin')" class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300">Linear</button>
+          </div>
+        </div>
+        <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-950">
+          <canvas id="canvas-fft" width="380" height="190" class="w-full h-[180px] block"></canvas>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <span class="font-semibold text-slate-200">FIR Filter Analysis</span>
+          <div class="flex items-center gap-1">
+            <button id="btn-fir-mag" onclick="setFirPlotMode('mag')" class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500 text-slate-950 font-semibold">|H(e<sup>j&omega;</sup>)| dB</button>
+            <button id="btn-fir-imp" onclick="setFirPlotMode('imp')" class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300">h[n] Taps</button>
+          </div>
+        </div>
+        <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-950">
+          <canvas id="canvas-fir" width="380" height="175" class="w-full h-[165px] block"></canvas>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 font-mono text-[10px]">
+          <div class="p-1.5 rounded bg-slate-900/80 border border-slate-700/60">
+            <div class="text-slate-400">SNR<sub>in</sub></div>
+            <div id="fft-snrin" class="text-amber-300 font-bold">0.0 dB</div>
+          </div>
+          <div class="p-1.5 rounded bg-slate-900/80 border border-slate-700/60">
+            <div class="text-slate-400">SNR<sub>out</sub></div>
+            <div id="fft-snrout" class="text-cyan-300 font-bold">0.0 dB</div>
+          </div>
+          <div class="p-1.5 rounded bg-slate-900/80 border border-slate-700/60">
+            <div class="text-slate-400">Stop Atten</div>
+            <div id="fft-stop" class="text-emerald-300 font-bold">0.0 dB</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DRAWER 5: OBSERVATION TABLE & CSV EXPORT -->
+      <section id="pane-table" class="drawer-pane hidden space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <button onclick="recordObservation()" class="flex-1 px-3 py-1.5 rounded-md bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition">+ Record Reading</button>
+          <button onclick="exportObservationsCSV()" class="px-2.5 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-semibold text-xs transition">Export CSV</button>
+          <button onclick="clearObservations()" class="px-2 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition">Clear</button>
+        </div>
+
+        <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-700/60 text-[11px] font-mono flex flex-wrap justify-between gap-1 text-slate-300">
+          <span>Mode: <strong id="obs-cur-mode" class="text-cyan-300">LPF / Hamming</strong></span>
+          <span>&Delta;SNR: <strong id="obs-cur-dsnr" class="text-emerald-300">+0.00 dB</strong></span>
+        </div>
+
+        <div class="rounded-lg border border-slate-700/70 overflow-x-auto bg-slate-950/70">
+          <table class="w-full text-[10px] font-mono text-left border-collapse">
+            <thead class="bg-slate-900 text-slate-300 border-b border-slate-700">
+              <tr>
+                <th class="px-1.5 py-1.5">#</th>
+                <th class="px-1.5 py-1.5">Type/Win</th>
+                <th class="px-1.5 py-1.5">N</th>
+                <th class="px-1.5 py-1.5">f<sub>c</sub></th>
+                <th class="px-1.5 py-1.5">SNR<sub>in</sub></th>
+                <th class="px-1.5 py-1.5">SNR<sub>out</sub></th>
+                <th class="px-1.5 py-1.5">&Delta;SNR</th>
+              </tr>
+            </thead>
+            <tbody id="obs-tbody" class="divide-y divide-slate-800 text-slate-200">
+              <tr>
+                <td colspan="7" class="px-2 py-4 text-center text-slate-500 font-sans">Power ON the bench and click "+ Record Reading" to log measurements.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- FLOATING BOTTOM TELEMETRY HUD -->
+  <footer id="bottom-hud" class="fixed bottom-3 left-3 right-3 z-20 pointer-events-none flex flex-wrap items-center justify-between gap-2 transition-all duration-200">
+    <div class="pointer-events-auto flex items-center gap-3 px-3 py-1.5 rounded-lg bg-slate-950/88 backdrop-blur-md border border-slate-700/60 text-[11px] font-mono shadow-lg">
+      <span class="text-slate-400">f<sub>s</sub>=<strong class="text-slate-100">8 kHz</strong></span>
+      <span class="text-slate-600">|</span>
+      <span class="text-slate-400">N<sub>fft</sub>=<strong class="text-slate-100">256</strong></span>
+      <span class="text-slate-600">|</span>
+      <span class="text-slate-400">SNR<sub>in</sub>=<strong id="hud-snrin" class="text-amber-300">--</strong></span>
+      <span class="text-slate-600">|</span>
+      <span class="text-slate-400">SNR<sub>out</sub>=<strong id="hud-snrout" class="text-cyan-300">--</strong></span>
+      <span class="text-slate-600">|</span>
+      <span class="text-slate-400">&Delta;SNR=<strong id="hud-dsnr" class="text-emerald-300">--</strong></span>
+    </div>
+    <div class="pointer-events-auto hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-950/88 backdrop-blur-md border border-slate-700/60 text-[11px] text-slate-300 shadow-lg">
+      <span>Drag: Orbit</span>
+      <span class="text-slate-600">&middot;</span>
+      <span>Scroll: Zoom</span>
+      <span class="text-slate-600">&middot;</span>
+      <span>Click Instrument: Focus</span>
+    </div>
+  </footer>
+
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // 1. GLOBAL LAB STATE & VERIFIED SI DSP PARAMETERS (ENG-01)
+    // =========================================================================
+    const FS = 8000;          // Sampling frequency in Hz
+    const N_FFT = 256;        // Radix-2 FFT size (df = 31.25 Hz)
+    const TOTAL_SAMPLES = 384;// Extended buffer to eliminate startup transient
+
+    const labState = {
+      powered: false,
+      filterType: 'LPF',      // 'LPF' | 'HPF' | 'BPF'
+      windowType: 'hamming',  // 'rectangular' | 'hamming' | 'hanning' | 'blackman'
+      fc: 1200,               // Cutoff frequency (Hz)
+      order: 31,              // Odd FIR order N in [9, 63]
+      noiseLevel: 0.45,       // AWGN sigma (V)
+      f1: 500,                // Tone 1 frequency (Hz)
+      f2: 2400,               // Tone 2 frequency (Hz)
+      a1: 1.0,                // Tone 1 amplitude (V)
+      a2: 0.85,               // Tone 2 amplitude (V)
+      phaseOffset: 0,
+      dsoFrozen: false,
+      alignGroupDelay: true,
+      dsoSamples: 128,
+      dsoVdiv: 1.0,
+      fftScale: 'db',         // 'db' | 'lin'
+      firPlotMode: 'mag',     // 'mag' | 'imp'
+      activeDrawer: 'apparatus',
+      cutaway: false,
+      exploded: false,
+      cleanView: false,
+      wiresVisible: true,
+      selectedTerminal: null,
+      observations: []
+    };
+
+    // Required 4 BNC signal-chain connections
+    const REQUIRED_WIRES = [
+      { id: 'w1', from: 'GEN_OUT', to: 'DSP_ADC', label: 'Synth CH1 OUT → DSP ADC IN', color: 0xf59e0b, hex: '#f59e0b' },
+      { id: 'w2', from: 'DSP_DAC', to: 'DSO_CH2', label: 'DSP DAC OUT → Analyzer CH2 (y[n])', color: 0x22d3ee, hex: '#22d3ee' },
+      { id: 'w3', from: 'GEN_MON', to: 'DSO_CH1', label: 'Synth MON → Analyzer CH1 (x[n])', color: 0x10b981, hex: '#10b981' },
+      { id: 'w4', from: 'DSP_GND', to: 'DSO_GND', label: 'DSP Common GND → Analyzer GND', color: 0x64748b, hex: '#94a3b8' }
+    ];
+
+    const TERMINAL_DEFS = {
+      GEN_OUT: { name: 'Synth CH1 OUT', pos: new THREE.Vector3(-2.65, 0.36, 0.72), color: 0xf59e0b },
+      GEN_MON: { name: 'Synth MON OUT', pos: new THREE.Vector3(-2.30, 0.36, 0.72), color: 0x10b981 },
+      DSP_ADC: { name: 'DSP ADC IN',    pos: new THREE.Vector3(-0.78, 0.24, 0.62), color: 0xf59e0b },
+      DSP_DAC: { name: 'DSP DAC OUT',   pos: new THREE.Vector3( 0.78, 0.24, 0.62), color: 0x22d3ee },
+      DSP_GND: { name: 'DSP GND',       pos: new THREE.Vector3( 0.00, 0.24, 0.76), color: 0x64748b },
+      DSO_CH1: { name: 'Analyzer CH1',  pos: new THREE.Vector3( 2.18, 0.38, 0.74), color: 0x10b981 },
+      DSO_CH2: { name: 'Analyzer CH2',  pos: new THREE.Vector3( 2.52, 0.38, 0.74), color: 0x22d3ee },
+      DSO_GND: { name: 'Analyzer GND',  pos: new THREE.Vector3( 2.86, 0.38, 0.74), color: 0x64748b }
+    };
+
+    let activeWires = new Set(); // Stores wire ids ('w1'..'w4')
+
+    // Pre-generate deterministic Gaussian noise sequence (Box-Muller) for jitter-free steady measurements
+    const AWGN_POOL = new Float64Array(1024);
+    (function seedNoisePool() {
+      let seed = 133742;
+      function rand() {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return (seed + 0.5) / 4294967296;
+      }
+      for (let i = 0; i < AWGN_POOL.length; i += 2) {
+        const u1 = Math.max(1e-7, rand());
+        const u2 = rand();
+        const r = Math.sqrt(-2.0 * Math.log(u1));
+        const th = 2.0 * Math.PI * u2;
+        AWGN_POOL[i] = r * Math.cos(th);
+        if (i + 1 < AWGN_POOL.length) AWGN_POOL[i + 1] = r * Math.sin(th);
+      }
+    })();
+
+    // =========================================================================
+    // 2. REAL SI DSP ENGINE: WINDOWED-SINC FIR + CONVOLUTION + RADIX-2 FFT
+    // =========================================================================
+    const dspResults = {
+      h: new Float64Array(31),
+      x: new Float64Array(N_FFT),
+      y: new Float64Array(N_FFT),
+      yAligned: new Float64Array(N_FFT),
+      fftXMag: new Float64Array(N_FFT / 2 + 1),
+      fftYMag: new Float64Array(N_FFT / 2 + 1),
+      fftXDb: new Float64Array(N_FFT / 2 + 1),
+      fftYDb: new Float64Array(N_FFT / 2 + 1),
+      freqRespDb: new Float64Array(N_FFT / 2 + 1),
+      xRms: 0,
+      yRms: 0,
+      snrIn: 0,
+      snrOut: 0,
+      snrGain: 0,
+      groupDelayMs: 0,
+      stopbandAttenDb: 0,
+      fc1: 0,
+      fc2: 0
+    };
+
+    function getBandpassEdges(fc) {
+      const bwHalf = 350;
+      const fc1 = Math.max(150, Math.min(3100, fc - bwHalf));
+      const fc2 = Math.min(3850, Math.max(fc1 + 300, fc + bwHalf));
+      return { fc1, fc2 };
+    }
+
+    // Windowed-sinc Type-I Linear Phase FIR Impulse Response h[n]
+    function designFirFilter(filterType, windowType, order, fc) {
+      const N = order % 2 === 1 ? order : order + 1;
+      const M = (N - 1) / 2;
+      const h = new Float64Array(N);
+      const wc = (2 * Math.PI * fc) / FS;
+      const { fc1, fc2 } = getBandpassEdges(fc);
+      const wc1 = (2 * Math.PI * fc1) / FS;
+      const wc2 = (2 * Math.PI * fc2) / FS;
+      dspResults.fc1 = fc1;
+      dspResults.fc2 = fc2;
+
+      for (let n = 0; n < N; n++) {
+        const m = n - M;
+        let hd = 0;
+        if (filterType === 'LPF') {
+          hd = m === 0 ? wc / Math.PI : Math.sin(wc * m) / (Math.PI * m);
+        } else if (filterType === 'HPF') {
+          hd = m === 0 ? 1 - wc / Math.PI : -Math.sin(wc * m) / (Math.PI * m);
+        } else {
+          // BPF
+          hd = m === 0
+            ? (wc2 - wc1) / Math.PI
+            : (Math.sin(wc2 * m) - Math.sin(wc1 * m)) / (Math.PI * m);
+        }
+
+        let w = 1.0;
+        const r = (2 * Math.PI * n) / (N - 1);
+        if (windowType === 'hanning') {
+          w = 0.5 - 0.5 * Math.cos(r);
+        } else if (windowType === 'hamming') {
+          w = 0.54 - 0.46 * Math.cos(r);
+        } else if (windowType === 'blackman') {
+          w = 0.42 - 0.5 * Math.cos(r) + 0.08 * Math.cos(2 * r);
+        }
+        h[n] = hd * w;
+      }
+
+      // Normalize passband gain to unity (0 dB)
+      let normFreq = 0;
+      if (filterType === 'HPF') normFreq = Math.PI;
+      else if (filterType === 'BPF') normFreq = (wc1 + wc2) * 0.5;
+
+      let re = 0, im = 0;
+      for (let n = 0; n < N; n++) {
+        re += h[n] * Math.cos(normFreq * n);
+        im -= h[n] * Math.sin(normFreq * n);
+      }
+      const gain = Math.hypot(re, im);
+      if (gain > 1e-9) {
+        for (let n = 0; n < N; n++) h[n] /= gain;
+      }
+      return h;
+    }
+
+    // In-place Iterative Radix-2 Cooley-Tukey FFT
+    function radix2FFT(re, im) {
+      const n = re.length;
+      let j = 0;
+      for (let i = 0; i < n; i++) {
+        if (i < j) {
+          let tr = re[i]; re[i] = re[j]; re[j] = tr;
+          let ti = im[i]; im[i] = im[j]; im[j] = ti;
+        }
+        let m = n >> 1;
+        while (m >= 1 && j >= m) {
+          j -= m;
+          m >>= 1;
+        }
+        j += m;
+      }
+
+      for (let len = 2; len <= n; len <<= 1) {
+        const half = len >> 1;
+        const ang = (-2 * Math.PI) / len;
+        const wStepRe = Math.cos(ang);
+        const wStepIm = Math.sin(ang);
+        for (let i = 0; i < n; i += len) {
+          let wRe = 1.0, wIm = 0.0;
+          for (let k = 0; k < half; k++) {
+            const uRe = re[i + k];
+            const uIm = im[i + k];
+            const vRe = re[i + k + half] * wRe - im[i + k + half] * wIm;
+            const vIm = re[i + k + half] * wIm + im[i + k + half] * wRe;
+            re[i + k] = uRe + vRe;
+            im[i + k] = uIm + vIm;
+            re[i + k + half] = uRe - vRe;
+            im[i + k + half] = uIm - vIm;
+            const nextWRe = wRe * wStepRe - wIm * wStepIm;
+            wIm = wRe * wStepIm + wIm * wStepRe;
+            wRe = nextWRe;
+          }
+        }
+      }
+    }
+
+    function computeDspPipeline() {
+      const h = designFirFilter(labState.filterType, labState.windowType, labState.order, labState.fc);
+      dspResults.h = h;
+      const N = h.length;
+      const M = (N - 1) / 2;
+      dspResults.groupDelayMs = (M / FS) * 1000;
+
+      // Exact DTFT frequency response |H(e^jw)| across N_FFT/2 + 1 bins
+      const bins = N_FFT / 2 + 1;
+      let maxStopDb = -120;
+      for (let k = 0; k < bins; k++) {
+        const freq = (k * FS) / N_FFT;
+        const w = (2 * Math.PI * freq) / FS;
+        let re = 0, im = 0;
+        for (let n = 0; n < N; n++) {
+          re += h[n] * Math.cos(w * n);
+          im -= h[n] * Math.sin(w * n);
+        }
+        const mag = Math.max(1e-6, Math.hypot(re, im));
+        const db = 20 * Math.log10(mag);
+        dspResults.freqRespDb[k] = Math.max(-90, db);
+
+        // Measure worst-case stopband sidelobe outside transition band
+        const trans = 450;
+        let inStop = false;
+        if (labState.filterType === 'LPF' && freq > labState.fc + trans) inStop = true;
+        if (labState.filterType === 'HPF' && freq < labState.fc - trans) inStop = true;
+        if (labState.filterType === 'BPF' && (freq < dspResults.fc1 - trans || freq > dspResults.fc2 + trans)) inStop = true;
+        if (inStop && db > maxStopDb) maxStopDb = db;
+      }
+      dspResults.stopbandAttenDb = maxStopDb > -119 ? Math.abs(maxStopDb) : 60.0;
+
+      if (!labState.powered) {
+        dspResults.x.fill(0);
+        dspResults.y.fill(0);
+        dspResults.yAligned.fill(0);
+        dspResults.fftXMag.fill(0);
+        dspResults.fftYMag.fill(0);
+        dspResults.fftXDb.fill(-80);
+        dspResults.fftYDb.fill(-80);
+        dspResults.xRms = 0;
+        dspResults.yRms = 0;
+        dspResults.snrIn = 0;
+        dspResults.snrOut = 0;
+        dspResults.snrGain = 0;
+        return;
+      }
+
+      // Generate extended input xExt[n] and clean desired reference sExt[n]
+      const xExt = new Float64Array(TOTAL_SAMPLES);
+      const sExt = new Float64Array(TOTAL_SAMPLES);
+      const ph = labState.phaseOffset;
+
+      // Determine which tones are desired in passband for SNR calculation
+      const f1InBand =
+        (labState.filterType === 'LPF' && labState.f1 < labState.fc) ||
+        (labState.filterType === 'HPF' && labState.f1 > labState.fc) ||
+        (labState.filterType === 'BPF' && labState.f1 >= dspResults.fc1 && labState.f1 <= dspResults.fc2);
+      const f2InBand =
+        (labState.filterType === 'LPF' && labState.f2 < labState.fc) ||
+        (labState.filterType === 'HPF' && labState.f2 > labState.fc) ||
+        (labState.filterType === 'BPF' && labState.f2 >= dspResults.fc1 && labState.f2 <= dspResults.fc2);
+
+      for (let n = 0; n < TOTAL_SAMPLES; n++) {
+        const t = n / FS;
+        const t1 = labState.a1 * Math.sin(2 * Math.PI * labState.f1 * t + ph);
+        const t2 = labState.a2 * Math.sin(2 * Math.PI * labState.f2 * t + ph * 1.3);
+        const noise = labState.noiseLevel * AWGN_POOL[(n + Math.floor(ph * 17)) & 1023];
+        xExt[n] = t1 + t2 + noise;
+        if (f1InBand || f2InBand) {
+          sExt[n] = (f1InBand ? t1 : 0) + (f2InBand ? t2 : 0);
+        } else {
+          sExt[n] = t1; // Fallback reference
+        }
+      }
+
+      // Real time-domain linear convolution yExt[n] = sum_{k=0}^{N-1} h[k] * xExt[n - k]
+      const yExt = new Float64Array(TOTAL_SAMPLES);
+      for (let n = N - 1; n < TOTAL_SAMPLES; n++) {
+        let acc = 0;
+        for (let k = 0; k < N; k++) {
+          acc += h[k] * xExt[n - k];
+        }
+        yExt[n] = acc;
+      }
+
+      // Extract steady-state 256-sample window starting at offset = 64
+      const startIdx = 64;
+      let sumX2 = 0, sumY2 = 0;
+      let sigPow = 0, errInPow = 0, errOutPow = 0;
+
+      for (let i = 0; i < N_FFT; i++) {
+        const xi = xExt[startIdx + i];
+        const yi = yExt[startIdx + i];
+        const yiAligned = yExt[startIdx + i + M];
+        const si = sExt[startIdx + i];
+
+        dspResults.x[i] = xi;
+        dspResults.y[i] = yi;
+        dspResults.yAligned[i] = yiAligned;
+
+        sumX2 += xi * xi;
+        sumY2 += yiAligned * yiAligned;
+        sigPow += si * si;
+        const eIn = xi - si;
+        const eOut = yiAligned - si;
+        errInPow += eIn * eIn;
+        errOutPow += eOut * eOut;
+      }
+
+      dspResults.xRms = Math.sqrt(sumX2 / N_FFT);
+      dspResults.yRms = Math.sqrt(sumY2 / N_FFT);
+      dspResults.snrIn = 10 * Math.log10(Math.max(1e-9, sigPow) / Math.max(1e-9, errInPow));
+      dspResults.snrOut = 10 * Math.log10(Math.max(1e-9, sigPow) / Math.max(1e-9, errOutPow));
+      dspResults.snrGain = dspResults.snrOut - dspResults.snrIn;
+
+      // 256-pt Radix-2 FFT of x[n] and y[n] (Hann-windowed for clean spectral estimation)
+      const reX = new Float64Array(N_FFT);
+      const imX = new Float64Array(N_FFT);
+      const reY = new Float64Array(N_FFT);
+      const imY = new Float64Array(N_FFT);
+
+      for (let i = 0; i < N_FFT; i++) {
+        const win = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N_FFT - 1));
+        reX[i] = dspResults.x[i] * win;
+        reY[i] = dspResults.yAligned[i] * win;
+      }
+      radix2FFT(reX, imX);
+      radix2FFT(reY, imY);
+
+      const scale = 4.0 / N_FFT; // Compensate single-sided + Hann coherent gain
+      for (let k = 0; k < bins; k++) {
+        const mx = Math.hypot(reX[k], imX[k]) * scale;
+        const my = Math.hypot(reY[k], imY[k]) * scale;
+        dspResults.fftXMag[k] = mx;
+        dspResults.fftYMag[k] = my;
+        dspResults.fftXDb[k] = Math.max(-80, 20 * Math.log10(Math.max(1e-4, mx)));
+        dspResults.fftYDb[k] = Math.max(-80, 20 * Math.log10(Math.max(1e-4, my)));
+      }
+    }
+
+    // =========================================================================
+    // 3. THREE.JS r128 3D VIRTUAL DSP LAB BENCH
+    // =========================================================================
+    const container = document.getElementById('webgl-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b111a);
+    scene.fog = new THREE.Fog(0x0b111a, 10, 26);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 60);
+    camera.position.set(0.2, 3.85, 6.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 1.8;
+    controls.maxDistance = 12.0;
+    controls.maxPolarAngle = Math.PI * 0.48;
+    controls.target.set(0, 0.55, 0);
+
+    // Studio Lighting
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.72);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+    keyLight.position.set(4.5, 7.5, 5.2);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 22;
+    keyLight.shadow.camera.left = -6;
+    keyLight.shadow.camera.right = 6;
+    keyLight.shadow.camera.top = 5;
+    keyLight.shadow.camera.bottom = -5;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.48);
+    rimLight.position.set(-5.0, 4.0, -4.5);
+    scene.add(rimLight);
+
+    // Trackers for interactive inspection, cutaway, explode, LEDs, and wires
+    const interactables = [];
+    const cutawayMeshes = [];
+    const explodeParts = [];
+    const terminalMeshes = {};
+    const wireMeshes = {};
+    const statusLeds = {};
+
+    function registerInteractable(mesh, title, desc, focusKey, terminalId) {
+      mesh.userData = { title, desc, focusKey, terminalId };
+      interactables.push(mesh);
+    }
+
+    // Procedural CanvasTextures
+    function createEsdMatTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#15252e';
+      ctx.fillRect(0, 0, 512, 256);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= 512; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
+      for (let y = 0; y <= 256; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText('ESD SAFE DISSIPATIVE WORKSURFACE  ·  10^6 - 10^9 OHM/SQ', 16, 242);
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createNameplateTexture(title, subtitle, accent) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 96;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, 512, 96);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(4, 4, 504, 88);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 28px Inter, sans-serif';
+      ctx.fillText(title, 20, 44);
+      ctx.fillStyle = accent;
+      ctx.font = '600 18px JetBrains Mono, monospace';
+      ctx.fillText(subtitle, 20, 74);
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createPcbTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0b4f3a';
+      ctx.fillRect(0, 0, 512, 512);
+      // Copper traces
+      ctx.strokeStyle = '#148f68';
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 24; i++) {
+        ctx.beginPath();
+        const y = 30 + i * 19;
+        ctx.moveTo(20, y);
+        ctx.lineTo(140 + (i % 5) * 20, y);
+        ctx.lineTo(180 + (i % 5) * 20, y + 18);
+        ctx.lineTo(490, y + 18);
+        ctx.stroke();
+      }
+      // Gold pads
+      ctx.fillStyle = '#eab308';
+      for (let x = 40; x < 480; x += 28) {
+        ctx.beginPath(); ctx.arc(x, 24, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, 488, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      // Silkscreen labels
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 18px monospace';
+      ctx.fillText('TMS320C6713 DSK · 225 MHz', 24, 56);
+      ctx.font = '14px monospace';
+      ctx.fillText('TLV320AIC23 24-BIT ADC/DAC', 24, 462);
+      ctx.fillText('J1: ADC IN', 24, 420);
+      ctx.fillText('J2: DAC OUT', 375, 420);
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createDialTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.arc(64, 64, 62, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(64, 64, 56, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(64, 64); ctx.lineTo(64, 14); ctx.stroke();
+      return new THREE.CanvasTexture(c);
+    }
+
+    // Live updating Synth LCD CanvasTexture
+    const synthLcdCanvas = document.createElement('canvas');
+    synthLcdCanvas.width = 512; synthLcdCanvas.height = 256;
+    const synthLcdCtx = synthLcdCanvas.getContext('2d');
+    const synthLcdTex = new THREE.CanvasTexture(synthLcdCanvas);
+
+    // Live updating Spectrum Analyzer / DSO 3D Screen CanvasTexture
+    const dso3dCanvas = document.createElement('canvas');
+    dso3dCanvas.width = 512; dso3dCanvas.height = 384;
+    const dso3dCtx = dso3dCanvas.getContext('2d');
+    const dso3dTex = new THREE.CanvasTexture(dso3dCanvas);
+
+    // --- BUILD GROUNDED ESD WORKBENCH ---
+    const benchGroup = new THREE.Group();
+    scene.add(benchGroup);
+
+    const floorGeo = new THREE.PlaneGeometry(36, 36);
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x090e16, roughness: 0.9, metalness: 0.1 });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -1.6;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const tableTop = new THREE.Mesh(
+      new THREE.BoxGeometry(8.6, 0.16, 3.4),
+      new THREE.MeshStandardMaterial({ color: 0x263142, roughness: 0.65, metalness: 0.18 })
+    );
+    tableTop.position.set(0, -0.08, 0);
+    tableTop.receiveShadow = true;
+    tableTop.castShadow = true;
+    benchGroup.add(tableTop);
+
+    const esdMat = new THREE.Mesh(
+      new THREE.BoxGeometry(7.9, 0.022, 2.75),
+      new THREE.MeshStandardMaterial({ map: createEsdMatTexture(), roughness: 0.78, metalness: 0.05 })
+    );
+    esdMat.position.set(0, 0.011, 0.05);
+    esdMat.receiveShadow = true;
+    benchGroup.add(esdMat);
+
+    // Steel bench legs
+    const legMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.75 });
+    [[-3.9, -0.88, -1.35], [3.9, -0.88, -1.35], [-3.9, -0.88, 1.35], [3.9, -0.88, 1.35]].forEach(([x, y, z]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.48, 0.14), legMat);
+      leg.position.set(x, y, z);
+      leg.castShadow = true;
+      benchGroup.add(leg);
+    });
+
+    // Helper for BNC Terminals
+    function createBncJack(id, def) {
+      const g = new THREE.Group();
+      g.position.copy(def.pos);
+      const collar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.052, 0.052, 0.12, 16),
+        new THREE.MeshStandardMaterial({ color: 0xd4d4d8, roughness: 0.25, metalness: 0.85 })
+      );
+      collar.rotation.x = Math.PI / 2;
+      g.add(collar);
+
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.058, 0.015, 10, 20),
+        new THREE.MeshStandardMaterial({ color: def.color, emissive: def.color, emissiveIntensity: 0.25, roughness: 0.35 })
+      );
+      ring.position.z = 0.03;
+      g.add(ring);
+
+      registerInteractable(collar, `BNC Terminal: ${def.name}`, 'Click to connect or disconnect a 50 Ω BNC coaxial patch lead.', null, id);
+      registerInteractable(ring, `BNC Terminal: ${def.name}`, 'Click to connect or disconnect a 50 Ω BNC coaxial patch lead.', null, id);
+      scene.add(g);
+      terminalMeshes[id] = { group: g, ring };
+    }
+
+    // --- INSTRUMENT 1 (LEFT): MULTI-TONE SIGNAL SYNTHESIZER ---
+    const synthGroup = new THREE.Group();
+    synthGroup.position.set(-2.55, 0.02, -0.1);
+    scene.add(synthGroup);
+
+    const synthChassisMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.55 });
+    const synthBody = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.05, 1.45), synthChassisMat);
+    synthBody.position.set(0, 0.525, 0);
+    synthBody.castShadow = true;
+    synthBody.receiveShadow = true;
+    synthGroup.add(synthBody);
+    cutawayMeshes.push(synthBody);
+    registerInteractable(synthBody, 'Multi-Tone Signal Synthesizer', 'Generates dual-tone sinusoids (f1, f2) + AWGN at fs = 8000 Hz. Click to focus.', 'synth');
+
+    // Internal Synth Power Supply & DAC PCB (visible in Cutaway/Explode)
+    const synthInternalPcb = new THREE.Mesh(
+      new THREE.BoxGeometry(1.65, 0.06, 1.15),
+      new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.5, metalness: 0.2 })
+    );
+    synthInternalPcb.position.set(0, 0.25, 0);
+    synthGroup.add(synthInternalPcb);
+
+    const synthLid = new THREE.Mesh(
+      new THREE.BoxGeometry(1.98, 0.05, 1.48),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.7 })
+    );
+    synthLid.position.set(0, 1.06, 0);
+    synthLid.castShadow = true;
+    synthGroup.add(synthLid);
+    explodeParts.push({ mesh: synthLid, basePos: synthLid.position.clone(), offset: new THREE.Vector3(0, 0.75, 0) });
+
+    // Synth Front Panel & Live LCD
+    const synthLcd = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.22, 0.52),
+      new THREE.MeshBasicMaterial({ map: synthLcdTex })
+    );
+    synthLcd.position.set(-0.22, 0.66, 0.731);
+    synthGroup.add(synthLcd);
+
+    const synthNameplate = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.75, 0.22),
+      new THREE.MeshBasicMaterial({ map: createNameplateTexture('SIGNAL SYNTHESIZER', 'DUAL-TONE + AWGN · 8 kHz', '#f59e0b') })
+    );
+    synthNameplate.position.set(0, 0.94, 0.731);
+    synthGroup.add(synthNameplate);
+
+    const dialTex = createDialTexture();
+    const synthKnob1 = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.12, 0.08, 24),
+      new THREE.MeshStandardMaterial({ map: dialTex, roughness: 0.3, metalness: 0.5 })
+    );
+    synthKnob1.rotation.x = Math.PI / 2;
+    synthKnob1.position.set(0.64, 0.68, 0.75);
+    synthGroup.add(synthKnob1);
+
+    const synthLed = new THREE.Mesh(
+      new THREE.SphereGeometry(0.032, 12, 12),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.2 })
+    );
+    synthLed.position.set(0.76, 0.36, 0.735);
+    synthGroup.add(synthLed);
+    statusLeds.synthPwr = synthLed;
+
+    // --- INSTRUMENT 2 (CENTER): TMS320C6713 DSP DEVELOPMENT KIT ---
+    const dspGroup = new THREE.Group();
+    dspGroup.position.set(0, 0.02, 0.05);
+    scene.add(dspGroup);
+
+    // Acrylic Base Tray
+    const dspBase = new THREE.Mesh(
+      new THREE.BoxGeometry(2.15, 0.08, 1.55),
+      new THREE.MeshPhysicalMaterial({ color: 0x1e293b, roughness: 0.2, metalness: 0.1, clearcoat: 0.8 })
+    );
+    dspBase.position.set(0, 0.04, 0);
+    dspBase.castShadow = true;
+    dspBase.receiveShadow = true;
+    dspGroup.add(dspBase);
+
+    // Emerald PCB Board
+    const dspPcb = new THREE.Mesh(
+      new THREE.BoxGeometry(1.98, 0.05, 1.38),
+      new THREE.MeshStandardMaterial({ map: createPcbTexture(), roughness: 0.45, metalness: 0.25 })
+    );
+    dspPcb.position.set(0, 0.12, 0);
+    dspPcb.castShadow = true;
+    dspPcb.receiveShadow = true;
+    dspGroup.add(dspPcb);
+    registerInteractable(dspPcb, 'TMS320C6713 DSP Development Kit', 'Floating-point DSP board executing windowed-sinc FIR convolution y[n]=Σh[k]x[n-k] & 256-pt FFT. Click to focus.', 'dsp');
+
+    // Clear Protective EMI Cover (Cutaway + Explode)
+    const dspCover = new THREE.Mesh(
+      new THREE.BoxGeometry(2.04, 0.38, 1.44),
+      new THREE.MeshPhysicalMaterial({ color: 0x94a3b8, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.22 })
+    );
+    dspCover.position.set(0, 0.33, 0);
+    dspGroup.add(dspCover);
+    cutawayMeshes.push(dspCover);
+    explodeParts.push({ mesh: dspCover, basePos: dspCover.position.clone(), offset: new THREE.Vector3(0, 0.95, 0) });
+
+    // Gold-plated QFP DSP Chip (TMS320C6713)
+    const dspChip = new THREE.Mesh(
+      new THREE.BoxGeometry(0.46, 0.07, 0.46),
+      new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.35, metalness: 0.4 })
+    );
+    dspChip.position.set(0, 0.18, -0.05);
+    dspChip.castShadow = true;
+    dspGroup.add(dspChip);
+    registerInteractable(dspChip, 'TMS320C6713 QFP Processor', '32-bit Floating-Point DSP executing real-time MAC operations for FIR filtering & Cooley-Tukey FFT.', 'dsp');
+
+    // Gold QFP Lead Frame Border
+    const qfpFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(0.54, 0.025, 0.54),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.9 })
+    );
+    qfpFrame.position.set(0, 0.155, -0.05);
+    dspGroup.add(qfpFrame);
+
+    // Finned Aluminum Heatsink (lifts in Exploded View)
+    const heatsinkGroup = new THREE.Group();
+    heatsinkGroup.position.set(0, 0.24, -0.05);
+    const hsBase = new THREE.Mesh(
+      new THREE.BoxGeometry(0.40, 0.03, 0.40),
+      new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.85 })
+    );
+    heatsinkGroup.add(hsBase);
+    for (let i = -3; i <= 3; i++) {
+      const fin = new THREE.Mesh(
+        new THREE.BoxGeometry(0.02, 0.11, 0.38),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85 })
+      );
+      fin.position.set(i * 0.056, 0.065, 0);
+      heatsinkGroup.add(fin);
+    }
+    dspGroup.add(heatsinkGroup);
+    explodeParts.push({ mesh: heatsinkGroup, basePos: heatsinkGroup.position.clone(), offset: new THREE.Vector3(0, 0.55, 0) });
+
+    // ADC & DAC Codec Chips (TLV320AIC23)
+    const adcChip = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.05, 0.18),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.3 })
+    );
+    adcChip.position.set(-0.66, 0.17, 0.15);
+    dspGroup.add(adcChip);
+    registerInteractable(adcChip, '24-Bit ADC Codec Stage', 'Samples noisy analog input x(t) at fs = 8000 Hz into discrete x[n].', 'dsp');
+
+    const dacChip = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.05, 0.18),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.3 })
+    );
+    dacChip.position.set(0.66, 0.17, 0.15);
+    dspGroup.add(dacChip);
+    registerInteractable(dacChip, '24-Bit DAC Reconstruction Stage', 'Converts filtered digital output y[n] back to clean analog waveform.', 'dsp');
+
+    // DSP Glowing Status LEDs
+    const ledSpecs = [
+      { key: 'dspPwr', x: -0.78, color: 0x10b981 },
+      { key: 'dspClk', x: -0.62, color: 0x22d3ee },
+      { key: 'dspFir', x: -0.46, color: 0xf59e0b },
+      { key: 'dspFft', x: -0.30, color: 0xa855f7 }
+    ];
+    ledSpecs.forEach((s) => {
+      const led = new THREE.Mesh(
+        new THREE.SphereGeometry(0.028, 12, 12),
+        new THREE.MeshStandardMaterial({ color: s.color, emissive: s.color, emissiveIntensity: 0.1 })
+      );
+      led.position.set(s.x, 0.17, -0.52);
+      dspGroup.add(led);
+      statusLeds[s.key] = led;
+    });
+
+    // --- INSTRUMENT 3 (RIGHT): REAL-TIME FFT SPECTRUM ANALYZER & DSO CONSOLE ---
+    const dsoGroup = new THREE.Group();
+    dsoGroup.position.set(2.55, 0.02, -0.1);
+    scene.add(dsoGroup);
+
+    const dsoChassis = new THREE.Mesh(
+      new THREE.BoxGeometry(2.15, 1.48, 1.5),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.55 })
+    );
+    dsoChassis.position.set(0, 0.74, 0);
+    dsoChassis.castShadow = true;
+    dsoChassis.receiveShadow = true;
+    dsoGroup.add(dsoChassis);
+    cutawayMeshes.push(dsoChassis);
+    registerInteractable(dsoChassis, 'Real-Time FFT Spectrum Analyzer & DSO', 'Displays live dual-trace time-domain x[n] vs y[n] and 256-pt Radix-2 FFT magnitude spectrum. Click to focus.', 'analyzer');
+
+    // Internal FFT FPGA Processing Board (visible in Cutaway)
+    const dsoFpga = new THREE.Mesh(
+      new THREE.BoxGeometry(1.75, 0.06, 1.15),
+      new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.45, metalness: 0.25 })
+    );
+    dsoFpga.position.set(0, 0.45, 0);
+    dsoGroup.add(dsoFpga);
+
+    const dsoTopCap = new THREE.Mesh(
+      new THREE.BoxGeometry(2.18, 0.06, 1.52),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.7 })
+    );
+    dsoTopCap.position.set(0, 1.49, 0);
+    dsoTopCap.castShadow = true;
+    dsoGroup.add(dsoTopCap);
+    explodeParts.push({ mesh: dsoTopCap, basePos: dsoTopCap.position.clone(), offset: new THREE.Vector3(0, 0.78, 0) });
+
+    // Live 3D Screen (CanvasTexture)
+    const dsoScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.42, 0.96),
+      new THREE.MeshBasicMaterial({ map: dso3dTex })
+    );
+    dsoScreen.position.set(-0.24, 0.86, 0.755);
+    dsoGroup.add(dsoScreen);
+
+    // Clearcoat Glass Bezel
+    const dsoGlass = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.46, 1.00),
+      new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, roughness: 0.05, clearcoat: 1.0 })
+    );
+    dsoGlass.position.set(-0.24, 0.86, 0.762);
+    dsoGroup.add(dsoGlass);
+
+    const dsoNameplate = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.96, 0.18),
+      new THREE.MeshBasicMaterial({ map: createNameplateTexture('FFT SPECTRUM ANALYZER', '256-PT RADIX-2 · DUAL-CH DSO', '#22d3ee') })
+    );
+    dsoNameplate.position.set(0, 1.38, 0.755);
+    dsoGroup.add(dsoNameplate);
+
+    // Rotary knobs on DSO right bezel
+    [1.12, 0.84, 0.56].forEach((ky) => {
+      const k = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.085, 0.095, 0.07, 20),
+        new THREE.MeshStandardMaterial({ map: dialTex, roughness: 0.3, metalness: 0.6 })
+      );
+      k.rotation.x = Math.PI / 2;
+      k.position.set(0.75, ky, 0.76);
+      dsoGroup.add(k);
+    });
+
+    const dsoLed = new THREE.Mesh(
+      new THREE.SphereGeometry(0.032, 12, 12),
+      new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x22d3ee, emissiveIntensity: 0.15 })
+    );
+    dsoLed.position.set(0.84, 0.34, 0.758);
+    dsoGroup.add(dsoLed);
+    statusLeds.dsoPwr = dsoLed;
+
+    // Create all 8 BNC Jacks
+    Object.entries(TERMINAL_DEFS).forEach(([id, def]) => createBncJack(id, def));
+
+    // --- 3D DRAPED COAXIAL BNC CABLES (CatmullRomCurve3 + TubeGeometry) ---
+    function create3DWireMesh(wireDef) {
+      const p1 = TERMINAL_DEFS[wireDef.from].pos.clone();
+      const p2 = TERMINAL_DEFS[wireDef.to].pos.clone();
+      const midZ = Math.max(p1.z, p2.z) + 0.42 + (wireDef.id === 'w3' ? 0.25 : 0);
+      const midY = 0.055;
+      const pts = [
+        p1.clone().add(new THREE.Vector3(0, 0, 0.06)),
+        new THREE.Vector3(p1.x, midY + 0.14, p1.z + 0.28),
+        new THREE.Vector3((p1.x + p2.x) * 0.5, midY, midZ),
+        new THREE.Vector3(p2.x, midY + 0.14, p2.z + 0.28),
+        p2.clone().add(new THREE.Vector3(0, 0, 0.06))
+      ];
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const tubeGeo = new THREE.TubeGeometry(curve, 36, 0.022, 10, false);
+      const tubeMat = new THREE.MeshStandardMaterial({
+        color: wireDef.color,
+        roughness: 0.42,
+        metalness: 0.15,
+        emissive: wireDef.color,
+        emissiveIntensity: 0.08
+      });
+      const mesh = new THREE.Mesh(tubeGeo, tubeMat);
+      mesh.castShadow = true;
+      registerInteractable(mesh, `BNC Coaxial Lead: ${wireDef.label}`, '50 Ω shielded coaxial cable.', null);
+      return mesh;
+    }
+
+    function sync3DWires() {
+      REQUIRED_WIRES.forEach((w) => {
+        const shouldExist = activeWires.has(w.id);
+        if (shouldExist && !wireMeshes[w.id]) {
+          const m = create3DWireMesh(w);
+          m.visible = labState.wiresVisible;
+          scene.add(m);
+          wireMeshes[w.id] = m;
+        } else if (!shouldExist && wireMeshes[w.id]) {
+          scene.remove(wireMeshes[w.id]);
+          wireMeshes[w.id].geometry.dispose();
+          wireMeshes[w.id].material.dispose();
+          delete wireMeshes[w.id];
+        } else if (wireMeshes[w.id]) {
+          wireMeshes[w.id].visible = labState.wiresVisible;
+        }
+      });
+    }
+
+    // =========================================================================
+    // 4. INTERACTIVE SIGNAL-CHAIN PATCHING & VALIDATION
+    // =========================================================================
+    function isCircuitValid() {
+      return REQUIRED_WIRES.every((w) => activeWires.has(w.id));
+    }
+
+    function handleTerminalClick(termId) {
+      if (!labState.selectedTerminal) {
+        labState.selectedTerminal = termId;
+        updateWiringUI();
+        showToast(`Selected ${TERMINAL_DEFS[termId].name} — click destination terminal.`, 'info');
+        return;
+      }
+      if (labState.selectedTerminal === termId) {
+        labState.selectedTerminal = null;
+        updateWiringUI();
+        return;
+      }
+      const a = labState.selectedTerminal;
+      const b = termId;
+      const match = REQUIRED_WIRES.find((w) => (w.from === a && w.to === b) || (w.from === b && w.to === a));
+      labState.selectedTerminal = null;
+
+      if (match) {
+        if (activeWires.has(match.id)) {
+          activeWires.delete(match.id);
+          showToast(`Disconnected: ${match.label}`, 'warn');
+        } else {
+          activeWires.add(match.id);
+          showToast(`Connected: ${match.label}`, 'ok');
+        }
+        sync3DWires();
+        if (!isCircuitValid() && labState.powered) {
+          labState.powered = false;
+          updatePowerUI();
+          showToast('Signal chain opened — Mains Power tripped OFF for safety.', 'warn');
+        }
+      } else {
+        showToast(`Invalid patch: ${TERMINAL_DEFS[a].name} cannot connect to ${TERMINAL_DEFS[b].name}.`, 'err');
+      }
+      updateWiringUI();
+      refreshAll();
+    }
+
+    function autoCompleteWiring() {
+      REQUIRED_WIRES.forEach((w) => activeWires.add(w.id));
+      labState.selectedTerminal = null;
+      sync3DWires();
+      updateWiringUI();
+      showToast('All 4 BNC coaxial signal-chain cables patched and verified.', 'ok');
+    }
+
+    function clearAllWires() {
+      activeWires.clear();
+      labState.selectedTerminal = null;
+      if (labState.powered) {
+        labState.powered = false;
+        updatePowerUI();
+      }
+      sync3DWires();
+      updateWiringUI();
+      refreshAll();
+      showToast('All BNC patch cables removed.', 'warn');
+    }
+
+    function toggle3DWiresVisibility() {
+      labState.wiresVisible = !labState.wiresVisible;
+      Object.values(wireMeshes).forEach((m) => { m.visible = labState.wiresVisible; });
+      document.getElementById('btn-toggle-wires').textContent = labState.wiresVisible ? 'Hide 3D' : 'Show 3D';
+    }
+
+    function updateWiringUI() {
+      const valid = isCircuitValid();
+      const banner = document.getElementById('wiring-status-banner');
+      if (valid) {
+        banner.className = 'p-2.5 rounded-lg border border-emerald-500/40 bg-emerald-950/40 text-emerald-200 text-[11px]';
+        banner.textContent = 'Signal chain complete (4/4 BNC leads verified). Ready to energize Mains Power.';
+      } else {
+        banner.className = 'p-2.5 rounded-lg border border-amber-500/40 bg-amber-950/40 text-amber-200 text-[11px]';
+        banner.textContent = `Connected ${activeWires.size}/4 required BNC leads. Patch remaining cables or click Auto-Wire All.`;
+      }
+
+      document.getElementById('selected-terminal-badge').textContent =
+        labState.selectedTerminal ? TERMINAL_DEFS[labState.selectedTerminal].name : 'None selected';
+
+      const grid = document.getElementById('terminal-buttons-grid');
+      grid.innerHTML = Object.entries(TERMINAL_DEFS).map(([id, def]) => {
+        const isSel = labState.selectedTerminal === id;
+        const cls = isSel
+          ? 'border-cyan-400 bg-cyan-500/25 text-cyan-200'
+          : 'border-slate-700 bg-slate-800/90 text-slate-200 hover:bg-slate-700';
+        return `<button onclick="handleTerminalClick('${id}')" class="px-2 py-1.5 rounded border text-[11px] font-mono text-left transition ${cls}">${def.name}</button>`;
+      }).join('');
+
+      const list = document.getElementById('required-wires-list');
+      list.innerHTML = REQUIRED_WIRES.map((w) => {
+        const done = activeWires.has(w.id);
+        return `<div class="flex items-center justify-between p-1.5 rounded bg-slate-950/70 border ${done ? 'border-emerald-500/40' : 'border-slate-800'}">
+          <span class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${w.hex}"></span>
+            <span class="${done ? 'text-slate-100' : 'text-slate-400'}">${w.label}</span>
+          </span>
+          <span class="font-mono text-[10px] ${done ? 'text-emerald-400' : 'text-slate-500'}">${done ? 'OK' : 'OPEN'}</span>
+        </div>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 5. LIVE 3D INSTRUMENT SCREENS & 2D DRAWER CANVASES
+    // =========================================================================
+    function update3DSynthLcd() {
+      const ctx = synthLcdCtx;
+      ctx.fillStyle = labState.powered ? '#061a26' : '#0b0f14';
+      ctx.fillRect(0, 0, 512, 256);
+      ctx.strokeStyle = labState.powered ? '#0ea5e9' : '#334155';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(6, 6, 500, 244);
+
+      if (!labState.powered) {
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 28px monospace';
+        ctx.fillText('STANDBY · POWER OFF', 96, 138);
+        synthLcdTex.needsUpdate = true;
+        return;
+      }
+
+      ctx.fillStyle = '#22d3ee';
+      ctx.font = 'bold 22px monospace';
+      ctx.fillText(`DUAL-TONE + AWGN   fs = ${FS} Hz`, 22, 42);
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = 'bold 30px monospace';
+      ctx.fillText(`f1: ${labState.f1} Hz (1.0V)`, 22, 98);
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText(`f2: ${labState.f2} Hz (0.85V)`, 22, 146);
+      ctx.fillStyle = '#10b981';
+      ctx.font = 'bold 26px monospace';
+      ctx.fillText(`NOISE σ: ${labState.noiseLevel.toFixed(2)} V`, 22, 198);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '18px monospace';
+      ctx.fillText(`OUT: 50Ω ACTIVE`, 325, 228);
+      synthLcdTex.needsUpdate = true;
+    }
+
+    function update3DSpectrumScreen() {
+      const ctx = dso3dCtx;
+      const W = 512, H = 384;
+      ctx.fillStyle = '#040a12';
+      ctx.fillRect(0, 0, W, H);
+
+      // Graticule
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+      ctx.lineWidth = 1;
+      for (let x = 32; x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 32; y < H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+      // Divider
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, 192); ctx.lineTo(W, 192); ctx.stroke();
+
+      if (!labState.powered) {
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 24px monospace';
+        ctx.fillText('ANALYZER STANDBY', 135, 105);
+        ctx.fillText('ENERGIZE BENCH TO RUN', 108, 290);
+        dso3dTex.needsUpdate = true;
+        return;
+      }
+
+      // Top half: Time-domain x[n] (amber) vs y[n] (cyan)
+      const count = 110;
+      const midY = 98;
+      const scaleY = 26;
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i < count; i++) {
+        const px = (i / (count - 1)) * (W - 20) + 10;
+        const py = midY - dspResults.x[i] * scaleY;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let i = 0; i < count; i++) {
+        const px = (i / (count - 1)) * (W - 20) + 10;
+        const py = midY - dspResults.yAligned[i] * scaleY;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Bottom half: FFT Spectrum |X(k)| (amber) vs |Y(k)| (cyan)
+      const bins = N_FFT / 2 + 1;
+      const baseY = 368;
+      const specH = 148;
+
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.65)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let k = 0; k < bins; k++) {
+        const px = 12 + (k / (bins - 1)) * (W - 24);
+        const norm = (dspResults.fftXDb[k] + 80) / 85;
+        const py = baseY - Math.max(0, Math.min(1, norm)) * specH;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let k = 0; k < bins; k++) {
+        const px = 12 + (k / (bins - 1)) * (W - 24);
+        const norm = (dspResults.fftYDb[k] + 80) / 85;
+        const py = baseY - Math.max(0, Math.min(1, norm)) * specH;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // HUD labels on 3D screen
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 14px monospace';
+      ctx.fillText(`TIME: x[n] vs y[n]`, 14, 22);
+      ctx.fillStyle = '#10b981';
+      ctx.fillText(`ΔSNR: ${dspResults.snrGain >= 0 ? '+' : ''}${dspResults.snrGain.toFixed(1)} dB`, 330, 22);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(`FFT (0-4kHz) · ${labState.filterType} ${labState.windowType.toUpperCase()} N=${labState.order}`, 14, 212);
+
+      dso3dTex.needsUpdate = true;
+    }
+
+    function drawDsoCanvas() {
+      const canvas = document.getElementById('canvas-dso');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      ctx.fillStyle = '#050b14';
+      ctx.fillRect(0, 0, W, H);
+
+      // Grid
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 8; i++) {
+        const x = (W / 8) * i;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let j = 1; j < 6; j++) {
+        const y = (H / 6) * j;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
+      ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
+
+      if (!labState.powered) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '12px JetBrains Mono, monospace';
+        ctx.fillText('BENCH POWER OFF — FLATLINE (0.00 V)', 58, H / 2 - 8);
+        return;
+      }
+
+      const count = labState.dsoSamples;
+      const pxPerVolt = (H / 6) / labState.dsoVdiv;
+      const yArr = labState.alignGroupDelay ? dspResults.yAligned : dspResults.y;
+
+      // CH1 x[n] (amber)
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.8)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let i = 0; i < count; i++) {
+        const px = (i / (count - 1)) * W;
+        const py = H / 2 - dspResults.x[i] * pxPerVolt;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // CH2 y[n] (cyan)
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      for (let i = 0; i < count; i++) {
+        const px = (i / (count - 1)) * W;
+        const py = H / 2 - yArr[i] * pxPerVolt;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px JetBrains Mono, monospace';
+      ctx.fillText(`0 ms`, 6, H - 6);
+      ctx.fillText(`${((count / FS) * 1000).toFixed(1)} ms`, W - 48, H - 6);
+    }
+
+    function drawFftCanvas() {
+      const canvas = document.getElementById('canvas-fft');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      const padL = 34, padR = 10, padT = 14, padB = 22;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      ctx.fillStyle = '#050b14';
+      ctx.fillRect(0, 0, W, H);
+
+      // Grid
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.lineWidth = 1;
+      for (let f = 0; f <= 4000; f += 500) {
+        const x = padL + (f / 4000) * plotW;
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+        if (f % 1000 === 0) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '9px JetBrains Mono, monospace';
+          ctx.fillText(`${f / 1000}k`, x - 8, H - 6);
+        }
+      }
+
+      // Cutoff marker(s)
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.55)';
+      ctx.setLineDash([4, 3]);
+      if (labState.filterType === 'BPF') {
+        [dspResults.fc1, dspResults.fc2].forEach((f) => {
+          const x = padL + (f / 4000) * plotW;
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+        });
+      } else {
+        const x = padL + (labState.fc / 4000) * plotW;
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Y-axis labels
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '9px JetBrains Mono, monospace';
+      if (labState.fftScale === 'db') {
+        ctx.fillText('0dB', 4, padT + 8);
+        ctx.fillText('-40', 4, padT + plotH * 0.5);
+        ctx.fillText('-80', 4, padT + plotH);
+      } else {
+        ctx.fillText('1.2V', 2, padT + 8);
+        ctx.fillText('0.6V', 2, padT + plotH * 0.5);
+        ctx.fillText('0.0V', 2, padT + plotH);
+      }
+
+      if (!labState.powered) return;
+
+      const bins = N_FFT / 2 + 1;
+      function mapY(val) {
+        if (labState.fftScale === 'db') {
+          const norm = (val + 80) / 85;
+          return padT + plotH - Math.max(0, Math.min(1, norm)) * plotH;
+        }
+        return padT + plotH - Math.max(0, Math.min(1, val / 1.25)) * plotH;
+      }
+
+      // Input |X(f)|
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let k = 0; k < bins; k++) {
+        const x = padL + (k / (bins - 1)) * plotW;
+        const y = mapY(labState.fftScale === 'db' ? dspResults.fftXDb[k] : dspResults.fftXMag[k]);
+        if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Output |Y(f)|
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      for (let k = 0; k < bins; k++) {
+        const x = padL + (k / (bins - 1)) * plotW;
+        const y = mapY(labState.fftScale === 'db' ? dspResults.fftYDb[k] : dspResults.fftYMag[k]);
+        if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    function drawFirCanvas() {
+      const canvas = document.getElementById('canvas-fir');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      const padL = 34, padR = 10, padT = 14, padB = 22;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      ctx.fillStyle = '#050b14';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (plotH / 4) * i;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+      }
+
+      if (labState.firPlotMode === 'mag') {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '9px JetBrains Mono, monospace';
+        ctx.fillText('0dB', 4, padT + 8);
+        ctx.fillText('-45', 4, padT + plotH * 0.5);
+        ctx.fillText('-90', 4, padT + plotH);
+
+        const bins = N_FFT / 2 + 1;
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        for (let k = 0; k < bins; k++) {
+          const x = padL + (k / (bins - 1)) * plotW;
+          const norm = (dspResults.freqRespDb[k] + 90) / 96;
+          const y = padT + plotH - Math.max(0, Math.min(1, norm)) * plotH;
+          if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Frequency axis labels
+        for (let f = 0; f <= 4000; f += 1000) {
+          const x = padL + (f / 4000) * plotW;
+          ctx.fillText(`${f / 1000}k`, x - 8, H - 6);
+        }
+      } else {
+        // Impulse response stem plot h[n]
+        const h = dspResults.h;
+        const N = h.length;
+        let maxAbs = 0.05;
+        for (let n = 0; n < N; n++) maxAbs = Math.max(maxAbs, Math.abs(h[n]));
+        const zeroY = padT + plotH * 0.55;
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.beginPath(); ctx.moveTo(padL, zeroY); ctx.lineTo(padL + plotW, zeroY); ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '9px JetBrains Mono, monospace';
+        ctx.fillText(`+${maxAbs.toFixed(2)}`, 2, padT + 8);
+        ctx.fillText('0', 14, zeroY + 3);
+        ctx.fillText(`n=0..${N - 1}`, W - 56, H - 6);
+
+        for (let n = 0; n < N; n++) {
+          const x = padL + (n / Math.max(1, N - 1)) * plotW;
+          const y = zeroY - (h[n] / maxAbs) * (plotH * 0.48);
+          ctx.strokeStyle = '#a855f7';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(x, zeroY); ctx.lineTo(x, y); ctx.stroke();
+          ctx.fillStyle = '#e879f9';
+          ctx.beginPath(); ctx.arc(x, y, 2.3, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
+    function updateTelemetryDOM() {
+      const snrInStr = labState.powered ? `${dspResults.snrIn.toFixed(2)} dB` : '--';
+      const snrOutStr = labState.powered ? `${dspResults.snrOut.toFixed(2)} dB` : '--';
+      const dSnrStr = labState.powered ? `${dspResults.snrGain >= 0 ? '+' : ''}${dspResults.snrGain.toFixed(2)} dB` : '--';
+
+      document.getElementById('hud-snrin').textContent = snrInStr;
+      document.getElementById('hud-snrout').textContent = snrOutStr;
+      document.getElementById('hud-dsnr').textContent = dSnrStr;
+
+      document.getElementById('dso-xrms').textContent = `${dspResults.xRms.toFixed(3)} V`;
+      document.getElementById('dso-yrms').textContent = `${dspResults.yRms.toFixed(3)} V`;
+      document.getElementById('dso-snr-gain').textContent = dSnrStr;
+      document.getElementById('dso-delay').textContent = `${dspResults.groupDelayMs.toFixed(3)} ms`;
+
+      document.getElementById('fft-snrin').textContent = snrInStr;
+      document.getElementById('fft-snrout').textContent = snrOutStr;
+      document.getElementById('fft-stop').textContent = `${dspResults.stopbandAttenDb.toFixed(1)} dB`;
+
+      const winCap = labState.windowType.charAt(0).toUpperCase() + labState.windowType.slice(1);
+      document.getElementById('obs-cur-mode').textContent = `${labState.filterType} / ${winCap}`;
+      document.getElementById('obs-cur-dsnr').textContent = dSnrStr;
+    }
+
+    function refreshAll() {
+      computeDspPipeline();
+      update3DSynthLcd();
+      update3DSpectrumScreen();
+      drawDsoCanvas();
+      drawFftCanvas();
+      drawFirCanvas();
+      updateTelemetryDOM();
+    }
+
+    // =========================================================================
+    // 6. UI CONTROLS, POWER, DRAWERS, OBSERVATION TABLE & CSV EXPORT
+    // =========================================================================
+    function togglePower() {
+      if (!labState.powered && !isCircuitValid()) {
+        showToast('Connect all 4 BNC cables in Patch drawer (or click Auto-Wire) first!', 'err');
+        toggleDrawer('wiring', true);
+        return;
+      }
+      labState.powered = !labState.powered;
+      updatePowerUI();
+      refreshAll();
+      showToast(labState.powered ? 'DSP Bench Energized — Real-Time FFT & FIR Filter Running.' : 'DSP Bench Powered OFF.', labState.powered ? 'ok' : 'warn');
+    }
+
+    function updatePowerUI() {
+      const btn = document.getElementById('btn-power');
+      const led = document.getElementById('power-led');
+      const lbl = document.getElementById('power-label');
+      if (labState.powered) {
+        btn.className = 'px-3 py-1.5 rounded-md font-mono text-xs font-bold tracking-wide flex items-center gap-1.5 border transition-all bg-emerald-500/20 border-emerald-400 text-emerald-300 shadow-md shadow-emerald-500/20';
+        led.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        lbl.textContent = 'POWER ON';
+      } else {
+        btn.className = 'px-3 py-1.5 rounded-md font-mono text-xs font-bold tracking-wide flex items-center gap-1.5 border transition-all bg-rose-950/70 border-rose-500/50 text-rose-300 hover:bg-rose-900/70';
+        led.className = 'w-2 h-2 rounded-full bg-rose-500';
+        lbl.textContent = 'POWER OFF';
+      }
+    }
+
+    function setFilterType(type) {
+      labState.filterType = type;
+      ['LPF', 'HPF', 'BPF'].forEach((t) => {
+        const b = document.getElementById(`btn-filt-${t}`);
+        b.className = t === type
+          ? 'px-2 py-1 rounded text-[11px] font-mono font-semibold bg-cyan-500 text-slate-950 transition'
+          : 'px-2 py-1 rounded text-[11px] font-mono font-semibold text-slate-300 hover:text-white transition';
+      });
+      refreshAll();
+    }
+
+    function setWindowType(win) {
+      labState.windowType = win;
+      refreshAll();
+    }
+
+    function onParamChange() {
+      labState.fc = Number(document.getElementById('slider-fc').value);
+      labState.order = Number(document.getElementById('slider-order').value);
+      labState.noiseLevel = Number(document.getElementById('slider-noise').value);
+      labState.f1 = Number(document.getElementById('slider-f1').value);
+      labState.f2 = Number(document.getElementById('slider-f2').value);
+
+      document.getElementById('val-fc').textContent = `${labState.fc} Hz`;
+      document.getElementById('val-order').textContent = `${labState.order}`;
+      document.getElementById('val-noise').textContent = `${labState.noiseLevel.toFixed(2)}V`;
+      document.getElementById('val-f1').textContent = `${labState.f1} Hz`;
+      document.getElementById('val-f2').textContent = `${labState.f2} Hz`;
+
+      // Rotate physical knob on 3D Synthesizer
+      synthKnob1.rotation.z = -(labState.fc / 3500) * Math.PI * 1.5;
+      refreshAll();
+    }
+
+    function toggleGroupDelayAlign() {
+      labState.alignGroupDelay = !labState.alignGroupDelay;
+      document.getElementById('btn-align-delay').textContent = `Align τg: ${labState.alignGroupDelay ? 'ON' : 'OFF'}`;
+      drawDsoCanvas();
+    }
+
+    function toggleDsoFreeze() {
+      labState.dsoFrozen = !labState.dsoFrozen;
+      const b = document.getElementById('btn-dso-run');
+      b.textContent = labState.dsoFrozen ? 'HOLD' : 'RUN';
+      b.className = labState.dsoFrozen
+        ? 'px-2 py-1 rounded bg-amber-950/80 border border-amber-500/40 text-amber-300 text-[10px] font-mono'
+        : 'px-2 py-1 rounded bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-[10px] font-mono';
+    }
+
+    function updateDsoScale() {
+      labState.dsoSamples = Number(document.getElementById('sel-dso-samples').value);
+      labState.dsoVdiv = Number(document.getElementById('sel-dso-vdiv').value);
+      drawDsoCanvas();
+    }
+
+    function setFftScale(mode) {
+      labState.fftScale = mode;
+      document.getElementById('btn-fft-db').className = mode === 'db'
+        ? 'px-2 py-0.5 rounded text-[10px] font-mono bg-cyan-500 text-slate-950 font-semibold'
+        : 'px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300';
+      document.getElementById('btn-fft-lin').className = mode === 'lin'
+        ? 'px-2 py-0.5 rounded text-[10px] font-mono bg-cyan-500 text-slate-950 font-semibold'
+        : 'px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300';
+      drawFftCanvas();
+    }
+
+    function setFirPlotMode(mode) {
+      labState.firPlotMode = mode;
+      document.getElementById('btn-fir-mag').className = mode === 'mag'
+        ? 'px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500 text-slate-950 font-semibold'
+        : 'px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300';
+      document.getElementById('btn-fir-imp').className = mode === 'imp'
+        ? 'px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500 text-slate-950 font-semibold'
+        : 'px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300';
+      drawFirCanvas();
+    }
+
+    const DRAWER_TITLES = {
+      apparatus: '1. Apparatus & Procedure',
+      wiring: '2. Signal-Chain Patching',
+      dso: '3. Live Time-Domain DSO',
+      fft: '4. FFT Spectrum & FIR Response',
+      table: '5. Observation Table & CSV'
+    };
+
+    function toggleDrawer(name, forceOpen) {
+      const panel = document.getElementById('drawer-panel');
+      if (!forceOpen && labState.activeDrawer === name && !panel.classList.contains('hidden')) {
+        closeDrawer();
+        return;
+      }
+      labState.activeDrawer = name;
+      panel.classList.remove('hidden');
+      document.getElementById('drawer-title').textContent = DRAWER_TITLES[name];
+      document.querySelectorAll('.drawer-pane').forEach((el) => el.classList.add('hidden'));
+      document.getElementById(`pane-${name}`).classList.remove('hidden');
+
+      document.querySelectorAll('.rail-btn').forEach((btn) => {
+        btn.className = 'rail-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold text-slate-400 hover:text-slate-100 hover:bg-slate-800/80 border border-transparent transition';
+      });
+      document.getElementById(`rail-${name}`).className =
+        'rail-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 transition';
+
+      if (name === 'dso') drawDsoCanvas();
+      if (name === 'fft') { drawFftCanvas(); drawFirCanvas(); }
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawer-panel').classList.add('hidden');
+      labState.activeDrawer = null;
+      document.querySelectorAll('.rail-btn').forEach((btn) => {
+        btn.className = 'rail-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold text-slate-400 hover:text-slate-100 hover:bg-slate-800/80 border border-transparent transition';
+      });
+    }
+
+    // Observation Table
+    function recordObservation() {
+      if (!labState.powered) {
+        showToast('Energize Mains Power before recording a reading.', 'warn');
+        return;
+      }
+      labState.observations.push({
+        idx: labState.observations.length + 1,
+        filterType: labState.filterType,
+        windowType: labState.windowType,
+        order: labState.order,
+        fc: labState.fc,
+        noise: labState.noiseLevel.toFixed(2),
+        snrIn: dspResults.snrIn.toFixed(2),
+        snrOut: dspResults.snrOut.toFixed(2),
+        snrGain: dspResults.snrGain.toFixed(2),
+        delayMs: dspResults.groupDelayMs.toFixed(3),
+        stopAtten: dspResults.stopbandAttenDb.toFixed(1)
+      });
+      renderObservationTable();
+      showToast(`Recorded reading #${labState.observations.length}.`, 'ok');
+    }
+
+    function renderObservationTable() {
+      const tbody = document.getElementById('obs-tbody');
+      if (labState.observations.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-2 py-4 text-center text-slate-500 font-sans">Power ON the bench and click "+ Record Reading" to log measurements.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = labState.observations.map((r) => `
+        <tr class="hover:bg-slate-900/60">
+          <td class="px-1.5 py-1.5 text-slate-400">${r.idx}</td>
+          <td class="px-1.5 py-1.5 text-cyan-300">${r.filterType}/${r.windowType.slice(0, 4)}</td>
+          <td class="px-1.5 py-1.5">${r.order}</td>
+          <td class="px-1.5 py-1.5">${r.fc}</td>
+          <td class="px-1.5 py-1.5 text-amber-300">${r.snrIn}</td>
+          <td class="px-1.5 py-1.5 text-cyan-300">${r.snrOut}</td>
+          <td class="px-1.5 py-1.5 text-emerald-300 font-bold">${Number(r.snrGain) >= 0 ? '+' : ''}${r.snrGain}</td>
+        </tr>`).join('');
+    }
+
+    function clearObservations() {
+      labState.observations = [];
+      renderObservationTable();
+    }
+
+    function exportObservationsCSV() {
+      if (labState.observations.length === 0) {
+        showToast('No observations recorded yet.', 'warn');
+        return;
+      }
+      const header = 'No,FilterType,Window,Order_N,Cutoff_fc_Hz,Noise_Sigma_V,SNR_In_dB,SNR_Out_dB,SNR_Gain_dB,GroupDelay_ms,StopbandAtten_dB\n';
+      const rows = labState.observations.map((r) =>
+        `${r.idx},${r.filterType},${r.windowType},${r.order},${r.fc},${r.noise},${r.snrIn},${r.snrOut},${r.snrGain},${r.delayMs},${r.stopAtten}`
+      ).join('\n');
+      const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'eepc3205_exp01_fft_fir_observations.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported CSV observation table.', 'ok');
+    }
+
+    // =========================================================================
+    // 7. STUDIO INSPECTION MODES (CUTAWAY, EXPLODE, CLEAN VIEW, FULLSCREEN)
+    // =========================================================================
+    function toggleCutawayQuick() {
+      labState.cutaway = !labState.cutaway;
+      cutawayMeshes.forEach((m) => {
+        m.material.transparent = true;
+        m.material.opacity = labState.cutaway ? 0.22 : (m === dspCover ? 0.22 : 1.0);
+        m.material.needsUpdate = true;
+      });
+      const b = document.getElementById('btn-cutaway');
+      b.className = labState.cutaway
+        ? 'px-2 py-1.5 rounded-md text-[11px] font-medium bg-cyan-500 text-slate-950 border border-cyan-400 transition'
+        : 'px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-slate-200 transition';
+    }
+
+    function toggleExplodeView() {
+      labState.exploded = !labState.exploded;
+      const b = document.getElementById('btn-explode');
+      b.className = labState.exploded
+        ? 'px-2 py-1.5 rounded-md text-[11px] font-medium bg-amber-500 text-slate-950 border border-amber-400 transition'
+        : 'px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-slate-200 transition';
+    }
+
+    // Clean View hides drawers/rail ONLY — top control bar stays visible at all times!
+    function toggleCleanView() {
+      labState.cleanView = !labState.cleanView;
+      document.body.classList.toggle('clean-view', labState.cleanView);
+      const b = document.getElementById('btn-clean');
+      b.className = labState.cleanView
+        ? 'px-2 py-1.5 rounded-md text-[11px] font-medium bg-cyan-500 text-slate-950 border border-cyan-400 transition'
+        : 'px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-slate-200 transition';
+    }
+
+    function toggleFullscreen3D() {
+      if (!document.fullscreenElement) {
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      } else if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const b = document.getElementById('btn-fullscreen');
+      b.textContent = document.fullscreenElement ? 'Exit Full' : 'Fullscreen';
+      onWindowResize();
+    });
+
+    // Camera Focus Tweening
+    let camTween = null;
+    const CAMERA_PRESETS = {
+      overview: { pos: new THREE.Vector3(0.2, 3.85, 6.2), target: new THREE.Vector3(0, 0.55, 0) },
+      synth:    { pos: new THREE.Vector3(-2.55, 1.55, 2.75), target: new THREE.Vector3(-2.55, 0.55, 0) },
+      dsp:      { pos: new THREE.Vector3(0.0, 2.15, 2.35), target: new THREE.Vector3(0, 0.25, 0.05) },
+      analyzer: { pos: new THREE.Vector3(2.45, 1.65, 2.85), target: new THREE.Vector3(2.45, 0.80, 0) }
+    };
+
+    function focusEquipment(key) {
+      const p = CAMERA_PRESETS[key] || CAMERA_PRESETS.overview;
+      camTween = {
+        startPos: camera.position.clone(),
+        endPos: p.pos.clone(),
+        startTgt: controls.target.clone(),
+        endTgt: p.target.clone(),
+        t: 0
+      };
+    }
+
+    function resetCameraView() {
+      focusEquipment('overview');
+    }
+
+    // Raycaster Hover & Click
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const tooltip = document.getElementById('hover-tooltip');
+    let pointerDownPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactables, false);
+      if (hits.length > 0 && hits[0].object.userData.title) {
+        const d = hits[0].object.userData;
+        document.getElementById('tooltip-title').textContent = d.title;
+        document.getElementById('tooltip-desc').textContent = d.desc;
+        tooltip.style.left = `${Math.min(window.innerWidth - 260, e.clientX + 14)}px`;
+        tooltip.style.top = `${Math.min(window.innerHeight - 80, e.clientY + 14)}px`;
+        tooltip.classList.remove('hidden');
+        renderer.domElement.style.cursor = 'pointer';
+      } else {
+        tooltip.classList.add('hidden');
+        renderer.domElement.style.cursor = 'grab';
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 6) return; // Was an orbit drag
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactables, false);
+      if (hits.length > 0) {
+        const d = hits[0].object.userData;
+        if (d.terminalId) {
+          handleTerminalClick(d.terminalId);
+        } else if (d.focusKey) {
+          focusEquipment(d.focusKey);
+        }
+      }
+    });
+
+    // Toast Helper
+    let toastTimer = null;
+    function showToast(msg, type) {
+      const el = document.getElementById('studio-toast');
+      const styles = {
+        ok: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
+        warn: 'bg-amber-950/95 border-amber-500/60 text-amber-200',
+        err: 'bg-rose-950/95 border-rose-500/60 text-rose-200',
+        info: 'bg-slate-900/95 border-cyan-500/60 text-cyan-200'
+      };
+      el.className = `fixed top-20 right-4 z-50 px-3.5 py-2 rounded-lg border text-xs font-medium shadow-2xl backdrop-blur-md ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+    window.addEventListener('resize', onWindowResize);
+
+    // =========================================================================
+    // 8. ANIMATION LOOP (60FPS SAFE)
+    // =========================================================================
+    let frameCount = 0;
+    let explodeLerp = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      frameCount++;
+
+      // Smooth camera tween
+      if (camTween) {
+        camTween.t = Math.min(1, camTween.t + 0.055);
+        const ease = 1 - Math.pow(1 - camTween.t, 3);
+        camera.position.lerpVectors(camTween.startPos, camTween.endPos, ease);
+        controls.target.lerpVectors(camTween.startTgt, camTween.endTgt, ease);
+        if (camTween.t >= 1) camTween = null;
+      }
+
+      // Smooth explode view transition
+      const targetExplode = labState.exploded ? 1 : 0;
+      if (Math.abs(explodeLerp - targetExplode) > 0.001) {
+        explodeLerp += (targetExplode - explodeLerp) * 0.1;
+        explodeParts.forEach((p) => {
+          p.mesh.position.copy(p.basePos).addScaledVector(p.offset, explodeLerp);
+        });
+      }
+
+      // Pulsing status LEDs when powered
+      const pulse = 0.65 + 0.35 * Math.sin(frameCount * 0.14);
+      Object.entries(statusLeds).forEach(([k, mesh]) => {
+        if (labState.powered) {
+          mesh.material.emissiveIntensity = k === 'dspClk' || k === 'dspFft' ? pulse * 1.4 : 1.1;
+        } else {
+          mesh.material.emissiveIntensity = 0.08;
+        }
+      });
+
+      // Live real-time signal streaming (~15 Hz update for crisp smooth scope motion)
+      if (labState.powered && !labState.dsoFrozen && frameCount % 4 === 0) {
+        labState.phaseOffset = (labState.phaseOffset + 0.24) % (Math.PI * 200);
+        computeDspPipeline();
+        update3DSpectrumScreen();
+        if (labState.activeDrawer === 'dso') drawDsoCanvas();
+        if (labState.activeDrawer === 'fft') drawFftCanvas();
+        updateTelemetryDOM();
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // Initialize default state (Auto-wire ready? Keep unpatched initially OR auto-wired?
+    // Let's pre-patch 3 wires or all 4? Keeping all 4 pre-wired makes 1-click Power ON immediate while Clear/Auto-Wire lets students practice!)
+    autoCompleteWiring();
+    updatePowerUI();
+    refreshAll();
+    animate();
+  </script>
+</body>
+</html>
