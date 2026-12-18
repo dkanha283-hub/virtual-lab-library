@@ -1068,7 +1068,7 @@
       keyLight.shadow.bias = -0.0005;
       scene.add(keyLight);
 
-      const rimLight = new THREE.DirectionalLight(0x38BDF8, 0.42);
+      const rimLight = new THREE.DirectionalLight(0xdbeafe, 0.42);
       rimLight.position.set(-6, 5, -5);
       scene.add(rimLight);
 
@@ -1093,7 +1093,7 @@
 
       const benchTop = new THREE.Mesh(
         new THREE.BoxGeometry(10.8, 0.22, 4.4),
-        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65, metalness: 0.12 })
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65, metalness: 0.12 })
       );
       benchTop.position.set(0, -0.11, 0);
       benchTop.receiveShadow = true;
@@ -1103,7 +1103,7 @@
       // ESD Rubber Mat
       const esdMat = new THREE.Mesh(
         new THREE.BoxGeometry(10.2, 0.02, 3.8),
-        new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.88, metalness: 0.05 })
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.88, metalness: 0.05 })
       );
       esdMat.position.set(0, 0.01, 0);
       esdMat.receiveShadow = true;

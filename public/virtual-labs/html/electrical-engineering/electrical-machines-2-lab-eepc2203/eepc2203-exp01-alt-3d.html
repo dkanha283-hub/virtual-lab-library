@@ -804,7 +804,7 @@
     keyLight.shadow.bias = -0.0005;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.55);
+    const rimLight = new THREE.DirectionalLight(0xdbeafe, 0.55);
     rimLight.position.set(-6.0, 4.5, -5.0);
     scene.add(rimLight);
 
@@ -1020,6 +1020,14 @@
     // --- 4A. WORKBENCH ---
     const benchGroup = new THREE.Group();
     scene.add(benchGroup);
+      // B-H Curve Gold-Standard Studio Back Wall
+      const _bhBackWall = new THREE.Mesh(
+        new THREE.BoxGeometry(16, 5.4, 0.22),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.86, metalness: 0.02 })
+      );
+      _bhBackWall.position.set(0, 2.6, -2.55);
+      _bhBackWall.receiveShadow = true;
+      benchGroup.add(_bhBackWall);
 
     const benchTop = new THREE.Mesh(
       new THREE.BoxGeometry(7.8, 0.16, 3.6),

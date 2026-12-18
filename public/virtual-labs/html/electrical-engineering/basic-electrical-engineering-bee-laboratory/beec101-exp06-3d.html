@@ -1147,7 +1147,7 @@
       keyLight.shadow.bias = -0.0005;
       scene.add(keyLight);
 
-      const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.55);
+      const rimLight = new THREE.DirectionalLight(0xdbeafe, 0.55);
       rimLight.position.set(-7, 6, -6);
       scene.add(rimLight);
 
@@ -1181,7 +1181,7 @@
       // Workbench top (oak laminate)
       const bench = new THREE.Mesh(
         new THREE.BoxGeometry(11.6, 0.28, 5.6),
-        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65, metalness: 0.12 })
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65, metalness: 0.12 })
       );
       bench.position.set(0, -0.14, 0);
       bench.receiveShadow = true;
@@ -1191,7 +1191,7 @@
       // Anti-static ESD rubber mat
       const mat = new THREE.Mesh(
         new THREE.BoxGeometry(10.6, 0.03, 4.8),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85, metalness: 0.05 })
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85, metalness: 0.05 })
       );
       mat.position.set(0, 0.015, 0.05);
       mat.receiveShadow = true;
