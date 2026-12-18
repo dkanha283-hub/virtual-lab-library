@@ -254,6 +254,99 @@
       #drawerPanel { top: 108px; }
     }
   </style>
+
+<style id="bh-curve-daylight-theme">
+  /* B-H Curve Gold-Standard Daylight Studio UI Parity (v4.4) */
+  :root {
+    --bg-main: #F5F6F8 !important;
+    --bg-panel: #FFFFFF !important;
+    --bg-card: #FFFFFF !important;
+    --text-primary: #172033 !important;
+    --text-secondary: #64748B !important;
+    --accent: #2563EB !important;
+    --accent-hover: #1D4ED8 !important;
+    --border: #E5E7EB !important;
+    --border-color: #E5E7EB !important;
+  }
+
+  html, body {
+    background-color: #F5F6F8 !important;
+    color: #172033 !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  }
+
+  header,
+  #top-studio-bar,
+  #top-control-bar,
+  #topControlBar {
+    background: #FFFFFF !important;
+    color: #172033 !important;
+    border-bottom: 1px solid #E5E7EB !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+    backdrop-filter: none !important;
+    min-height: 48px !important;
+  }
+
+  header *,
+  #top-studio-bar *,
+  #top-control-bar *,
+  #topControlBar * {
+    border-color: #E5E7EB;
+  }
+
+  /* Left Icon Rail & Feature Drawers */
+  aside,
+  nav#left-rail,
+  #left-feature-rail,
+  #icon-rail,
+  .icon-rail,
+  .left-rail,
+  .studio-rail {
+    background: #FFFFFF !important;
+    color: #172033 !important;
+    border-right: 1px solid #E5E7EB !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  .drawer-panel,
+  .feature-drawer,
+  #drawer-panel,
+  #feature-drawer,
+  #feature-drawer-shell,
+  .studio-drawer {
+    background: rgba(255, 255, 255, 0.97) !important;
+    color: #172033 !important;
+    border-color: #E5E7EB !important;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08) !important;
+    backdrop-filter: blur(10px) !important;
+  }
+
+  /* Subtle scrollbars matching B-H Curve */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+  /* Precision blue sliders matching B-H Curve */
+  input[type=range]::-webkit-slider-runnable-track {
+    background: #E2E8F0 !important;
+    height: 5px !important;
+    border-radius: 999px !important;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    background: #2563EB !important;
+    border: 2px solid #FFFFFF !important;
+    box-shadow: 0 1px 3px rgba(23, 32, 51, 0.25) !important;
+  }
+
+  /* Keep canvas backdrop light daylight studio */
+  #webgl-container,
+  #canvas-container,
+  #three-container {
+    background-color: #ECEEF2 !important;
+  }
+</style>
+
 </head>
 <body>
   <!-- TOP STUDIO CONTROL BAR — PERMANENTLY VISIBLE IN NORMAL, CLEAN VIEW & FULLSCREEN -->
@@ -266,16 +359,16 @@
         </div>
         <div class="leading-tight hidden sm:block">
           <div class="text-[11px] font-bold tracking-wide text-cyan-300 uppercase">BPUT EEPC2204 · Exp 01</div>
-          <div class="text-[10px] text-slate-400">AC Bridge 3D Studio</div>
+          <div class="text-[10px] text-[#64748B]">AC Bridge 3D Studio</div>
         </div>
       </div>
 
       <!-- Bridge Selector: Maxwell vs Schering -->
-      <div class="flex bg-slate-900/90 p-0.5 rounded-lg border border-slate-700/80">
+      <div class="flex bg-white/95 p-0.5 rounded-lg border border-[#E5E7EB]">
         <button id="btnModeMaxwell" onclick="setBridgeMode('maxwell')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all bg-cyan-500/25 text-cyan-200 border border-cyan-400/50">
           Maxwell L-C
         </button>
-        <button id="btnModeSchering" onclick="setBridgeMode('schering')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent">
+        <button id="btnModeSchering" onclick="setBridgeMode('schering')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all text-[#64748B] hover:text-[#1E293B] border border-transparent">
           Schering C
         </button>
       </div>
@@ -290,7 +383,7 @@
     <!-- Balance Decade Sliders (R4 & C4) + Auto-Balance -->
     <div class="flex items-center gap-3 flex-1 justify-center min-w-[280px] max-w-[660px]">
       <!-- R4 Control -->
-      <div class="flex items-center gap-2 flex-1 bg-slate-900/75 border border-slate-700/70 rounded-lg px-2.5 py-1">
+      <div class="flex items-center gap-2 flex-1 bg-white/95 border border-[#E5E7EB] rounded-lg px-2.5 py-1">
         <div class="leading-tight shrink-0">
           <div class="text-[10px] font-semibold text-cyan-300">R₄ Dial</div>
           <div id="topR4Val" class="font-mono text-[11px] font-bold text-white">15.00 kΩ</div>
@@ -299,7 +392,7 @@
       </div>
 
       <!-- C4 Control -->
-      <div class="flex items-center gap-2 flex-1 bg-slate-900/75 border border-slate-700/70 rounded-lg px-2.5 py-1">
+      <div class="flex items-center gap-2 flex-1 bg-white/95 border border-[#E5E7EB] rounded-lg px-2.5 py-1">
         <div class="leading-tight shrink-0">
           <div class="text-[10px] font-semibold text-amber-300">C₄ Dial</div>
           <div id="topC4Val" class="font-mono text-[11px] font-bold text-white">0.080 µF</div>
@@ -315,18 +408,18 @@
 
     <!-- Live Null Readout & Studio View Controls -->
     <div class="flex items-center gap-1.5 shrink-0">
-      <div id="topNullBadge" class="px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-900/90 font-mono text-[11px] flex items-center gap-1.5">
-        <span class="text-slate-400 text-[10px]">|Vdet|</span>
+      <div id="topNullBadge" class="px-2.5 py-1 rounded-lg border border-[#E5E7EB] bg-white/95 font-mono text-[11px] flex items-center gap-1.5">
+        <span class="text-[#64748B] text-[10px]">|Vdet|</span>
         <span id="topVdetVal" class="font-bold text-amber-300">0.00 mV</span>
       </div>
 
-      <button id="btnCutaway" onclick="toggleCutaway()" title="Cutaway Internal View" class="px-2 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-[11px] font-medium text-slate-200 transition-all cursor-pointer">
+      <button id="btnCutaway" onclick="toggleCutaway()" title="Cutaway Internal View" class="px-2 py-1.5 rounded-lg bg-[#F1F5F9] hover:bg-slate-700 border border-[#E5E7EB] text-[11px] font-medium text-[#1E293B] transition-all cursor-pointer">
         Cutaway
       </button>
-      <button id="btnExplode" onclick="toggleExplode()" title="Exploded Assembly View" class="px-2 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-[11px] font-medium text-slate-200 transition-all cursor-pointer">
+      <button id="btnExplode" onclick="toggleExplode()" title="Exploded Assembly View" class="px-2 py-1.5 rounded-lg bg-[#F1F5F9] hover:bg-slate-700 border border-[#E5E7EB] text-[11px] font-medium text-[#1E293B] transition-all cursor-pointer">
         Explode
       </button>
-      <button id="btnCleanView" onclick="toggleCleanView()" title="Toggle Clean View (keeps Top Bar visible)" class="px-2 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-[11px] font-medium text-slate-200 transition-all cursor-pointer">
+      <button id="btnCleanView" onclick="toggleCleanView()" title="Toggle Clean View (keeps Top Bar visible)" class="px-2 py-1.5 rounded-lg bg-[#F1F5F9] hover:bg-slate-700 border border-[#E5E7EB] text-[11px] font-medium text-[#1E293B] transition-all cursor-pointer">
         Clean
       </button>
       <button id="btnFullscreen" onclick="toggleFullscreen()" title="Fullscreen Mode (keeps Top Bar visible)" class="px-2 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/40 text-[11px] font-semibold text-cyan-200 transition-all cursor-pointer">
@@ -372,12 +465,12 @@
 
   <!-- COLLAPSIBLE STUDIO DRAWER PANEL -->
   <aside id="drawerPanel">
-    <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-700/70 bg-slate-900/80">
+    <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-[#E5E7EB] bg-white/95">
       <div>
         <h2 id="drawerTitle" class="text-xs font-bold tracking-wide text-cyan-300 uppercase">Apparatus &amp; Procedure</h2>
-        <p id="drawerSubtitle" class="text-[10.5px] text-slate-400">BPUT EEPC2204 — Exp 01 (Sem 4)</p>
+        <p id="drawerSubtitle" class="text-[10.5px] text-[#64748B]">BPUT EEPC2204 — Exp 01 (Sem 4)</p>
       </div>
-      <button onclick="closeDrawer()" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs cursor-pointer" title="Collapse Drawer">
+      <button onclick="closeDrawer()" class="w-7 h-7 rounded-lg bg-[#F1F5F9] hover:bg-slate-700 text-[#334155] flex items-center justify-center text-xs cursor-pointer" title="Collapse Drawer">
         ✕
       </button>
     </div>
@@ -386,56 +479,56 @@
       <!-- DRAWER 1: APPARATUS & PROCEDURE -->
       <section id="sec-apparatus" class="drawer-sec space-y-3">
         <!-- Specimen Selector -->
-        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700/70 space-y-2">
+        <div class="p-3 rounded-xl bg-white/95 border border-[#E5E7EB] space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold text-slate-200 uppercase tracking-wide">Unknown Test Specimen (Arm 1)</span>
+            <span class="text-[11px] font-bold text-[#1E293B] uppercase tracking-wide">Unknown Test Specimen (Arm 1)</span>
             <span id="bridgeTag" class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">Maxwell L-C</span>
           </div>
-          <select id="specimenSelect" onchange="selectSpecimen(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 font-medium focus:outline-none focus:border-cyan-400"></select>
+          <select id="specimenSelect" onchange="selectSpecimen(this.value)" class="w-full bg-[#F5F6F8] border border-[#E5E7EB] rounded-lg px-2.5 py-1.5 text-xs text-[#172033] font-medium focus:outline-none focus:border-cyan-400"></select>
           <div id="fixedArmsInfo" class="grid grid-cols-3 gap-1.5 text-[10.5px] font-mono pt-1"></div>
         </div>
 
         <!-- Click-to-Focus 3D Apparatus -->
-        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700/70 space-y-2">
-          <div class="text-[11px] font-bold text-slate-200 uppercase tracking-wide">3D Bench Inspection (Click to Focus)</div>
+        <div class="p-3 rounded-xl bg-white/95 border border-[#E5E7EB] space-y-2">
+          <div class="text-[11px] font-bold text-[#1E293B] uppercase tracking-wide">3D Bench Inspection (Click to Focus)</div>
           <div class="grid grid-cols-2 gap-1.5">
-            <button onclick="focusEquipment('oscillator')" class="text-left px-2.5 py-2 rounded-lg bg-slate-800/80 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 transition-all cursor-pointer">
+            <button onclick="focusEquipment('oscillator')" class="text-left px-2.5 py-2 rounded-lg bg-[#F1F5F9] hover:bg-cyan-500/20 border border-[#E5E7EB] hover:border-cyan-400/50 transition-all cursor-pointer">
               <div class="text-[11px] font-semibold text-cyan-200">1 kHz AC Oscillator</div>
-              <div class="text-[9.5px] text-slate-400">5.00 Vrms Sine Source</div>
+              <div class="text-[9.5px] text-[#64748B]">5.00 Vrms Sine Source</div>
             </button>
-            <button onclick="focusEquipment('bridge')" class="text-left px-2.5 py-2 rounded-lg bg-slate-800/80 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 transition-all cursor-pointer">
+            <button onclick="focusEquipment('bridge')" class="text-left px-2.5 py-2 rounded-lg bg-[#F1F5F9] hover:bg-cyan-500/20 border border-[#E5E7EB] hover:border-cyan-400/50 transition-all cursor-pointer">
               <div class="text-[11px] font-semibold text-cyan-200">Diamond Bridge</div>
-              <div class="text-[9.5px] text-slate-400">4 Modular Impedance Arms</div>
+              <div class="text-[9.5px] text-[#64748B]">4 Modular Impedance Arms</div>
             </button>
-            <button onclick="focusEquipment('arm1')" class="text-left px-2.5 py-2 rounded-lg bg-slate-800/80 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 transition-all cursor-pointer">
+            <button onclick="focusEquipment('arm1')" class="text-left px-2.5 py-2 rounded-lg bg-[#F1F5F9] hover:bg-cyan-500/20 border border-[#E5E7EB] hover:border-cyan-400/50 transition-all cursor-pointer">
               <div class="text-[11px] font-semibold text-amber-200">Arm 1: Unknown Zx</div>
-              <div class="text-[9.5px] text-slate-400">Coil / HV Dielectric Cap</div>
+              <div class="text-[9.5px] text-[#64748B]">Coil / HV Dielectric Cap</div>
             </button>
-            <button onclick="focusEquipment('arm4')" class="text-left px-2.5 py-2 rounded-lg bg-slate-800/80 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 transition-all cursor-pointer">
+            <button onclick="focusEquipment('arm4')" class="text-left px-2.5 py-2 rounded-lg bg-[#F1F5F9] hover:bg-cyan-500/20 border border-[#E5E7EB] hover:border-cyan-400/50 transition-all cursor-pointer">
               <div class="text-[11px] font-semibold text-emerald-200">Arm 4: R₄ ∥ C₄ Dials</div>
-              <div class="text-[9.5px] text-slate-400">Variable Balance Decade</div>
+              <div class="text-[9.5px] text-[#64748B]">Variable Balance Decade</div>
             </button>
-            <button onclick="focusEquipment('detector')" class="text-left px-2.5 py-2 rounded-lg bg-slate-800/80 hover:bg-cyan-500/20 border border-slate-700 hover:border-cyan-400/50 transition-all cursor-pointer">
+            <button onclick="focusEquipment('detector')" class="text-left px-2.5 py-2 rounded-lg bg-[#F1F5F9] hover:bg-cyan-500/20 border border-[#E5E7EB] hover:border-cyan-400/50 transition-all cursor-pointer">
               <div class="text-[11px] font-semibold text-rose-200">Null Detector</div>
-              <div class="text-[9.5px] text-slate-400">AC Microvoltmeter / dB</div>
+              <div class="text-[9.5px] text-[#64748B]">AC Microvoltmeter / dB</div>
             </button>
-            <button onclick="resetCameraView()" class="text-left px-2.5 py-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 transition-all cursor-pointer">
-              <div class="text-[11px] font-semibold text-slate-200">Full ESD Bench</div>
-              <div class="text-[9.5px] text-slate-400">Reset Overview Camera</div>
+            <button onclick="resetCameraView()" class="text-left px-2.5 py-2 rounded-lg bg-[#F1F5F9] hover:bg-slate-700 border border-[#E5E7EB] transition-all cursor-pointer">
+              <div class="text-[11px] font-semibold text-[#1E293B]">Full ESD Bench</div>
+              <div class="text-[9.5px] text-[#64748B]">Reset Overview Camera</div>
             </button>
           </div>
         </div>
 
         <!-- Governing SI Equations -->
-        <div class="p-3 rounded-xl bg-slate-900/80 border border-cyan-500/25 space-y-2">
+        <div class="p-3 rounded-xl bg-white/95 border border-cyan-500/25 space-y-2">
           <div class="text-[11px] font-bold text-cyan-300 uppercase tracking-wide">Governing SI Balance Equations</div>
-          <div id="equationsCard" class="font-mono text-[11px] text-slate-200 space-y-1.5 leading-relaxed"></div>
+          <div id="equationsCard" class="font-mono text-[11px] text-[#1E293B] space-y-1.5 leading-relaxed"></div>
         </div>
 
         <!-- Step-by-Step Procedure -->
-        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700/70 space-y-2">
-          <div class="text-[11px] font-bold text-slate-200 uppercase tracking-wide">Guided Lab Procedure</div>
-          <ol class="text-[11px] text-slate-300 space-y-1.5 list-decimal list-inside leading-relaxed">
+        <div class="p-3 rounded-xl bg-white/95 border border-[#E5E7EB] space-y-2">
+          <div class="text-[11px] font-bold text-[#1E293B] uppercase tracking-wide">Guided Lab Procedure</div>
+          <ol class="text-[11px] text-[#334155] space-y-1.5 list-decimal list-inside leading-relaxed">
             <li>Select <strong class="text-cyan-300">Maxwell L-C</strong> or <strong class="text-cyan-300">Schering</strong> bridge from the top bar.</li>
             <li>Verify all 4 bridge patch leads in the <strong class="text-amber-300">Wire</strong> drawer (or wire manually on the 3D posts).</li>
             <li>Switch <strong class="text-emerald-300">OSC ON</strong> to apply 5.00 Vrms at 1.000 kHz across Nodes A–C.</li>
@@ -447,12 +540,12 @@
 
       <!-- DRAWER 2: INTERACTIVE BRIDGE ARM WIRING -->
       <section id="sec-wiring" class="drawer-sec hidden space-y-3">
-        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700/70 space-y-2.5">
+        <div class="p-3 rounded-xl bg-white/95 border border-[#E5E7EB] space-y-2.5">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold text-slate-200 uppercase">Circuit Patch Validation</span>
+            <span class="text-[11px] font-bold text-[#1E293B] uppercase">Circuit Patch Validation</span>
             <span id="wiringStatusBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">4/4 VALID</span>
           </div>
-          <p class="text-[11px] text-slate-400 leading-relaxed">
+          <p class="text-[11px] text-[#64748B] leading-relaxed">
             Click any brass binding post on the 3D bench to start a cable, then click its destination post. Shorting <span class="font-mono text-rose-300">OSC+</span> to <span class="font-mono text-rose-300">OSC-</span> is automatically blocked by protection logic.
           </p>
           <div id="activeTerminalHint" class="hidden px-2.5 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-[11px] font-mono text-cyan-200"></div>
@@ -463,21 +556,21 @@
             <button onclick="clearAllWires()" class="py-1.5 px-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-500/45 text-rose-300 text-[11px] font-semibold cursor-pointer">
               Clear All
             </button>
-            <button id="btnToggle3DWires" onclick="toggle3DWiresVisibility()" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-semibold cursor-pointer">
+            <button id="btnToggle3DWires" onclick="toggle3DWiresVisibility()" class="py-1.5 px-2 rounded-lg bg-[#F1F5F9] hover:bg-slate-700 border border-[#CBD5E1] text-[#1E293B] text-[11px] font-semibold cursor-pointer">
               Hide 3D
             </button>
           </div>
         </div>
 
         <!-- Required Patch List -->
-        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700/70 space-y-2">
-          <div class="text-[11px] font-bold text-slate-200 uppercase">Required Bridge Connections</div>
+        <div class="p-3 rounded-xl bg-white/95 border border-[#E5E7EB] space-y-2">
+          <div class="text-[11px] font-bold text-[#1E293B] uppercase">Required Bridge Connections</div>
           <div id="wireListContainer" class="space-y-1.5"></div>
         </div>
 
         <!-- Validation Log -->
-        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700/70 space-y-1.5">
-          <div class="text-[11px] font-bold text-slate-200 uppercase">Interlock &amp; Continuity Check</div>
+        <div class="p-3 rounded-xl bg-white/95 border border-[#E5E7EB] space-y-1.5">
+          <div class="text-[11px] font-bold text-[#1E293B] uppercase">Interlock &amp; Continuity Check</div>
           <div id="wiringLog" class="font-mono text-[10.5px] text-emerald-300 space-y-1">
             <div>✓ Excitation loop OSC+ → A and OSC- → C verified.</div>
             <div>✓ Null detector loop B → DET+ and D → DET- verified.</div>
@@ -489,20 +582,20 @@
       <!-- DRAWER 3: LIVE NULL-DETECTOR OSCILLOSCOPE & PHASOR BALANCE -->
       <section id="sec-dso" class="drawer-sec hidden space-y-3">
         <div class="canvas-card">
-          <div class="flex items-center justify-between px-3 py-2 bg-slate-900/90 border-b border-slate-800">
+          <div class="flex items-center justify-between px-3 py-2 bg-white/95 border-b border-[#E5E7EB]">
             <span class="text-[11px] font-bold text-cyan-300 uppercase">Dual-Channel AC Bridge DSO</span>
             <div class="flex items-center gap-1.5">
-              <select id="dsoGainSelect" onchange="state.dsoGain = Number(this.value)" class="bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-[10px] font-mono text-emerald-300">
+              <select id="dsoGainSelect" onchange="state.dsoGain = Number(this.value)" class="bg-[#F5F6F8] border border-[#E5E7EB] rounded px-1.5 py-0.5 text-[10px] font-mono text-emerald-300">
                 <option value="1">CH2: 1 V/div</option>
                 <option value="10" selected>CH2: 100 mV/div</option>
                 <option value="50">CH2: 20 mV/div</option>
                 <option value="200">CH2: 5 mV/div</option>
               </select>
-              <button id="btnDsoHold" onclick="toggleDsoHold()" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[10px] font-mono text-slate-200 cursor-pointer">RUN</button>
+              <button id="btnDsoHold" onclick="toggleDsoHold()" class="px-2 py-0.5 rounded bg-[#F1F5F9] border border-[#E5E7EB] text-[10px] font-mono text-[#1E293B] cursor-pointer">RUN</button>
             </div>
           </div>
           <canvas id="dsoCanvas" width="380" height="190" class="w-full block"></canvas>
-          <div class="grid grid-cols-3 gap-1 px-3 py-1.5 bg-slate-950/90 border-t border-slate-800 font-mono text-[10px]">
+          <div class="grid grid-cols-3 gap-1 px-3 py-1.5 bg-[#F5F6F8] border-t border-[#E5E7EB] font-mono text-[10px]">
             <div><span class="text-cyan-400">CH1 Vs:</span> <span id="dsoVsRead">5.00 Vrms</span></div>
             <div><span class="text-emerald-400">CH2 Vdet:</span> <span id="dsoVdetRead">0.00 mV</span></div>
             <div><span class="text-amber-300">Phase φ:</span> <span id="dsoPhaseRead">0.0°</span></div>
@@ -510,12 +603,12 @@
         </div>
 
         <div class="canvas-card">
-          <div class="flex items-center justify-between px-3 py-2 bg-slate-900/90 border-b border-slate-800">
+          <div class="flex items-center justify-between px-3 py-2 bg-white/95 border-b border-[#E5E7EB]">
             <span class="text-[11px] font-bold text-amber-300 uppercase">Bridge Node Phasor Balance</span>
-            <span class="text-[10px] font-mono text-slate-400">Vdet = Vb − Vd</span>
+            <span class="text-[10px] font-mono text-[#64748B]">Vdet = Vb − Vd</span>
           </div>
           <canvas id="phasorCanvas" width="380" height="215" class="w-full block"></canvas>
-          <div class="px-3 py-1.5 bg-slate-950/90 border-t border-slate-800 text-[10px] text-slate-400">
+          <div class="px-3 py-1.5 bg-[#F5F6F8] border-t border-[#E5E7EB] text-[10px] text-[#64748B]">
             When <span class="font-mono text-cyan-300">Vb</span> and <span class="font-mono text-amber-300">Vd</span> phasors coincide in both magnitude and phase, <span class="font-mono text-emerald-300">Vdet → 0</span>.
           </div>
         </div>
@@ -524,22 +617,22 @@
       <!-- DRAWER 4: NULL-CONVERGENCE CURVES -->
       <section id="sec-curves" class="drawer-sec hidden space-y-3">
         <div class="canvas-card">
-          <div class="flex items-center justify-between px-3 py-2 bg-slate-900/90 border-b border-slate-800">
+          <div class="flex items-center justify-between px-3 py-2 bg-white/95 border-b border-[#E5E7EB]">
             <span class="text-[11px] font-bold text-cyan-300 uppercase">|Vdet| vs R₄ Convergence</span>
-            <span id="curveR4Opt" class="text-[10px] font-mono text-slate-400">Current C₄ held</span>
+            <span id="curveR4Opt" class="text-[10px] font-mono text-[#64748B]">Current C₄ held</span>
           </div>
           <canvas id="curveR4Canvas" width="380" height="175" class="w-full block"></canvas>
         </div>
 
         <div class="canvas-card">
-          <div class="flex items-center justify-between px-3 py-2 bg-slate-900/90 border-b border-slate-800">
+          <div class="flex items-center justify-between px-3 py-2 bg-white/95 border-b border-[#E5E7EB]">
             <span class="text-[11px] font-bold text-amber-300 uppercase">|Vdet| vs C₄ Convergence</span>
-            <span id="curveC4Opt" class="text-[10px] font-mono text-slate-400">Current R₄ held</span>
+            <span id="curveC4Opt" class="text-[10px] font-mono text-[#64748B]">Current R₄ held</span>
           </div>
           <canvas id="curveC4Canvas" width="380" height="175" class="w-full block"></canvas>
         </div>
 
-        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700/70 text-[11px] text-slate-300 leading-relaxed">
+        <div class="p-3 rounded-xl bg-white/95 border border-[#E5E7EB] text-[11px] text-[#334155] leading-relaxed">
           <strong class="text-emerald-300">Convergence Insight:</strong> Notice that the sharp V-trough only reaches <span class="font-mono text-emerald-300">0.00 mV</span> when <em>both</em> the real-part balance (<span class="font-mono">R₄</span>) and reactive-part balance (<span class="font-mono">C₄</span>) are simultaneously satisfied.
         </div>
       </section>
@@ -547,7 +640,7 @@
       <!-- DRAWER 5: OBSERVATION TABLE + CSV EXPORT -->
       <section id="sec-table" class="drawer-sec hidden space-y-3">
         <!-- Live Computed Metrics -->
-        <div class="p-3 rounded-xl bg-slate-900/85 border border-cyan-500/30 space-y-2">
+        <div class="p-3 rounded-xl bg-white/95 border border-cyan-500/30 space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-bold text-cyan-300 uppercase">Live Bridge Calculation</span>
             <span id="liveNullStatus" class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">UNBALANCED</span>
@@ -560,21 +653,21 @@
             <button onclick="exportObservationsCSV()" class="py-1.5 px-3 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-500/50 text-emerald-300 font-semibold text-xs transition-all cursor-pointer">
               Export CSV
             </button>
-            <button onclick="clearObservations()" class="py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-rose-500/25 border border-slate-700 text-slate-300 hover:text-rose-300 text-xs transition-all cursor-pointer">
+            <button onclick="clearObservations()" class="py-1.5 px-2.5 rounded-lg bg-[#F1F5F9] hover:bg-rose-500/25 border border-[#E5E7EB] text-[#334155] hover:text-rose-300 text-xs transition-all cursor-pointer">
               Clear
             </button>
           </div>
         </div>
 
         <!-- Observation Table -->
-        <div class="rounded-xl bg-slate-900/85 border border-slate-700/70 overflow-hidden">
-          <div class="px-3 py-2 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between">
-            <span class="text-[11px] font-bold text-slate-200 uppercase">Recorded Observations</span>
-            <span id="obsCountBadge" class="text-[10px] font-mono text-slate-400">0 rows</span>
+        <div class="rounded-xl bg-white/95 border border-[#E5E7EB] overflow-hidden">
+          <div class="px-3 py-2 bg-[#F5F6F8] border-b border-[#E5E7EB] flex items-center justify-between">
+            <span class="text-[11px] font-bold text-[#1E293B] uppercase">Recorded Observations</span>
+            <span id="obsCountBadge" class="text-[10px] font-mono text-[#64748B]">0 rows</span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left font-mono text-[10px]">
-              <thead class="bg-slate-950/60 text-slate-400 border-b border-slate-800">
+              <thead class="bg-[#F5F6F8] text-[#64748B] border-b border-[#E5E7EB]">
                 <tr>
                   <th class="px-2 py-1.5">#</th>
                   <th class="px-2 py-1.5">Bridge</th>
@@ -584,7 +677,7 @@
                   <th class="px-2 py-1.5">|Vdet|</th>
                 </tr>
               </thead>
-              <tbody id="obsTableBody" class="divide-y divide-slate-800/80 text-slate-200">
+              <tbody id="obsTableBody" class="divide-y divide-slate-800/80 text-[#1E293B]">
                 <tr>
                   <td colspan="6" class="px-3 py-4 text-center text-slate-500 font-sans text-[11px]">
                     Balance the bridge and click <strong>+ Record Reading</strong> to log data.
@@ -600,11 +693,11 @@
 
   <!-- BOTTOM LIVE HUD BAR -->
   <div id="bottomHudBar">
-    <div id="procedureBanner" class="hud-chip flex items-center gap-2 text-slate-200">
+    <div id="procedureBanner" class="hud-chip flex items-center gap-2 text-[#1E293B]">
       <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
       <span id="statusBannerText">Ready: Energize 1 kHz AC Oscillator (OSC ON) and adjust R₄ &amp; C₄ dials to null the bridge.</span>
     </div>
-    <div class="hud-chip hidden md:flex items-center gap-3 font-mono text-slate-300">
+    <div class="hud-chip hidden md:flex items-center gap-3 font-mono text-[#334155]">
       <span>f = <strong class="text-cyan-300">1.000 kHz</strong></span>
       <span>Vs = <strong class="text-cyan-300">5.00 Vrms</strong></span>
       <span id="hudDerivedSummary" class="text-emerald-300 font-semibold">Lx = — | Rx = —</span>

@@ -299,6 +299,99 @@
       z-index: 99999 !important;
     }
   </style>
+
+<style id="bh-curve-daylight-theme">
+  /* B-H Curve Gold-Standard Daylight Studio UI Parity (v4.4) */
+  :root {
+    --bg-main: #F5F6F8 !important;
+    --bg-panel: #FFFFFF !important;
+    --bg-card: #FFFFFF !important;
+    --text-primary: #172033 !important;
+    --text-secondary: #64748B !important;
+    --accent: #2563EB !important;
+    --accent-hover: #1D4ED8 !important;
+    --border: #E5E7EB !important;
+    --border-color: #E5E7EB !important;
+  }
+
+  html, body {
+    background-color: #F5F6F8 !important;
+    color: #172033 !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  }
+
+  header,
+  #top-studio-bar,
+  #top-control-bar,
+  #topControlBar {
+    background: #FFFFFF !important;
+    color: #172033 !important;
+    border-bottom: 1px solid #E5E7EB !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+    backdrop-filter: none !important;
+    min-height: 48px !important;
+  }
+
+  header *,
+  #top-studio-bar *,
+  #top-control-bar *,
+  #topControlBar * {
+    border-color: #E5E7EB;
+  }
+
+  /* Left Icon Rail & Feature Drawers */
+  aside,
+  nav#left-rail,
+  #left-feature-rail,
+  #icon-rail,
+  .icon-rail,
+  .left-rail,
+  .studio-rail {
+    background: #FFFFFF !important;
+    color: #172033 !important;
+    border-right: 1px solid #E5E7EB !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  .drawer-panel,
+  .feature-drawer,
+  #drawer-panel,
+  #feature-drawer,
+  #feature-drawer-shell,
+  .studio-drawer {
+    background: rgba(255, 255, 255, 0.97) !important;
+    color: #172033 !important;
+    border-color: #E5E7EB !important;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08) !important;
+    backdrop-filter: blur(10px) !important;
+  }
+
+  /* Subtle scrollbars matching B-H Curve */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+  /* Precision blue sliders matching B-H Curve */
+  input[type=range]::-webkit-slider-runnable-track {
+    background: #E2E8F0 !important;
+    height: 5px !important;
+    border-radius: 999px !important;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    background: #2563EB !important;
+    border: 2px solid #FFFFFF !important;
+    box-shadow: 0 1px 3px rgba(23, 32, 51, 0.25) !important;
+  }
+
+  /* Keep canvas backdrop light daylight studio */
+  #webgl-container,
+  #canvas-container,
+  #three-container {
+    background-color: #ECEEF2 !important;
+  }
+</style>
+
 </head>
 <body>
   <!-- PERMANENT STUDIO LIGHT TOP CONTROL BAR (NEVER HIDDEN IN CLEAN VIEW OR FULLSCREEN) -->
@@ -397,7 +490,7 @@
     <section id="studio-drawer" class="closed" aria-label="Laboratory Drawer Panel">
       <div class="flex items-center justify-between px-3.5 py-2.5 bg-white border-b border-slate-200">
         <h2 id="drawer-title" class="text-xs font-bold uppercase tracking-wider text-slate-700">Apparatus</h2>
-        <button id="btn-close-drawer" type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-md hover:bg-slate-100" title="Close Panel">
+        <button id="btn-close-drawer" type="button" class="text-[#64748B] hover:text-slate-700 p-1 rounded-md hover:bg-slate-100" title="Close Panel">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
@@ -486,7 +579,7 @@
             <button id="subtab-dso" type="button" class="flex-1 py-1.5 rounded-md text-slate-600">3-Φ DSO Scope</button>
           </div>
 
-          <div class="bg-slate-900 rounded-xl border border-slate-700 p-2 shadow-inner">
+          <div class="bg-white/95 rounded-xl border border-[#E5E7EB] p-2 shadow-inner">
             <canvas id="phasor-dso-canvas" width="330" height="250" class="w-full h-[230px] rounded-lg block"></canvas>
           </div>
 
@@ -510,7 +603,7 @@
                 <div id="calc-reg" class="font-mono-num font-bold text-rose-600">+49.81%</div>
               </div>
             </div>
-            <div class="text-[10.5px] font-mono-num bg-slate-900 text-slate-200 rounded-lg p-2 leading-relaxed">
+            <div class="text-[10.5px] font-mono-num bg-white/95 text-[#1E293B] rounded-lg p-2 leading-relaxed">
               E<sub>f</sub> = √[(V·cosφ + I<sub>a</sub>R<sub>a</sub>)² + (V·sinφ ± I<sub>a</sub>X<sub>s</sub>)²]<br/>
               %Reg = [(E<sub>f</sub> − V<sub>ph</sub>) / V<sub>ph</sub>] × 100
             </div>
@@ -519,7 +612,7 @@
 
         <!-- TAB 4: OCC, SCC & Zs CHARACTERISTIC CURVES -->
         <div id="panel-curves" class="drawer-panel space-y-3 hidden">
-          <div class="bg-slate-900 rounded-xl border border-slate-700 p-2 shadow-inner">
+          <div class="bg-white/95 rounded-xl border border-[#E5E7EB] p-2 shadow-inner">
             <canvas id="curves-canvas" width="330" height="255" class="w-full h-[240px] rounded-lg block"></canvas>
           </div>
           <div class="flex items-center justify-center gap-3 text-[10.5px] font-semibold text-slate-600">
@@ -570,7 +663,7 @@
                   </tr>
                 </thead>
                 <tbody id="obs-tbody" class="font-mono-num divide-y divide-slate-100 text-slate-800">
-                  <tr><td colspan="6" class="py-4 text-center text-slate-400 font-sans">Start Prime Mover, adjust I<sub>f</sub>, and click <b>+ Record</b>.</td></tr>
+                  <tr><td colspan="6" class="py-4 text-center text-[#64748B] font-sans">Start Prime Mover, adjust I<sub>f</sub>, and click <b>+ Record</b>.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -594,12 +687,12 @@
 
       <!-- Bottom-Left Live Telemetry Pill -->
       <div id="telemetry-hud" class="font-mono-num">
-        <span><span class="text-slate-400">N:</span> <b id="hud-rpm" class="text-cyan-300">0 RPM</b></span>
-        <span><span class="text-slate-400">I<sub>f</sub>:</span> <b id="hud-if" class="text-sky-300">0.00A</b></span>
-        <span><span class="text-slate-400">V<sub>oc(L)</sub>:</span> <b id="hud-voc" class="text-blue-300">0.0V</b></span>
-        <span><span class="text-slate-400">I<sub>sc</sub>:</span> <b id="hud-isc" class="text-emerald-300">0.00A</b></span>
-        <span><span class="text-slate-400">Z<sub>s</sub>:</span> <b id="hud-zs" class="text-amber-300">-- Ω</b></span>
-        <span><span class="text-slate-400">Reg:</span> <b id="hud-reg" class="text-rose-300">--%</b></span>
+        <span><span class="text-[#64748B]">N:</span> <b id="hud-rpm" class="text-cyan-300">0 RPM</b></span>
+        <span><span class="text-[#64748B]">I<sub>f</sub>:</span> <b id="hud-if" class="text-sky-300">0.00A</b></span>
+        <span><span class="text-[#64748B]">V<sub>oc(L)</sub>:</span> <b id="hud-voc" class="text-blue-300">0.0V</b></span>
+        <span><span class="text-[#64748B]">I<sub>sc</sub>:</span> <b id="hud-isc" class="text-emerald-300">0.00A</b></span>
+        <span><span class="text-[#64748B]">Z<sub>s</sub>:</span> <b id="hud-zs" class="text-amber-300">-- Ω</b></span>
+        <span><span class="text-[#64748B]">Reg:</span> <b id="hud-reg" class="text-rose-300">--%</b></span>
       </div>
 
       <!-- Bottom-Right Floating Actions -->
@@ -607,8 +700,8 @@
         <button id="btn-record-float" type="button" class="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg flex items-center gap-1 transition">
           <span>+ Record</span>
         </button>
-        <button id="btn-zoom-in" type="button" class="w-8 h-8 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-white border border-slate-600 font-bold text-sm shadow-lg transition" title="Zoom In">+</button>
-        <button id="btn-zoom-out" type="button" class="w-8 h-8 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-white border border-slate-600 font-bold text-sm shadow-lg transition" title="Zoom Out">&minus;</button>
+        <button id="btn-zoom-in" type="button" class="w-8 h-8 rounded-lg bg-[#F1F5F9] hover:bg-slate-700 text-white border border-[#CBD5E1] font-bold text-sm shadow-lg transition" title="Zoom In">+</button>
+        <button id="btn-zoom-out" type="button" class="w-8 h-8 rounded-lg bg-[#F1F5F9] hover:bg-slate-700 text-white border border-[#CBD5E1] font-bold text-sm shadow-lg transition" title="Zoom Out">&minus;</button>
       </div>
     </main>
   </div>

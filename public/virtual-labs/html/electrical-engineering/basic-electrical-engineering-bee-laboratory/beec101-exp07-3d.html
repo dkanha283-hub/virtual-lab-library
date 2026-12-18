@@ -256,6 +256,99 @@
     }
     .controls-strip::-webkit-scrollbar { display: none; }
   </style>
+
+<style id="bh-curve-daylight-theme">
+  /* B-H Curve Gold-Standard Daylight Studio UI Parity (v4.4) */
+  :root {
+    --bg-main: #F5F6F8 !important;
+    --bg-panel: #FFFFFF !important;
+    --bg-card: #FFFFFF !important;
+    --text-primary: #172033 !important;
+    --text-secondary: #64748B !important;
+    --accent: #2563EB !important;
+    --accent-hover: #1D4ED8 !important;
+    --border: #E5E7EB !important;
+    --border-color: #E5E7EB !important;
+  }
+
+  html, body {
+    background-color: #F5F6F8 !important;
+    color: #172033 !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  }
+
+  header,
+  #top-studio-bar,
+  #top-control-bar,
+  #topControlBar {
+    background: #FFFFFF !important;
+    color: #172033 !important;
+    border-bottom: 1px solid #E5E7EB !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+    backdrop-filter: none !important;
+    min-height: 48px !important;
+  }
+
+  header *,
+  #top-studio-bar *,
+  #top-control-bar *,
+  #topControlBar * {
+    border-color: #E5E7EB;
+  }
+
+  /* Left Icon Rail & Feature Drawers */
+  aside,
+  nav#left-rail,
+  #left-feature-rail,
+  #icon-rail,
+  .icon-rail,
+  .left-rail,
+  .studio-rail {
+    background: #FFFFFF !important;
+    color: #172033 !important;
+    border-right: 1px solid #E5E7EB !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  .drawer-panel,
+  .feature-drawer,
+  #drawer-panel,
+  #feature-drawer,
+  #feature-drawer-shell,
+  .studio-drawer {
+    background: rgba(255, 255, 255, 0.97) !important;
+    color: #172033 !important;
+    border-color: #E5E7EB !important;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08) !important;
+    backdrop-filter: blur(10px) !important;
+  }
+
+  /* Subtle scrollbars matching B-H Curve */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+  /* Precision blue sliders matching B-H Curve */
+  input[type=range]::-webkit-slider-runnable-track {
+    background: #E2E8F0 !important;
+    height: 5px !important;
+    border-radius: 999px !important;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    background: #2563EB !important;
+    border: 2px solid #FFFFFF !important;
+    box-shadow: 0 1px 3px rgba(23, 32, 51, 0.25) !important;
+  }
+
+  /* Keep canvas backdrop light daylight studio */
+  #webgl-container,
+  #canvas-container,
+  #three-container {
+    background-color: #ECEEF2 !important;
+  }
+</style>
+
 </head>
 <body>
   <div id="app-shell">
@@ -387,7 +480,7 @@
               <h2 class="text-sm font-bold text-slate-900">Apparatus &amp; Camera Focus</h2>
               <p class="text-[11px] text-slate-500">Click any unit to inspect in 3D</p>
             </div>
-            <button class="close-drawer text-slate-400 hover:text-slate-700 text-lg leading-none cursor-pointer">&times;</button>
+            <button class="close-drawer text-[#64748B] hover:text-slate-700 text-lg leading-none cursor-pointer">&times;</button>
           </div>
 
           <div class="grid grid-cols-2 gap-2">
@@ -450,7 +543,7 @@
               <h2 class="text-sm font-bold text-slate-900">3D Circuit Connections</h2>
               <p class="text-[11px] text-slate-500">Click terminals in 3D or use Auto-Wire</p>
             </div>
-            <button class="close-drawer text-slate-400 hover:text-slate-700 text-lg leading-none cursor-pointer">&times;</button>
+            <button class="close-drawer text-[#64748B] hover:text-slate-700 text-lg leading-none cursor-pointer">&times;</button>
           </div>
 
           <div class="flex gap-2">
@@ -479,11 +572,11 @@
               <h2 class="text-sm font-bold text-slate-900">Live Waveforms &amp; Flux Phasor</h2>
               <p class="text-[11px] text-slate-500">50 Hz Supply V(t), I(t) &amp; Driving Fluxes</p>
             </div>
-            <button class="close-drawer text-slate-400 hover:text-slate-700 text-lg leading-none cursor-pointer">&times;</button>
+            <button class="close-drawer text-[#64748B] hover:text-slate-700 text-lg leading-none cursor-pointer">&times;</button>
           </div>
 
-          <div class="rounded-xl overflow-hidden border border-slate-800 bg-slate-950 p-2">
-            <div class="flex items-center justify-between text-[10.5px] font-mono-tech text-slate-400 mb-1 px-1">
+          <div class="rounded-xl overflow-hidden border border-[#E5E7EB] bg-[#F5F6F8] p-2">
+            <div class="flex items-center justify-between text-[10.5px] font-mono-tech text-[#64748B] mb-1 px-1">
               <span>CH1: V(t) 230Vrms</span>
               <span>CH2: I(t) &amp; p(t)</span>
               <span>50.0 Hz</span>
@@ -491,8 +584,8 @@
             <canvas id="dso-canvas" width="320" height="175" class="w-full h-[175px] block rounded"></canvas>
           </div>
 
-          <div class="rounded-xl overflow-hidden border border-slate-800 bg-slate-950 p-2">
-            <div class="flex items-center justify-between text-[10.5px] font-mono-tech text-slate-400 mb-1 px-1">
+          <div class="rounded-xl overflow-hidden border border-[#E5E7EB] bg-[#F5F6F8] p-2">
+            <div class="flex items-center justify-between text-[10.5px] font-mono-tech text-[#64748B] mb-1 px-1">
               <span>INDUCTION METER PHASOR</span>
               <span id="phasor-angle-lbl">φ = 0.0°</span>
             </div>
@@ -514,10 +607,10 @@
               <h2 class="text-sm font-bold text-slate-900">Error vs. Load % Curve</h2>
               <p class="text-[11px] text-slate-500">Live calibration &amp; IS Class 2.0 limits (&plusmn;2%)</p>
             </div>
-            <button class="close-drawer text-slate-400 hover:text-slate-700 text-lg leading-none cursor-pointer">&times;</button>
+            <button class="close-drawer text-[#64748B] hover:text-slate-700 text-lg leading-none cursor-pointer">&times;</button>
           </div>
 
-          <div class="rounded-xl overflow-hidden border border-slate-800 bg-slate-950 p-2">
+          <div class="rounded-xl overflow-hidden border border-[#E5E7EB] bg-[#F5F6F8] p-2">
             <canvas id="error-graph-canvas" width="320" height="230" class="w-full h-[230px] block rounded"></canvas>
           </div>
 
@@ -544,14 +637,14 @@
               <h2 class="text-sm font-bold text-slate-900">Observation Table</h2>
               <p class="text-[11px] text-slate-500">K = 1200 rev/kWh • Direct-Load Method</p>
             </div>
-            <button class="close-drawer text-slate-400 hover:text-slate-700 text-lg leading-none cursor-pointer">&times;</button>
+            <button class="close-drawer text-[#64748B] hover:text-slate-700 text-lg leading-none cursor-pointer">&times;</button>
           </div>
 
           <!-- Live Calculation Box -->
-          <div class="bg-slate-900 text-slate-100 rounded-xl p-3 font-mono-tech text-[11px] space-y-1">
-            <div class="flex justify-between"><span class="text-slate-400">E_true = (V·I·cosφ·t)/(3.6e6):</span><span id="calc-etrue" class="text-emerald-400 font-bold">0.00000 kWh</span></div>
-            <div class="flex justify-between"><span class="text-slate-400">E_meas = N_rev / 1200:</span><span id="calc-emeas" class="text-sky-400 font-bold">0.00000 kWh</span></div>
-            <div class="flex justify-between border-t border-slate-700 pt-1 mt-1"><span class="text-slate-300">% Error = ((Em−Et)/Et)×100:</span><span id="calc-err" class="text-amber-400 font-bold">0.00 %</span></div>
+          <div class="bg-white/95 text-[#172033] rounded-xl p-3 font-mono-tech text-[11px] space-y-1">
+            <div class="flex justify-between"><span class="text-[#64748B]">E_true = (V·I·cosφ·t)/(3.6e6):</span><span id="calc-etrue" class="text-emerald-400 font-bold">0.00000 kWh</span></div>
+            <div class="flex justify-between"><span class="text-[#64748B]">E_meas = N_rev / 1200:</span><span id="calc-emeas" class="text-sky-400 font-bold">0.00000 kWh</span></div>
+            <div class="flex justify-between border-t border-[#E5E7EB] pt-1 mt-1"><span class="text-[#334155]">% Error = ((Em−Et)/Et)×100:</span><span id="calc-err" class="text-amber-400 font-bold">0.00 %</span></div>
           </div>
 
           <div class="flex gap-1.5">
@@ -580,7 +673,7 @@
               </thead>
               <tbody id="obs-tbody" class="divide-y divide-slate-100 text-slate-800">
                 <tr>
-                  <td colspan="6" class="p-3 text-center text-slate-400 font-sans">
+                  <td colspan="6" class="p-3 text-center text-[#64748B] font-sans">
                     Turn Mains ON, apply load, run Stopwatch, and click <strong>+ Record</strong>.
                   </td>
                 </tr>
@@ -595,7 +688,7 @@
         <canvas id="webgl-canvas"></canvas>
 
         <!-- Guided Step Pill -->
-        <div id="guide-banner" class="absolute top-3 left-1/2 -translate-x-1/2 z-30 max-w-[92%] sm:max-w-xl bg-slate-900/85 text-slate-100 border border-slate-700/80 backdrop-blur-md rounded-full px-4 py-1.5 text-xs flex items-center gap-2 shadow-lg pointer-events-auto">
+        <div id="guide-banner" class="absolute top-3 left-1/2 -translate-x-1/2 z-30 max-w-[92%] sm:max-w-xl bg-white/95 text-[#172033] border border-[#E5E7EB] backdrop-blur-md rounded-full px-4 py-1.5 text-xs flex items-center gap-2 shadow-lg pointer-events-auto">
           <span id="guide-dot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
           <span id="guide-text" class="truncate">Step 1: Switch Mains ON and increase Lamp Load Bank (1–10 lamps) to spin the aluminum disc.</span>
         </div>
@@ -604,7 +697,7 @@
         <div id="hover-tooltip"></div>
 
         <!-- Bottom-Left Live Telemetry HUD -->
-        <div id="hud-telemetry" class="absolute bottom-3 left-3 z-30 bg-slate-950/85 border border-slate-700/75 backdrop-blur-md rounded-xl px-3 py-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-tech text-[11.5px] text-slate-200 shadow-xl">
+        <div id="hud-telemetry" class="absolute bottom-3 left-3 z-30 bg-[#F5F6F8] border border-[#E5E7EB] backdrop-blur-md rounded-xl px-3 py-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-tech text-[11.5px] text-[#1E293B] shadow-xl">
           <span>V: <strong id="hud-v" class="text-sky-400">0.0V</strong></span>
           <span>I: <strong id="hud-i" class="text-emerald-400">0.00A</strong></span>
           <span>P: <strong id="hud-p" class="text-amber-400">0W</strong></span>
@@ -618,8 +711,8 @@
           <button onclick="recordObservation()" class="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg transition cursor-pointer flex items-center gap-1" title="Record current calibration reading">
             <span>+ Record</span>
           </button>
-          <button onclick="nudgeZoom(0.84)" class="w-8 h-8 rounded-lg bg-slate-900/85 hover:bg-slate-800 border border-slate-700 text-slate-100 text-sm font-bold shadow-lg transition cursor-pointer" title="Zoom In">+</button>
-          <button onclick="nudgeZoom(1.18)" class="w-8 h-8 rounded-lg bg-slate-900/85 hover:bg-slate-800 border border-slate-700 text-slate-100 text-sm font-bold shadow-lg transition cursor-pointer" title="Zoom Out">&minus;</button>
+          <button onclick="nudgeZoom(0.84)" class="w-8 h-8 rounded-lg bg-white/95 hover:bg-[#F1F5F9] border border-[#E5E7EB] text-[#172033] text-sm font-bold shadow-lg transition cursor-pointer" title="Zoom In">+</button>
+          <button onclick="nudgeZoom(1.18)" class="w-8 h-8 rounded-lg bg-white/95 hover:bg-[#F1F5F9] border border-[#E5E7EB] text-[#172033] text-sm font-bold shadow-lg transition cursor-pointer" title="Zoom Out">&minus;</button>
         </div>
       </main>
     </div>

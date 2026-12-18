@@ -98,28 +98,121 @@
       height: 100%;
     }
   </style>
+
+<style id="bh-curve-daylight-theme">
+  /* B-H Curve Gold-Standard Daylight Studio UI Parity (v4.4) */
+  :root {
+    --bg-main: #F5F6F8 !important;
+    --bg-panel: #FFFFFF !important;
+    --bg-card: #FFFFFF !important;
+    --text-primary: #172033 !important;
+    --text-secondary: #64748B !important;
+    --accent: #2563EB !important;
+    --accent-hover: #1D4ED8 !important;
+    --border: #E5E7EB !important;
+    --border-color: #E5E7EB !important;
+  }
+
+  html, body {
+    background-color: #F5F6F8 !important;
+    color: #172033 !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  }
+
+  header,
+  #top-studio-bar,
+  #top-control-bar,
+  #topControlBar {
+    background: #FFFFFF !important;
+    color: #172033 !important;
+    border-bottom: 1px solid #E5E7EB !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+    backdrop-filter: none !important;
+    min-height: 48px !important;
+  }
+
+  header *,
+  #top-studio-bar *,
+  #top-control-bar *,
+  #topControlBar * {
+    border-color: #E5E7EB;
+  }
+
+  /* Left Icon Rail & Feature Drawers */
+  aside,
+  nav#left-rail,
+  #left-feature-rail,
+  #icon-rail,
+  .icon-rail,
+  .left-rail,
+  .studio-rail {
+    background: #FFFFFF !important;
+    color: #172033 !important;
+    border-right: 1px solid #E5E7EB !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  .drawer-panel,
+  .feature-drawer,
+  #drawer-panel,
+  #feature-drawer,
+  #feature-drawer-shell,
+  .studio-drawer {
+    background: rgba(255, 255, 255, 0.97) !important;
+    color: #172033 !important;
+    border-color: #E5E7EB !important;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08) !important;
+    backdrop-filter: blur(10px) !important;
+  }
+
+  /* Subtle scrollbars matching B-H Curve */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+  /* Precision blue sliders matching B-H Curve */
+  input[type=range]::-webkit-slider-runnable-track {
+    background: #E2E8F0 !important;
+    height: 5px !important;
+    border-radius: 999px !important;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    background: #2563EB !important;
+    border: 2px solid #FFFFFF !important;
+    box-shadow: 0 1px 3px rgba(23, 32, 51, 0.25) !important;
+  }
+
+  /* Keep canvas backdrop light daylight studio */
+  #webgl-container,
+  #canvas-container,
+  #three-container {
+    background-color: #ECEEF2 !important;
+  }
+</style>
+
 </head>
 <body>
   <!-- 3D WebGL Viewport -->
   <div id="webgl-container" class="fixed inset-0 w-full h-full z-0"></div>
 
   <!-- Hover Raycaster Tooltip -->
-  <div id="hover-tooltip" class="fixed z-40 pointer-events-none hidden px-2.5 py-1.5 rounded-lg bg-slate-950/95 border border-cyan-400/40 shadow-xl backdrop-blur-md text-xs max-w-xs">
+  <div id="hover-tooltip" class="fixed z-40 pointer-events-none hidden px-2.5 py-1.5 rounded-lg bg-[#F5F6F8] border border-cyan-400/40 shadow-xl backdrop-blur-md text-xs max-w-xs">
     <div id="tooltip-title" class="font-semibold text-cyan-300"></div>
-    <div id="tooltip-desc" class="text-slate-300 text-[11px] mt-0.5 leading-snug"></div>
+    <div id="tooltip-desc" class="text-[#334155] text-[11px] mt-0.5 leading-snug"></div>
   </div>
 
   <!-- Toast Notification -->
   <div id="studio-toast" class="fixed top-20 right-4 z-50 hidden px-3.5 py-2 rounded-lg border text-xs font-medium shadow-2xl backdrop-blur-md transition-all duration-200"></div>
 
   <!-- TOP STUDIO CONTROL BAR — ALWAYS VISIBLE IN NORMAL, CLEAN VIEW, AND FULLSCREEN -->
-  <header id="top-control-bar" class="fixed top-0 left-0 right-0 z-50 bg-slate-950/92 backdrop-blur-md border-b border-slate-700/60 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+  <header id="top-control-bar" class="fixed top-0 left-0 right-0 z-50 bg-[#F5F6F8] backdrop-blur-md border-b border-[#E5E7EB] px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-lg">
     <!-- Brand & Power -->
     <div class="flex items-center gap-2.5">
-      <div class="flex items-center gap-2 pr-2 border-r border-slate-700/70">
+      <div class="flex items-center gap-2 pr-2 border-r border-[#E5E7EB]">
         <div class="w-7 h-7 rounded-md bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center font-mono font-bold text-xs text-slate-950 shadow-md shadow-cyan-500/20">DSP</div>
         <div class="leading-tight hidden sm:block">
-          <div class="text-xs font-bold tracking-wide text-slate-100">EEPC3205 · Exp 01</div>
+          <div class="text-xs font-bold tracking-wide text-[#172033]">EEPC3205 · Exp 01</div>
           <div class="text-[10px] text-cyan-400 font-mono">FFT &amp; FIR Filter Lab</div>
         </div>
       </div>
@@ -134,40 +227,40 @@
     <!-- Core DSP Parameters (Always Accessible) -->
     <div class="flex flex-wrap items-center gap-2.5 text-xs">
       <!-- Filter Type -->
-      <div class="flex items-center gap-1 bg-slate-900/90 border border-slate-700/70 rounded-md p-0.5">
+      <div class="flex items-center gap-1 bg-white/95 border border-[#E5E7EB] rounded-md p-0.5">
         <button id="btn-filt-LPF" onclick="setFilterType('LPF')" class="px-2 py-1 rounded text-[11px] font-mono font-semibold bg-cyan-500 text-slate-950 transition">LPF</button>
-        <button id="btn-filt-HPF" onclick="setFilterType('HPF')" class="px-2 py-1 rounded text-[11px] font-mono font-semibold text-slate-300 hover:text-white transition">HPF</button>
-        <button id="btn-filt-BPF" onclick="setFilterType('BPF')" class="px-2 py-1 rounded text-[11px] font-mono font-semibold text-slate-300 hover:text-white transition">BPF</button>
+        <button id="btn-filt-HPF" onclick="setFilterType('HPF')" class="px-2 py-1 rounded text-[11px] font-mono font-semibold text-[#334155] hover:text-white transition">HPF</button>
+        <button id="btn-filt-BPF" onclick="setFilterType('BPF')" class="px-2 py-1 rounded text-[11px] font-mono font-semibold text-[#334155] hover:text-white transition">BPF</button>
       </div>
 
       <!-- Window Type -->
-      <label class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-700/70 rounded-md px-2 py-1">
-        <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Window</span>
+      <label class="flex items-center gap-1.5 bg-white/95 border border-[#E5E7EB] rounded-md px-2 py-1">
+        <span class="text-[10px] uppercase tracking-wider text-[#64748B] font-semibold">Window</span>
         <select id="sel-window" onchange="setWindowType(this.value)" class="bg-transparent text-cyan-300 font-mono text-xs font-semibold outline-none cursor-pointer">
-          <option value="rectangular" class="bg-slate-900 text-slate-100">Rectangular</option>
-          <option value="hamming" class="bg-slate-900 text-slate-100" selected>Hamming</option>
-          <option value="hanning" class="bg-slate-900 text-slate-100">Hanning</option>
-          <option value="blackman" class="bg-slate-900 text-slate-100">Blackman</option>
+          <option value="rectangular" class="bg-white/95 text-[#172033]">Rectangular</option>
+          <option value="hamming" class="bg-white/95 text-[#172033]" selected>Hamming</option>
+          <option value="hanning" class="bg-white/95 text-[#172033]">Hanning</option>
+          <option value="blackman" class="bg-white/95 text-[#172033]">Blackman</option>
         </select>
       </label>
 
       <!-- Cutoff Frequency fc -->
-      <div class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-700/70 rounded-md px-2.5 py-1">
-        <span class="text-[10px] text-slate-400 font-semibold">f<sub>c</sub></span>
+      <div class="flex items-center gap-1.5 bg-white/95 border border-[#E5E7EB] rounded-md px-2.5 py-1">
+        <span class="text-[10px] text-[#64748B] font-semibold">f<sub>c</sub></span>
         <input id="slider-fc" type="range" min="300" max="3500" step="25" value="1200" oninput="onParamChange()" class="studio-slider w-20 sm:w-24" />
         <span id="val-fc" class="font-mono text-[11px] text-cyan-300 w-14 text-right">1200 Hz</span>
       </div>
 
       <!-- Filter Order N (Odd: 9..63) -->
-      <div class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-700/70 rounded-md px-2.5 py-1">
-        <span class="text-[10px] text-slate-400 font-semibold">Order N</span>
+      <div class="flex items-center gap-1.5 bg-white/95 border border-[#E5E7EB] rounded-md px-2.5 py-1">
+        <span class="text-[10px] text-[#64748B] font-semibold">Order N</span>
         <input id="slider-order" type="range" min="9" max="63" step="2" value="31" oninput="onParamChange()" class="studio-slider w-16 sm:w-20" />
         <span id="val-order" class="font-mono text-[11px] text-emerald-300 w-7 text-right">31</span>
       </div>
 
       <!-- Noise Level -->
-      <div class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-700/70 rounded-md px-2.5 py-1">
-        <span class="text-[10px] text-slate-400 font-semibold">Noise &sigma;</span>
+      <div class="flex items-center gap-1.5 bg-white/95 border border-[#E5E7EB] rounded-md px-2.5 py-1">
+        <span class="text-[10px] text-[#64748B] font-semibold">Noise &sigma;</span>
         <input id="slider-noise" type="range" min="0" max="1.2" step="0.05" value="0.45" oninput="onParamChange()" class="studio-slider w-16 sm:w-20" />
         <span id="val-noise" class="font-mono text-[11px] text-amber-300 w-11 text-right">0.45V</span>
       </div>
@@ -175,70 +268,70 @@
 
     <!-- Studio View Actions -->
     <div class="flex items-center gap-1.5">
-      <button id="btn-cutaway" onclick="toggleCutawayQuick()" class="px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-slate-200 transition" title="Toggle Cutaway Chassis Transparency">Cutaway</button>
-      <button id="btn-explode" onclick="toggleExplodeView()" class="px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-slate-200 transition" title="Toggle Exploded Hardware View">Explode</button>
-      <button onclick="resetCameraView()" class="px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-slate-200 transition" title="Reset 3D Camera View">Reset</button>
-      <button id="btn-clean" onclick="toggleCleanView()" class="px-2 py-1.5 rounded-md text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-slate-200 transition" title="Hide Side Drawers (Keeps Top Controls Visible)">Clean</button>
+      <button id="btn-cutaway" onclick="toggleCutawayQuick()" class="px-2 py-1.5 rounded-md text-[11px] font-medium bg-[#F1F5F9] hover:bg-slate-700 border border-[#CBD5E1] text-[#1E293B] transition" title="Toggle Cutaway Chassis Transparency">Cutaway</button>
+      <button id="btn-explode" onclick="toggleExplodeView()" class="px-2 py-1.5 rounded-md text-[11px] font-medium bg-[#F1F5F9] hover:bg-slate-700 border border-[#CBD5E1] text-[#1E293B] transition" title="Toggle Exploded Hardware View">Explode</button>
+      <button onclick="resetCameraView()" class="px-2 py-1.5 rounded-md text-[11px] font-medium bg-[#F1F5F9] hover:bg-slate-700 border border-[#CBD5E1] text-[#1E293B] transition" title="Reset 3D Camera View">Reset</button>
+      <button id="btn-clean" onclick="toggleCleanView()" class="px-2 py-1.5 rounded-md text-[11px] font-medium bg-[#F1F5F9] hover:bg-slate-700 border border-[#CBD5E1] text-[#1E293B] transition" title="Hide Side Drawers (Keeps Top Controls Visible)">Clean</button>
       <button id="btn-fullscreen" onclick="toggleFullscreen3D()" class="px-2 py-1.5 rounded-md text-[11px] font-medium bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/50 text-cyan-300 transition" title="Toggle Fullscreen Mode">Fullscreen</button>
     </div>
   </header>
 
   <!-- LEFT VERTICAL ICON RAIL (5 Drawers) -->
-  <nav id="left-rail" class="fixed left-3 top-[68px] z-30 flex flex-col gap-1.5 bg-slate-950/90 backdrop-blur-md border border-slate-700/60 p-1.5 rounded-xl shadow-2xl transition-all duration-200">
+  <nav id="left-rail" class="fixed left-3 top-[68px] z-30 flex flex-col gap-1.5 bg-[#F5F6F8] backdrop-blur-md border border-[#E5E7EB] p-1.5 rounded-xl shadow-2xl transition-all duration-200">
     <button id="rail-apparatus" onclick="toggleDrawer('apparatus')" class="rail-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 transition" title="1. Apparatus & Procedure">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/></svg>
       <span>Lab</span>
     </button>
-    <button id="rail-wiring" onclick="toggleDrawer('wiring')" class="rail-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold text-slate-400 hover:text-slate-100 hover:bg-slate-800/80 border border-transparent transition" title="2. Signal-Chain Patching">
+    <button id="rail-wiring" onclick="toggleDrawer('wiring')" class="rail-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold text-[#64748B] hover:text-[#172033] hover:bg-[#F1F5F9] border border-transparent transition" title="2. Signal-Chain Patching">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
       <span>Patch</span>
     </button>
-    <button id="rail-dso" onclick="toggleDrawer('dso')" class="rail-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold text-slate-400 hover:text-slate-100 hover:bg-slate-800/80 border border-transparent transition" title="3. Live Time-Domain DSO">
+    <button id="rail-dso" onclick="toggleDrawer('dso')" class="rail-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold text-[#64748B] hover:text-[#172033] hover:bg-[#F1F5F9] border border-transparent transition" title="3. Live Time-Domain DSO">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12h3l2-6 4 12 2-6h7"/></svg>
       <span>DSO</span>
     </button>
-    <button id="rail-fft" onclick="toggleDrawer('fft')" class="rail-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold text-slate-400 hover:text-slate-100 hover:bg-slate-800/80 border border-transparent transition" title="4. FFT Spectrum & Filter Response">
+    <button id="rail-fft" onclick="toggleDrawer('fft')" class="rail-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold text-[#64748B] hover:text-[#172033] hover:bg-[#F1F5F9] border border-transparent transition" title="4. FFT Spectrum & Filter Response">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 20h16M6 20V10m4 10V4m4 16v-8m4 8v-5"/></svg>
       <span>FFT</span>
     </button>
-    <button id="rail-table" onclick="toggleDrawer('table')" class="rail-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold text-slate-400 hover:text-slate-100 hover:bg-slate-800/80 border border-transparent transition" title="5. Observation Table & CSV">
+    <button id="rail-table" onclick="toggleDrawer('table')" class="rail-btn w-10 h-10 rounded-lg flex flex-col items-center justify-center gap-0.5 text-[9px] font-semibold text-[#64748B] hover:text-[#172033] hover:bg-[#F1F5F9] border border-transparent transition" title="5. Observation Table & CSV">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 10h18M3 14h18M9 4v16M4 4h16a1 1 0 011 1v14a1 1 0 01-1 1H4a1 1 0 01-1-1V5a1 1 0 011-1z"/></svg>
       <span>Data</span>
     </button>
   </nav>
 
   <!-- COLLAPSIBLE FEATURE DRAWER -->
-  <aside id="drawer-panel" class="fixed left-[68px] top-[68px] bottom-14 z-30 w-[340px] sm:w-[410px] max-w-[calc(100vw-84px)] bg-slate-950/92 backdrop-blur-md border border-slate-700/60 rounded-xl shadow-2xl flex flex-col overflow-hidden transition-all duration-200">
-    <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-800 bg-slate-900/70">
+  <aside id="drawer-panel" class="fixed left-[68px] top-[68px] bottom-14 z-30 w-[340px] sm:w-[410px] max-w-[calc(100vw-84px)] bg-[#F5F6F8] backdrop-blur-md border border-[#E5E7EB] rounded-xl shadow-2xl flex flex-col overflow-hidden transition-all duration-200">
+    <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-[#E5E7EB] bg-white/95">
       <h2 id="drawer-title" class="text-xs font-bold uppercase tracking-wider text-cyan-300">1. Apparatus &amp; Procedure</h2>
-      <button onclick="closeDrawer()" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded hover:bg-slate-800" title="Collapse Drawer">&times;</button>
+      <button onclick="closeDrawer()" class="text-[#64748B] hover:text-white text-xs px-1.5 py-0.5 rounded hover:bg-[#F1F5F9]" title="Collapse Drawer">&times;</button>
     </div>
 
     <div class="flex-1 overflow-y-auto drawer-scroll p-3.5 space-y-3 text-xs">
       <!-- DRAWER 1: APPARATUS & PROCEDURE -->
       <section id="pane-apparatus" class="drawer-pane space-y-3">
-        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/60">
+        <div class="p-2.5 rounded-lg bg-white/95 border border-[#E5E7EB]">
           <div class="text-[10px] uppercase tracking-wider text-cyan-400 font-semibold">BPUT Sem 6 · EEPC3205 / ETPC3205</div>
-          <div class="text-sm font-bold text-slate-100 mt-0.5">Real-Time FFT Spectrum Analysis &amp; FIR Windowed Digital Filter Design</div>
-          <p class="text-[11px] text-slate-300 mt-1 leading-relaxed">
+          <div class="text-sm font-bold text-[#172033] mt-0.5">Real-Time FFT Spectrum Analysis &amp; FIR Windowed Digital Filter Design</div>
+          <p class="text-[11px] text-[#334155] mt-1 leading-relaxed">
             Synthesize a noisy dual-tone signal at <span class="font-mono text-cyan-300">f<sub>s</sub> = 8000 Hz</span>, patch the BNC signal chain through the TMS320C6713 DSP Kit, design Type-I windowed-sinc FIR filters, and analyze real-time 256-point Radix-2 FFT spectra and SNR gain.
           </p>
         </div>
 
         <!-- Signal Synthesizer Tone Controls -->
-        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/60 space-y-2">
+        <div class="p-2.5 rounded-lg bg-white/95 border border-[#E5E7EB] space-y-2">
           <div class="flex items-center justify-between">
-            <span class="font-semibold text-slate-200">Multi-Tone Signal Synthesizer</span>
+            <span class="font-semibold text-[#1E293B]">Multi-Tone Signal Synthesizer</span>
             <span class="font-mono text-[10px] text-amber-300">f<sub>s</sub> = 8000 Hz</span>
           </div>
           <div class="space-y-1.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-slate-400">Tone 1 (f<sub>1</sub>)</span>
+              <span class="text-[#64748B]">Tone 1 (f<sub>1</sub>)</span>
               <input id="slider-f1" type="range" min="200" max="1500" step="25" value="500" oninput="onParamChange()" class="studio-slider flex-1" />
               <span id="val-f1" class="font-mono text-amber-300 w-14 text-right">500 Hz</span>
             </div>
             <div class="flex items-center justify-between gap-2">
-              <span class="text-slate-400">Tone 2 (f<sub>2</sub>)</span>
+              <span class="text-[#64748B]">Tone 2 (f<sub>2</sub>)</span>
               <input id="slider-f2" type="range" min="1600" max="3600" step="25" value="2400" oninput="onParamChange()" class="studio-slider flex-1" />
               <span id="val-f2" class="font-mono text-rose-300 w-14 text-right">2400 Hz</span>
             </div>
@@ -246,20 +339,20 @@
         </div>
 
         <!-- 3D Camera Focus Presets -->
-        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/60 space-y-2">
-          <div class="font-semibold text-slate-200">3D Bench Focus Presets</div>
+        <div class="p-2.5 rounded-lg bg-white/95 border border-[#E5E7EB] space-y-2">
+          <div class="font-semibold text-[#1E293B]">3D Bench Focus Presets</div>
           <div class="grid grid-cols-2 gap-1.5">
-            <button onclick="focusEquipment('synth')" class="px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200 text-left">1. Signal Synthesizer</button>
-            <button onclick="focusEquipment('dsp')" class="px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200 text-left">2. TMS320 DSP Kit</button>
-            <button onclick="focusEquipment('analyzer')" class="px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200 text-left">3. FFT / DSO Console</button>
-            <button onclick="resetCameraView()" class="px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-cyan-300 text-left">4. Full Bench View</button>
+            <button onclick="focusEquipment('synth')" class="px-2 py-1.5 rounded bg-[#F1F5F9] hover:bg-slate-700 border border-[#E5E7EB] text-[11px] text-[#1E293B] text-left">1. Signal Synthesizer</button>
+            <button onclick="focusEquipment('dsp')" class="px-2 py-1.5 rounded bg-[#F1F5F9] hover:bg-slate-700 border border-[#E5E7EB] text-[11px] text-[#1E293B] text-left">2. TMS320 DSP Kit</button>
+            <button onclick="focusEquipment('analyzer')" class="px-2 py-1.5 rounded bg-[#F1F5F9] hover:bg-slate-700 border border-[#E5E7EB] text-[11px] text-[#1E293B] text-left">3. FFT / DSO Console</button>
+            <button onclick="resetCameraView()" class="px-2 py-1.5 rounded bg-[#F1F5F9] hover:bg-slate-700 border border-[#E5E7EB] text-[11px] text-cyan-300 text-left">4. Full Bench View</button>
           </div>
         </div>
 
         <!-- Apparatus List -->
-        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/60 space-y-1.5">
-          <div class="font-semibold text-slate-200">Apparatus on ESD Bench</div>
-          <ul class="space-y-1 text-[11px] text-slate-300 list-disc pl-4">
+        <div class="p-2.5 rounded-lg bg-white/95 border border-[#E5E7EB] space-y-1.5">
+          <div class="font-semibold text-[#1E293B]">Apparatus on ESD Bench</div>
+          <ul class="space-y-1 text-[11px] text-[#334155] list-disc pl-4">
             <li>Dual-Tone + AWGN Synthesizer (0–4 kHz, 1.0 V<sub>pk</sub>)</li>
             <li>TMS320C6713 Floating-Point DSP Kit + TLV320AIC23 Codec</li>
             <li>Real-Time 256-pt FFT Spectrum Analyzer &amp; Dual-Ch DSO</li>
@@ -268,9 +361,9 @@
         </div>
 
         <!-- Procedure Steps -->
-        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/60 space-y-1.5">
-          <div class="font-semibold text-slate-200">Step-by-Step Lab Procedure</div>
-          <ol class="space-y-1.5 text-[11px] text-slate-300 list-decimal pl-4 leading-relaxed">
+        <div class="p-2.5 rounded-lg bg-white/95 border border-[#E5E7EB] space-y-1.5">
+          <div class="font-semibold text-[#1E293B]">Step-by-Step Lab Procedure</div>
+          <ol class="space-y-1.5 text-[11px] text-[#334155] list-decimal pl-4 leading-relaxed">
             <li>Open <span class="text-cyan-300 font-medium">Patch</span> drawer and connect the 4 BNC cables (or click <span class="font-mono text-emerald-300">Auto-Wire</span>).</li>
             <li>Click <span class="font-mono text-rose-300">POWER ON</span> in the top bar to energize the DSP signal chain.</li>
             <li>Select filter mode (<span class="font-mono">LPF / HPF / BPF</span>) and window (<span class="font-mono">Rectangular, Hamming, Hanning, Blackman</span>).</li>
@@ -289,19 +382,19 @@
         <div class="flex flex-wrap gap-1.5">
           <button onclick="autoCompleteWiring()" class="flex-1 px-2.5 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-semibold text-xs transition">Auto-Wire All</button>
           <button onclick="clearAllWires()" class="px-2.5 py-1.5 rounded-md bg-rose-900/80 hover:bg-rose-800 border border-rose-500/40 text-rose-200 font-medium text-xs transition">Clear</button>
-          <button id="btn-toggle-wires" onclick="toggle3DWiresVisibility()" class="px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs transition">Hide 3D</button>
+          <button id="btn-toggle-wires" onclick="toggle3DWiresVisibility()" class="px-2.5 py-1.5 rounded-md bg-[#F1F5F9] hover:bg-slate-700 border border-[#CBD5E1] text-[#1E293B] text-xs transition">Hide 3D</button>
         </div>
 
-        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/60 space-y-2">
+        <div class="p-2.5 rounded-lg bg-white/95 border border-[#E5E7EB] space-y-2">
           <div class="flex items-center justify-between">
-            <span class="font-semibold text-slate-200">Click Two Terminals to Patch</span>
+            <span class="font-semibold text-[#1E293B]">Click Two Terminals to Patch</span>
             <span id="selected-terminal-badge" class="font-mono text-[10px] text-cyan-300">None selected</span>
           </div>
           <div id="terminal-buttons-grid" class="grid grid-cols-2 gap-1.5"></div>
         </div>
 
-        <div class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-700/60 space-y-1.5">
-          <div class="font-semibold text-slate-200">Required Signal-Chain Connections</div>
+        <div class="p-2.5 rounded-lg bg-white/95 border border-[#E5E7EB] space-y-1.5">
+          <div class="font-semibold text-[#1E293B]">Required Signal-Chain Connections</div>
           <div id="required-wires-list" class="space-y-1.5 text-[11px]"></div>
         </div>
       </section>
@@ -319,23 +412,23 @@
           </div>
         </div>
 
-        <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-950">
+        <div class="rounded-lg overflow-hidden border border-[#E5E7EB] bg-[#F5F6F8]">
           <canvas id="canvas-dso" width="380" height="230" class="w-full h-[215px] block"></canvas>
         </div>
 
         <!-- DSO Scale Controls -->
-        <div class="grid grid-cols-2 gap-2 p-2 rounded-lg bg-slate-900/80 border border-slate-700/60 text-[11px]">
+        <div class="grid grid-cols-2 gap-2 p-2 rounded-lg bg-white/95 border border-[#E5E7EB] text-[11px]">
           <div class="flex items-center justify-between gap-1.5">
-            <span class="text-slate-400">Samples</span>
-            <select id="sel-dso-samples" onchange="updateDsoScale()" class="bg-slate-800 text-cyan-300 font-mono rounded px-1.5 py-0.5 outline-none">
+            <span class="text-[#64748B]">Samples</span>
+            <select id="sel-dso-samples" onchange="updateDsoScale()" class="bg-[#F1F5F9] text-cyan-300 font-mono rounded px-1.5 py-0.5 outline-none">
               <option value="64">64 (8 ms)</option>
               <option value="128" selected>128 (16 ms)</option>
               <option value="200">200 (25 ms)</option>
             </select>
           </div>
           <div class="flex items-center justify-between gap-1.5">
-            <span class="text-slate-400">V / Div</span>
-            <select id="sel-dso-vdiv" onchange="updateDsoScale()" class="bg-slate-800 text-cyan-300 font-mono rounded px-1.5 py-0.5 outline-none">
+            <span class="text-[#64748B]">V / Div</span>
+            <select id="sel-dso-vdiv" onchange="updateDsoScale()" class="bg-[#F1F5F9] text-cyan-300 font-mono rounded px-1.5 py-0.5 outline-none">
               <option value="0.5">0.5 V</option>
               <option value="1.0" selected>1.0 V</option>
               <option value="2.0">2.0 V</option>
@@ -345,20 +438,20 @@
 
         <!-- Live DSO Telemetry Grid -->
         <div class="grid grid-cols-2 gap-2 font-mono text-[11px]">
-          <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-700/60">
-            <div class="text-[10px] text-slate-400">CH1 x[n] V<sub>rms</sub></div>
+          <div class="p-2 rounded-lg bg-white/95 border border-[#E5E7EB]">
+            <div class="text-[10px] text-[#64748B]">CH1 x[n] V<sub>rms</sub></div>
             <div id="dso-xrms" class="text-sm font-bold text-amber-300">0.000 V</div>
           </div>
-          <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-700/60">
-            <div class="text-[10px] text-slate-400">CH2 y[n] V<sub>rms</sub></div>
+          <div class="p-2 rounded-lg bg-white/95 border border-[#E5E7EB]">
+            <div class="text-[10px] text-[#64748B]">CH2 y[n] V<sub>rms</sub></div>
             <div id="dso-yrms" class="text-sm font-bold text-cyan-300">0.000 V</div>
           </div>
-          <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-700/60">
-            <div class="text-[10px] text-slate-400">SNR Gain (&Delta;SNR)</div>
+          <div class="p-2 rounded-lg bg-white/95 border border-[#E5E7EB]">
+            <div class="text-[10px] text-[#64748B]">SNR Gain (&Delta;SNR)</div>
             <div id="dso-snr-gain" class="text-sm font-bold text-emerald-300">+0.00 dB</div>
           </div>
-          <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-700/60">
-            <div class="text-[10px] text-slate-400">Group Delay &tau;<sub>g</sub></div>
+          <div class="p-2 rounded-lg bg-white/95 border border-[#E5E7EB]">
+            <div class="text-[10px] text-[#64748B]">Group Delay &tau;<sub>g</sub></div>
             <div id="dso-delay" class="text-sm font-bold text-purple-300">1.875 ms</div>
           </div>
         </div>
@@ -367,38 +460,38 @@
       <!-- DRAWER 4: LIVE FFT SPECTRUM & FIR RESPONSE -->
       <section id="pane-fft" class="drawer-pane hidden space-y-2.5">
         <div class="flex items-center justify-between">
-          <span class="font-semibold text-slate-200">256-pt Radix-2 FFT Spectrum</span>
+          <span class="font-semibold text-[#1E293B]">256-pt Radix-2 FFT Spectrum</span>
           <div class="flex items-center gap-1">
             <button id="btn-fft-db" onclick="setFftScale('db')" class="px-2 py-0.5 rounded text-[10px] font-mono bg-cyan-500 text-slate-950 font-semibold">dB</button>
-            <button id="btn-fft-lin" onclick="setFftScale('lin')" class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300">Linear</button>
+            <button id="btn-fft-lin" onclick="setFftScale('lin')" class="px-2 py-0.5 rounded text-[10px] font-mono bg-[#F1F5F9] text-[#334155]">Linear</button>
           </div>
         </div>
-        <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-950">
+        <div class="rounded-lg overflow-hidden border border-[#E5E7EB] bg-[#F5F6F8]">
           <canvas id="canvas-fft" width="380" height="190" class="w-full h-[180px] block"></canvas>
         </div>
 
         <div class="flex items-center justify-between pt-1">
-          <span class="font-semibold text-slate-200">FIR Filter Analysis</span>
+          <span class="font-semibold text-[#1E293B]">FIR Filter Analysis</span>
           <div class="flex items-center gap-1">
             <button id="btn-fir-mag" onclick="setFirPlotMode('mag')" class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500 text-slate-950 font-semibold">|H(e<sup>j&omega;</sup>)| dB</button>
-            <button id="btn-fir-imp" onclick="setFirPlotMode('imp')" class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-300">h[n] Taps</button>
+            <button id="btn-fir-imp" onclick="setFirPlotMode('imp')" class="px-2 py-0.5 rounded text-[10px] font-mono bg-[#F1F5F9] text-[#334155]">h[n] Taps</button>
           </div>
         </div>
-        <div class="rounded-lg overflow-hidden border border-slate-700 bg-slate-950">
+        <div class="rounded-lg overflow-hidden border border-[#E5E7EB] bg-[#F5F6F8]">
           <canvas id="canvas-fir" width="380" height="175" class="w-full h-[165px] block"></canvas>
         </div>
 
         <div class="grid grid-cols-3 gap-1.5 font-mono text-[10px]">
-          <div class="p-1.5 rounded bg-slate-900/80 border border-slate-700/60">
-            <div class="text-slate-400">SNR<sub>in</sub></div>
+          <div class="p-1.5 rounded bg-white/95 border border-[#E5E7EB]">
+            <div class="text-[#64748B]">SNR<sub>in</sub></div>
             <div id="fft-snrin" class="text-amber-300 font-bold">0.0 dB</div>
           </div>
-          <div class="p-1.5 rounded bg-slate-900/80 border border-slate-700/60">
-            <div class="text-slate-400">SNR<sub>out</sub></div>
+          <div class="p-1.5 rounded bg-white/95 border border-[#E5E7EB]">
+            <div class="text-[#64748B]">SNR<sub>out</sub></div>
             <div id="fft-snrout" class="text-cyan-300 font-bold">0.0 dB</div>
           </div>
-          <div class="p-1.5 rounded bg-slate-900/80 border border-slate-700/60">
-            <div class="text-slate-400">Stop Atten</div>
+          <div class="p-1.5 rounded bg-white/95 border border-[#E5E7EB]">
+            <div class="text-[#64748B]">Stop Atten</div>
             <div id="fft-stop" class="text-emerald-300 font-bold">0.0 dB</div>
           </div>
         </div>
@@ -409,17 +502,17 @@
         <div class="flex items-center justify-between gap-2">
           <button onclick="recordObservation()" class="flex-1 px-3 py-1.5 rounded-md bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition">+ Record Reading</button>
           <button onclick="exportObservationsCSV()" class="px-2.5 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-semibold text-xs transition">Export CSV</button>
-          <button onclick="clearObservations()" class="px-2 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition">Clear</button>
+          <button onclick="clearObservations()" class="px-2 py-1.5 rounded-md bg-[#F1F5F9] hover:bg-slate-700 text-[#334155] text-xs transition">Clear</button>
         </div>
 
-        <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-700/60 text-[11px] font-mono flex flex-wrap justify-between gap-1 text-slate-300">
+        <div class="p-2 rounded-lg bg-white/95 border border-[#E5E7EB] text-[11px] font-mono flex flex-wrap justify-between gap-1 text-[#334155]">
           <span>Mode: <strong id="obs-cur-mode" class="text-cyan-300">LPF / Hamming</strong></span>
           <span>&Delta;SNR: <strong id="obs-cur-dsnr" class="text-emerald-300">+0.00 dB</strong></span>
         </div>
 
-        <div class="rounded-lg border border-slate-700/70 overflow-x-auto bg-slate-950/70">
+        <div class="rounded-lg border border-[#E5E7EB] overflow-x-auto bg-[#F5F6F8]">
           <table class="w-full text-[10px] font-mono text-left border-collapse">
-            <thead class="bg-slate-900 text-slate-300 border-b border-slate-700">
+            <thead class="bg-white/95 text-[#334155] border-b border-[#E5E7EB]">
               <tr>
                 <th class="px-1.5 py-1.5">#</th>
                 <th class="px-1.5 py-1.5">Type/Win</th>
@@ -430,7 +523,7 @@
                 <th class="px-1.5 py-1.5">&Delta;SNR</th>
               </tr>
             </thead>
-            <tbody id="obs-tbody" class="divide-y divide-slate-800 text-slate-200">
+            <tbody id="obs-tbody" class="divide-y divide-slate-800 text-[#1E293B]">
               <tr>
                 <td colspan="7" class="px-2 py-4 text-center text-slate-500 font-sans">Power ON the bench and click "+ Record Reading" to log measurements.</td>
               </tr>
@@ -443,18 +536,18 @@
 
   <!-- FLOATING BOTTOM TELEMETRY HUD -->
   <footer id="bottom-hud" class="fixed bottom-3 left-3 right-3 z-20 pointer-events-none flex flex-wrap items-center justify-between gap-2 transition-all duration-200">
-    <div class="pointer-events-auto flex items-center gap-3 px-3 py-1.5 rounded-lg bg-slate-950/88 backdrop-blur-md border border-slate-700/60 text-[11px] font-mono shadow-lg">
-      <span class="text-slate-400">f<sub>s</sub>=<strong class="text-slate-100">8 kHz</strong></span>
+    <div class="pointer-events-auto flex items-center gap-3 px-3 py-1.5 rounded-lg bg-[#F5F6F8] backdrop-blur-md border border-[#E5E7EB] text-[11px] font-mono shadow-lg">
+      <span class="text-[#64748B]">f<sub>s</sub>=<strong class="text-[#172033]">8 kHz</strong></span>
       <span class="text-slate-600">|</span>
-      <span class="text-slate-400">N<sub>fft</sub>=<strong class="text-slate-100">256</strong></span>
+      <span class="text-[#64748B]">N<sub>fft</sub>=<strong class="text-[#172033]">256</strong></span>
       <span class="text-slate-600">|</span>
-      <span class="text-slate-400">SNR<sub>in</sub>=<strong id="hud-snrin" class="text-amber-300">--</strong></span>
+      <span class="text-[#64748B]">SNR<sub>in</sub>=<strong id="hud-snrin" class="text-amber-300">--</strong></span>
       <span class="text-slate-600">|</span>
-      <span class="text-slate-400">SNR<sub>out</sub>=<strong id="hud-snrout" class="text-cyan-300">--</strong></span>
+      <span class="text-[#64748B]">SNR<sub>out</sub>=<strong id="hud-snrout" class="text-cyan-300">--</strong></span>
       <span class="text-slate-600">|</span>
-      <span class="text-slate-400">&Delta;SNR=<strong id="hud-dsnr" class="text-emerald-300">--</strong></span>
+      <span class="text-[#64748B]">&Delta;SNR=<strong id="hud-dsnr" class="text-emerald-300">--</strong></span>
     </div>
-    <div class="pointer-events-auto hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-950/88 backdrop-blur-md border border-slate-700/60 text-[11px] text-slate-300 shadow-lg">
+    <div class="pointer-events-auto hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#F5F6F8] backdrop-blur-md border border-[#E5E7EB] text-[11px] text-[#334155] shadow-lg">
       <span>Drag: Orbit</span>
       <span class="text-slate-600">&middot;</span>
       <span>Scroll: Zoom</span>

@@ -317,6 +317,99 @@
       padding: 8px 10px;
     }
   </style>
+
+<style id="bh-curve-daylight-theme">
+  /* B-H Curve Gold-Standard Daylight Studio UI Parity (v4.4) */
+  :root {
+    --bg-main: #F5F6F8 !important;
+    --bg-panel: #FFFFFF !important;
+    --bg-card: #FFFFFF !important;
+    --text-primary: #172033 !important;
+    --text-secondary: #64748B !important;
+    --accent: #2563EB !important;
+    --accent-hover: #1D4ED8 !important;
+    --border: #E5E7EB !important;
+    --border-color: #E5E7EB !important;
+  }
+
+  html, body {
+    background-color: #F5F6F8 !important;
+    color: #172033 !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  }
+
+  header,
+  #top-studio-bar,
+  #top-control-bar,
+  #topControlBar {
+    background: #FFFFFF !important;
+    color: #172033 !important;
+    border-bottom: 1px solid #E5E7EB !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+    backdrop-filter: none !important;
+    min-height: 48px !important;
+  }
+
+  header *,
+  #top-studio-bar *,
+  #top-control-bar *,
+  #topControlBar * {
+    border-color: #E5E7EB;
+  }
+
+  /* Left Icon Rail & Feature Drawers */
+  aside,
+  nav#left-rail,
+  #left-feature-rail,
+  #icon-rail,
+  .icon-rail,
+  .left-rail,
+  .studio-rail {
+    background: #FFFFFF !important;
+    color: #172033 !important;
+    border-right: 1px solid #E5E7EB !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  .drawer-panel,
+  .feature-drawer,
+  #drawer-panel,
+  #feature-drawer,
+  #feature-drawer-shell,
+  .studio-drawer {
+    background: rgba(255, 255, 255, 0.97) !important;
+    color: #172033 !important;
+    border-color: #E5E7EB !important;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08) !important;
+    backdrop-filter: blur(10px) !important;
+  }
+
+  /* Subtle scrollbars matching B-H Curve */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+  /* Precision blue sliders matching B-H Curve */
+  input[type=range]::-webkit-slider-runnable-track {
+    background: #E2E8F0 !important;
+    height: 5px !important;
+    border-radius: 999px !important;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    background: #2563EB !important;
+    border: 2px solid #FFFFFF !important;
+    box-shadow: 0 1px 3px rgba(23, 32, 51, 0.25) !important;
+  }
+
+  /* Keep canvas backdrop light daylight studio */
+  #webgl-container,
+  #canvas-container,
+  #three-container {
+    background-color: #ECEEF2 !important;
+  }
+</style>
+
 </head>
 <body>
 
@@ -326,16 +419,16 @@
   <!-- TOP STUDIO CONTROL BAR (NEVER HIDDEN IN FULLSCREEN OR CLEAN VIEW) -->
   <header id="top-control-bar">
     <!-- Experiment Identity -->
-    <div class="flex items-center gap-2 pr-2 border-r border-slate-700/70">
+    <div class="flex items-center gap-2 pr-2 border-r border-[#E5E7EB]">
       <div class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8]"></div>
       <div class="leading-tight">
         <div class="text-[11px] font-bold tracking-wider uppercase text-sky-300">EEPC3201 · EXP 01</div>
-        <div class="text-[10px] text-slate-400 hidden sm:block">PID DC Position Servomotor</div>
+        <div class="text-[10px] text-[#64748B] hidden sm:block">PID DC Position Servomotor</div>
       </div>
     </div>
 
     <!-- Mains Power ON/OFF -->
-    <button id="btn-power" onclick="togglePower()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition bg-slate-800 border-slate-600 text-slate-200 hover:border-emerald-400">
+    <button id="btn-power" onclick="togglePower()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition bg-[#F1F5F9] border-[#CBD5E1] text-[#1E293B] hover:border-emerald-400">
       <span id="power-led" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
       <span id="power-label">POWER OFF</span>
     </button>
@@ -375,19 +468,19 @@
 
     <!-- Studio Inspection Buttons -->
     <div class="flex items-center gap-1 ml-auto">
-      <button id="btn-cutaway" onclick="toggleCutawayQuick()" title="Cutaway View (Internal Gears &amp; Armature)" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 text-slate-200 transition">
+      <button id="btn-cutaway" onclick="toggleCutawayQuick()" title="Cutaway View (Internal Gears &amp; Armature)" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-[#F1F5F9] hover:bg-slate-700 border border-[#CBD5E1] text-[#1E293B] transition">
         Cutaway
       </button>
-      <button id="btn-explode" onclick="toggleExplodeView()" title="Exploded Assembly View" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 text-slate-200 transition">
+      <button id="btn-explode" onclick="toggleExplodeView()" title="Exploded Assembly View" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-[#F1F5F9] hover:bg-slate-700 border border-[#CBD5E1] text-[#1E293B] transition">
         Explode
       </button>
-      <button onclick="resetCameraView()" title="Reset 3D Camera" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 text-slate-200 transition">
+      <button onclick="resetCameraView()" title="Reset 3D Camera" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-[#F1F5F9] hover:bg-slate-700 border border-[#CBD5E1] text-[#1E293B] transition">
         Reset Cam
       </button>
-      <button id="btn-clean" onclick="toggleCleanView()" title="Toggle Clean View (Top Bar Always Visible)" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 text-slate-200 transition">
+      <button id="btn-clean" onclick="toggleCleanView()" title="Toggle Clean View (Top Bar Always Visible)" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-[#F1F5F9] hover:bg-slate-700 border border-[#CBD5E1] text-[#1E293B] transition">
         Clean
       </button>
-      <button id="btn-fullscreen" onclick="toggleFullscreen3D()" title="Fullscreen Studio Mode" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 border border-sky-500/40 text-sky-300 transition">
+      <button id="btn-fullscreen" onclick="toggleFullscreen3D()" title="Fullscreen Studio Mode" class="px-2 py-1.5 rounded-lg text-[11px] font-medium bg-[#F1F5F9] hover:bg-slate-700 border border-sky-500/40 text-sky-300 transition">
         &#x26F6; Full
       </button>
     </div>
@@ -430,46 +523,46 @@
 
   <!-- COLLAPSIBLE DRAWER PANEL -->
   <aside id="drawer-panel">
-    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-700/80 bg-slate-900/70">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-[#E5E7EB] bg-white/95">
       <div>
-        <h2 id="drawer-title" class="text-sm font-bold text-slate-100">Apparatus &amp; Procedure</h2>
-        <p id="drawer-subtitle" class="text-[11px] text-slate-400">BPUT EEPC3201 / ETPC3201 · Sem 5 Control Lab</p>
+        <h2 id="drawer-title" class="text-sm font-bold text-[#172033]">Apparatus &amp; Procedure</h2>
+        <p id="drawer-subtitle" class="text-[11px] text-[#64748B]">BPUT EEPC3201 / ETPC3201 · Sem 5 Control Lab</p>
       </div>
-      <button onclick="closeDrawer()" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-sm" title="Collapse Drawer">&times;</button>
+      <button onclick="closeDrawer()" class="w-7 h-7 rounded-lg bg-[#F1F5F9] hover:bg-slate-700 text-[#334155] flex items-center justify-center text-sm" title="Collapse Drawer">&times;</button>
     </div>
 
     <!-- DRAWER 1: APPARATUS & PROCEDURE -->
     <div id="pane-apparatus" class="drawer-scroll space-y-3.5">
       <div class="metric-card space-y-1.5">
         <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Experiment Aim</div>
-        <p class="text-xs text-slate-300 leading-relaxed">
+        <p class="text-xs text-[#334155] leading-relaxed">
           Analyze the closed-loop time-domain step response and stability margins of a second-order armature-controlled DC position servomotor under P, PI, PD, and PID control laws.
         </p>
       </div>
 
       <div class="metric-card space-y-2">
         <div class="text-[11px] font-bold uppercase tracking-wider text-amber-400">SI Plant &amp; PID Equations</div>
-        <div class="font-mono-tech text-[11px] bg-slate-950/80 p-2.5 rounded-lg border border-slate-700/70 space-y-1 text-slate-200">
+        <div class="font-mono-tech text-[11px] bg-[#F5F6F8] p-2.5 rounded-lg border border-[#E5E7EB] space-y-1 text-[#1E293B]">
           <div>G(s) = K<sub>m</sub> / [s(&tau;<sub>m</sub>s + 1)] = 4.0 / [s(0.25s + 1)]</div>
           <div>u(t) = K<sub>p</sub>e(t) + K<sub>i</sub>&int;e dt + K<sub>d</sub>(de/dt)</div>
           <div class="text-sky-300">Char. Eq: s&sup3; + (4+16K<sub>d</sub>)s&sup2; + 16K<sub>p</sub>s + 16K<sub>i</sub> = 0</div>
           <div class="text-emerald-300">Routh Stability: K<sub>i</sub> &lt; K<sub>p</sub>(4 + 16K<sub>d</sub>)</div>
         </div>
-        <div class="grid grid-cols-3 gap-1.5 text-[10.5px] font-mono-tech text-slate-300 pt-1">
-          <div class="bg-slate-900/80 px-2 py-1 rounded">K<sub>m</sub> = 4.0 rad/s&middot;V</div>
-          <div class="bg-slate-900/80 px-2 py-1 rounded">&tau;<sub>m</sub> = 0.25 s</div>
-          <div class="bg-slate-900/80 px-2 py-1 rounded">V<sub>sat</sub> = &plusmn;24 V</div>
+        <div class="grid grid-cols-3 gap-1.5 text-[10.5px] font-mono-tech text-[#334155] pt-1">
+          <div class="bg-white/95 px-2 py-1 rounded">K<sub>m</sub> = 4.0 rad/s&middot;V</div>
+          <div class="bg-white/95 px-2 py-1 rounded">&tau;<sub>m</sub> = 0.25 s</div>
+          <div class="bg-white/95 px-2 py-1 rounded">V<sub>sat</sub> = &plusmn;24 V</div>
         </div>
       </div>
 
       <!-- Camera Focus Shortcuts -->
       <div class="metric-card space-y-2">
-        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300">3D Bench Camera Focus</div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-[#334155]">3D Bench Camera Focus</div>
         <div class="grid grid-cols-2 gap-1.5">
-          <button onclick="focusEquipment('bench')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/20 border border-slate-700 text-xs text-slate-200 transition">Full ESD Bench</button>
-          <button onclick="focusEquipment('controller')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/20 border border-slate-700 text-xs text-slate-200 transition">PID Trainer Console</button>
-          <button onclick="focusEquipment('servo')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/20 border border-slate-700 text-xs text-slate-200 transition">DC Servomotor Rig</button>
-          <button onclick="focusEquipment('dso')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/20 border border-slate-700 text-xs text-slate-200 transition">3D DSO Oscilloscope</button>
+          <button onclick="focusEquipment('bench')" class="px-2.5 py-1.5 rounded-lg bg-[#F1F5F9] hover:bg-sky-500/20 border border-[#E5E7EB] text-xs text-[#1E293B] transition">Full ESD Bench</button>
+          <button onclick="focusEquipment('controller')" class="px-2.5 py-1.5 rounded-lg bg-[#F1F5F9] hover:bg-sky-500/20 border border-[#E5E7EB] text-xs text-[#1E293B] transition">PID Trainer Console</button>
+          <button onclick="focusEquipment('servo')" class="px-2.5 py-1.5 rounded-lg bg-[#F1F5F9] hover:bg-sky-500/20 border border-[#E5E7EB] text-xs text-[#1E293B] transition">DC Servomotor Rig</button>
+          <button onclick="focusEquipment('dso')" class="px-2.5 py-1.5 rounded-lg bg-[#F1F5F9] hover:bg-sky-500/20 border border-[#E5E7EB] text-xs text-[#1E293B] transition">3D DSO Oscilloscope</button>
         </div>
       </div>
 
@@ -477,19 +570,19 @@
       <div class="metric-card space-y-2">
         <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Standard Control Presets</div>
         <div class="grid grid-cols-1 gap-1.5">
-          <button onclick="applyPreset('overdamped')" class="text-left px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs flex justify-between items-center">
+          <button onclick="applyPreset('overdamped')" class="text-left px-2.5 py-1.5 rounded-lg bg-[#F1F5F9] hover:bg-slate-700 border border-[#E5E7EB] text-xs flex justify-between items-center">
             <span>Overdamped P-Only (&zeta; &gt; 1)</span>
-            <span class="font-mono-tech text-[10px] text-slate-400">0.2 / 0 / 0</span>
+            <span class="font-mono-tech text-[10px] text-[#64748B]">0.2 / 0 / 0</span>
           </button>
-          <button onclick="applyPreset('underdamped')" class="text-left px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs flex justify-between items-center">
+          <button onclick="applyPreset('underdamped')" class="text-left px-2.5 py-1.5 rounded-lg bg-[#F1F5F9] hover:bg-slate-700 border border-[#E5E7EB] text-xs flex justify-between items-center">
             <span>Underdamped P-Only (&zeta; = 0.25)</span>
             <span class="font-mono-tech text-[10px] text-amber-300">4.0 / 0 / 0</span>
           </button>
-          <button onclick="applyPreset('pd')" class="text-left px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs flex justify-between items-center">
+          <button onclick="applyPreset('pd')" class="text-left px-2.5 py-1.5 rounded-lg bg-[#F1F5F9] hover:bg-slate-700 border border-[#E5E7EB] text-xs flex justify-between items-center">
             <span>Critically Damped PD (&zeta; &approx; 0.70)</span>
             <span class="font-mono-tech text-[10px] text-sky-300">4.0 / 0 / 0.45</span>
           </button>
-          <button onclick="applyPreset('pid')" class="text-left px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs flex justify-between items-center">
+          <button onclick="applyPreset('pid')" class="text-left px-2.5 py-1.5 rounded-lg bg-[#F1F5F9] hover:bg-slate-700 border border-[#E5E7EB] text-xs flex justify-between items-center">
             <span>Tuned PID (Fast + Zero e<sub>ss</sub>)</span>
             <span class="font-mono-tech text-[10px] text-emerald-300">6.5 / 2.2 / 0.65</span>
           </button>
@@ -507,13 +600,13 @@
           <span id="val-disturb" class="font-mono-tech text-xs font-bold text-violet-200">0.0 V-eq</span>
         </div>
         <input id="slider-disturb" type="range" min="0" max="4" step="0.2" value="0" class="studio-slider slider-violet w-full" oninput="onControlParamChange('disturb', this.value)" />
-        <p class="text-[10.5px] text-slate-400">Apply a constant shaft load torque to observe steady-state error under P/PD vs. zero e<sub>ss</sub> with Integral action K<sub>i</sub> &gt; 0.</p>
+        <p class="text-[10.5px] text-[#64748B]">Apply a constant shaft load torque to observe steady-state error under P/PD vs. zero e<sub>ss</sub> with Integral action K<sub>i</sub> &gt; 0.</p>
       </div>
 
       <!-- Step-by-step Lab Procedure -->
       <div class="metric-card space-y-1.5">
-        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Lab Procedure</div>
-        <ol class="text-[11.5px] text-slate-300 space-y-1 list-decimal list-inside leading-relaxed">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-[#334155]">Lab Procedure</div>
+        <ol class="text-[11.5px] text-[#334155] space-y-1 list-decimal list-inside leading-relaxed">
           <li>Verify closed-loop wiring in <strong>Drawer 2</strong> (5/5 valid cables).</li>
           <li>Click <strong>POWER ON</strong> in the top studio bar to energize the 24 V servo amplifier.</li>
           <li>Set target angle <strong>&theta;<sub>ref</sub></strong> and gains <strong>K<sub>p</sub>, K<sub>i</sub>, K<sub>d</sub></strong>, then press <strong>Apply Step</strong>.</li>
@@ -530,34 +623,34 @@
           <span class="text-xs font-bold text-emerald-300" id="wiring-status-title">Circuit Validated (5/5)</span>
           <span class="font-mono-tech text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200" id="wiring-badge">READY</span>
         </div>
-        <p id="wiring-status-msg" class="text-[11px] text-slate-300 mt-1">All closed-loop drive, feedback potentiometer, and DSO monitor leads are properly connected.</p>
+        <p id="wiring-status-msg" class="text-[11px] text-[#334155] mt-1">All closed-loop drive, feedback potentiometer, and DSO monitor leads are properly connected.</p>
       </div>
 
       <div class="grid grid-cols-3 gap-1.5">
         <button onclick="autoCompleteWiring()" class="px-2 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">Auto-Wire</button>
         <button onclick="clearAllWires()" class="px-2 py-2 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white text-xs font-semibold transition">Clear All</button>
-        <button id="btn-toggle-wires" onclick="toggle3DWiresVisibility()" class="px-2 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold transition">Hide 3D</button>
+        <button id="btn-toggle-wires" onclick="toggle3DWiresVisibility()" class="px-2 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-[#172033] text-xs font-semibold transition">Hide 3D</button>
       </div>
 
       <div class="metric-card space-y-2">
         <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Interactive Terminal Patching</div>
-        <p class="text-[11px] text-slate-400">Click two terminals below (or directly on the 3D bench binding posts) to connect a draped 3D patch cable. Shorting DRV (+) to GND is blocked automatically.</p>
-        <div id="selected-term-indicator" class="text-[11px] font-mono-tech text-amber-300 bg-slate-950/70 px-2.5 py-1.5 rounded border border-slate-700">
+        <p class="text-[11px] text-[#64748B]">Click two terminals below (or directly on the 3D bench binding posts) to connect a draped 3D patch cable. Shorting DRV (+) to GND is blocked automatically.</p>
+        <div id="selected-term-indicator" class="text-[11px] font-mono-tech text-amber-300 bg-[#F5F6F8] px-2.5 py-1.5 rounded border border-[#E5E7EB]">
           Selected Terminal: None
         </div>
         <div id="terminal-grid" class="grid grid-cols-2 gap-1.5 pt-1"></div>
       </div>
 
       <div class="metric-card space-y-1.5">
-        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Required Closed-Loop Connections</div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-[#334155]">Required Closed-Loop Connections</div>
         <div id="wire-checklist" class="space-y-1.5 text-[11px]"></div>
       </div>
     </div>
 
     <!-- DRAWER 3: LIVE TIME-DOMAIN STEP RESPONSE DSO -->
     <div id="pane-dso" class="drawer-scroll space-y-3 hidden">
-      <div class="rounded-xl overflow-hidden border border-slate-700 bg-slate-950">
-        <div class="flex items-center justify-between px-3 py-1.5 bg-slate-900 border-b border-slate-800 text-[10.5px]">
+      <div class="rounded-xl overflow-hidden border border-[#E5E7EB] bg-[#F5F6F8]">
+        <div class="flex items-center justify-between px-3 py-1.5 bg-white/95 border-b border-[#E5E7EB] text-[10.5px]">
           <span class="font-bold text-sky-300 font-mono-tech">DSO TIME-DOMAIN CAPTURE (0 – 6.0 s)</span>
           <span id="dso-mode-badge" class="font-mono-tech text-emerald-300">TRIGGERED</span>
         </div>
@@ -566,19 +659,19 @@
 
       <!-- Channel Toggles -->
       <div class="flex flex-wrap gap-1.5 text-[11px]">
-        <label class="flex items-center gap-1.5 px-2 py-1 rounded bg-slate-800/90 border border-slate-700 cursor-pointer">
+        <label class="flex items-center gap-1.5 px-2 py-1 rounded bg-[#F1F5F9] border border-[#E5E7EB] cursor-pointer">
           <input type="checkbox" id="chk-ref" checked onchange="drawDSO()" class="accent-amber-400" />
           <span class="text-amber-300 font-mono-tech">&theta;<sub>ref</sub>(t)</span>
         </label>
-        <label class="flex items-center gap-1.5 px-2 py-1 rounded bg-slate-800/90 border border-slate-700 cursor-pointer">
+        <label class="flex items-center gap-1.5 px-2 py-1 rounded bg-[#F1F5F9] border border-[#E5E7EB] cursor-pointer">
           <input type="checkbox" id="chk-theta" checked onchange="drawDSO()" class="accent-sky-400" />
           <span class="text-sky-300 font-mono-tech">&theta;(t)</span>
         </label>
-        <label class="flex items-center gap-1.5 px-2 py-1 rounded bg-slate-800/90 border border-slate-700 cursor-pointer">
+        <label class="flex items-center gap-1.5 px-2 py-1 rounded bg-[#F1F5F9] border border-[#E5E7EB] cursor-pointer">
           <input type="checkbox" id="chk-err" checked onchange="drawDSO()" class="accent-rose-400" />
           <span class="text-rose-300 font-mono-tech">e(t)</span>
         </label>
-        <label class="flex items-center gap-1.5 px-2 py-1 rounded bg-slate-800/90 border border-slate-700 cursor-pointer">
+        <label class="flex items-center gap-1.5 px-2 py-1 rounded bg-[#F1F5F9] border border-[#E5E7EB] cursor-pointer">
           <input type="checkbox" id="chk-u" onchange="drawDSO()" class="accent-emerald-400" />
           <span class="text-emerald-300 font-mono-tech">u(t) [V]</span>
         </label>
@@ -587,27 +680,27 @@
       <!-- Step-Response Specifications Grid -->
       <div class="grid grid-cols-2 gap-2 font-mono-tech">
         <div class="metric-card">
-          <div class="text-[10px] text-slate-400 uppercase">Rise Time (t<sub>r</sub>)</div>
+          <div class="text-[10px] text-[#64748B] uppercase">Rise Time (t<sub>r</sub>)</div>
           <div id="m-tr" class="text-sm font-bold text-sky-300 mt-0.5">—</div>
         </div>
         <div class="metric-card">
-          <div class="text-[10px] text-slate-400 uppercase">Peak Time (t<sub>p</sub>)</div>
+          <div class="text-[10px] text-[#64748B] uppercase">Peak Time (t<sub>p</sub>)</div>
           <div id="m-tp" class="text-sm font-bold text-amber-300 mt-0.5">—</div>
         </div>
         <div class="metric-card">
-          <div class="text-[10px] text-slate-400 uppercase">Max Overshoot (%M<sub>p</sub>)</div>
+          <div class="text-[10px] text-[#64748B] uppercase">Max Overshoot (%M<sub>p</sub>)</div>
           <div id="m-mp" class="text-sm font-bold text-rose-300 mt-0.5">—</div>
         </div>
         <div class="metric-card">
-          <div class="text-[10px] text-slate-400 uppercase">Settling Time t<sub>s</sub> (2%)</div>
+          <div class="text-[10px] text-[#64748B] uppercase">Settling Time t<sub>s</sub> (2%)</div>
           <div id="m-ts" class="text-sm font-bold text-emerald-300 mt-0.5">—</div>
         </div>
         <div class="metric-card">
-          <div class="text-[10px] text-slate-400 uppercase">Steady-State Error (e<sub>ss</sub>)</div>
-          <div id="m-ess" class="text-sm font-bold text-slate-100 mt-0.5">—</div>
+          <div class="text-[10px] text-[#64748B] uppercase">Steady-State Error (e<sub>ss</sub>)</div>
+          <div id="m-ess" class="text-sm font-bold text-[#172033] mt-0.5">—</div>
         </div>
         <div class="metric-card">
-          <div class="text-[10px] text-slate-400 uppercase">Damping Ratio (&zeta;)</div>
+          <div class="text-[10px] text-[#64748B] uppercase">Damping Ratio (&zeta;)</div>
           <div id="m-zeta" class="text-sm font-bold text-violet-300 mt-0.5">—</div>
         </div>
       </div>
@@ -619,13 +712,13 @@
 
     <!-- DRAWER 4: ROOT-LOCUS & BODE STABILITY MARGIN PLOT -->
     <div id="pane-stability" class="drawer-scroll space-y-3 hidden">
-      <div class="grid grid-cols-2 gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-700">
+      <div class="grid grid-cols-2 gap-1.5 bg-white/95 p-1 rounded-xl border border-[#E5E7EB]">
         <button id="tab-rlocus" onclick="setStabilityTab('rlocus')" class="py-1.5 rounded-lg text-xs font-semibold bg-sky-500/25 text-sky-300 border border-sky-500/40">s-Plane Root-Locus</button>
-        <button id="tab-bode" onclick="setStabilityTab('bode')" class="py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200">Bode Margins</button>
+        <button id="tab-bode" onclick="setStabilityTab('bode')" class="py-1.5 rounded-lg text-xs font-semibold text-[#64748B] hover:text-[#1E293B]">Bode Margins</button>
       </div>
 
-      <div class="rounded-xl overflow-hidden border border-slate-700 bg-slate-950">
-        <div class="flex items-center justify-between px-3 py-1.5 bg-slate-900 border-b border-slate-800 text-[10.5px]">
+      <div class="rounded-xl overflow-hidden border border-[#E5E7EB] bg-[#F5F6F8]">
+        <div class="flex items-center justify-between px-3 py-1.5 bg-white/95 border-b border-[#E5E7EB] text-[10.5px]">
           <span id="stab-canvas-title" class="font-bold text-sky-300 font-mono-tech">s-PLANE ROOT-LOCUS &amp; POLES</span>
           <span id="stab-status-pill" class="font-mono-tech text-emerald-300">STABLE</span>
         </div>
@@ -635,22 +728,22 @@
       <!-- Routh-Hurwitz & Margins Summary -->
       <div class="metric-card space-y-2 font-mono-tech text-[11px]">
         <div class="flex justify-between">
-          <span class="text-slate-400">Routh Criterion:</span>
+          <span class="text-[#64748B]">Routh Criterion:</span>
           <span id="routh-eval" class="text-emerald-300 font-bold">PASS</span>
         </div>
-        <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-700/70">
+        <div class="grid grid-cols-2 gap-2 pt-1 border-t border-[#E5E7EB]">
           <div>
-            <div class="text-[10px] text-slate-400">Gain Margin (GM)</div>
+            <div class="text-[10px] text-[#64748B]">Gain Margin (GM)</div>
             <div id="m-gm" class="text-xs font-bold text-amber-300">—</div>
           </div>
           <div>
-            <div class="text-[10px] text-slate-400">Phase Margin (PM)</div>
+            <div class="text-[10px] text-[#64748B]">Phase Margin (PM)</div>
             <div id="m-pm" class="text-xs font-bold text-sky-300">—</div>
           </div>
         </div>
-        <div class="pt-1 border-t border-slate-700/70">
-          <div class="text-[10px] text-slate-400 mb-0.5">Closed-Loop Poles (p<sub>1</sub>, p<sub>2</sub>, p<sub>3</sub>):</div>
-          <div id="m-poles" class="text-[10.5px] text-slate-200 leading-relaxed">—</div>
+        <div class="pt-1 border-t border-[#E5E7EB]">
+          <div class="text-[10px] text-[#64748B] mb-0.5">Closed-Loop Poles (p<sub>1</sub>, p<sub>2</sub>, p<sub>3</sub>):</div>
+          <div id="m-poles" class="text-[10.5px] text-[#1E293B] leading-relaxed">—</div>
         </div>
       </div>
     </div>
@@ -660,13 +753,13 @@
       <div class="flex gap-2">
         <button onclick="recordObservation()" class="flex-1 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition">+ Record Reading</button>
         <button onclick="exportCSV()" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">Export CSV</button>
-        <button onclick="clearObservations()" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-rose-700 text-slate-200 text-xs font-medium transition">Clear</button>
+        <button onclick="clearObservations()" class="px-2.5 py-2 rounded-lg bg-[#F1F5F9] hover:bg-rose-700 text-[#1E293B] text-xs font-medium transition">Clear</button>
       </div>
 
-      <div class="rounded-xl border border-slate-700 overflow-x-auto bg-slate-950/80">
+      <div class="rounded-xl border border-[#E5E7EB] overflow-x-auto bg-[#F5F6F8]">
         <table class="w-full text-left border-collapse font-mono-tech text-[10px]">
           <thead>
-            <tr class="bg-slate-900 text-slate-300 border-b border-slate-700">
+            <tr class="bg-white/95 text-[#334155] border-b border-[#E5E7EB]">
               <th class="p-1.5">#</th>
               <th class="p-1.5">K<sub>p</sub>/K<sub>i</sub>/K<sub>d</sub></th>
               <th class="p-1.5">&theta;<sub>ref</sub></th>
@@ -677,10 +770,10 @@
               <th class="p-1.5">&zeta;</th>
             </tr>
           </thead>
-          <tbody id="obs-tbody" class="divide-y divide-slate-800 text-slate-200"></tbody>
+          <tbody id="obs-tbody" class="divide-y divide-slate-800 text-[#1E293B]"></tbody>
         </table>
       </div>
-      <p class="text-[10.5px] text-slate-400 leading-relaxed">
+      <p class="text-[10.5px] text-[#64748B] leading-relaxed">
         Record trials across P-only, PD, PI, and PID gain settings to compare rise time, overshoot, settling time, and steady-state error for your BPUT Control System lab report.
       </p>
     </div>
@@ -688,15 +781,15 @@
 
   <!-- VIEWPORT LIVE TELEMETRY HUD (BOTTOM-RIGHT) -->
   <div id="viewport-hud" class="font-mono-tech">
-    <div class="flex items-center justify-between gap-4 border-b border-slate-700/70 pb-1.5 mb-1.5">
+    <div class="flex items-center justify-between gap-4 border-b border-[#E5E7EB] pb-1.5 mb-1.5">
       <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Live Servo Telemetry</span>
-      <span id="hud-state" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">STANDBY</span>
+      <span id="hud-state" class="text-[10px] px-1.5 py-0.5 rounded bg-[#F1F5F9] text-[#334155]">STANDBY</span>
     </div>
     <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px]">
-      <div class="text-slate-400">&theta;(t): <span id="hud-theta" class="text-sky-300 font-bold">0.0&deg;</span></div>
-      <div class="text-slate-400">&theta;<sub>ref</sub>: <span id="hud-ref" class="text-amber-300 font-bold">90.0&deg;</span></div>
-      <div class="text-slate-400">e(t): <span id="hud-err" class="text-rose-300 font-bold">90.0&deg;</span></div>
-      <div class="text-slate-400">u(t): <span id="hud-u" class="text-emerald-300 font-bold">0.00 V</span></div>
+      <div class="text-[#64748B]">&theta;(t): <span id="hud-theta" class="text-sky-300 font-bold">0.0&deg;</span></div>
+      <div class="text-[#64748B]">&theta;<sub>ref</sub>: <span id="hud-ref" class="text-amber-300 font-bold">90.0&deg;</span></div>
+      <div class="text-[#64748B]">e(t): <span id="hud-err" class="text-rose-300 font-bold">90.0&deg;</span></div>
+      <div class="text-[#64748B]">u(t): <span id="hud-u" class="text-emerald-300 font-bold">0.00 V</span></div>
     </div>
   </div>
 

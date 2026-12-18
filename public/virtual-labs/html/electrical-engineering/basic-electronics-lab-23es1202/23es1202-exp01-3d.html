@@ -237,6 +237,99 @@
       #bottom-telemetry { left: 12px; }
     }
   </style>
+
+<style id="bh-curve-daylight-theme">
+  /* B-H Curve Gold-Standard Daylight Studio UI Parity (v4.4) */
+  :root {
+    --bg-main: #F5F6F8 !important;
+    --bg-panel: #FFFFFF !important;
+    --bg-card: #FFFFFF !important;
+    --text-primary: #172033 !important;
+    --text-secondary: #64748B !important;
+    --accent: #2563EB !important;
+    --accent-hover: #1D4ED8 !important;
+    --border: #E5E7EB !important;
+    --border-color: #E5E7EB !important;
+  }
+
+  html, body {
+    background-color: #F5F6F8 !important;
+    color: #172033 !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  }
+
+  header,
+  #top-studio-bar,
+  #top-control-bar,
+  #topControlBar {
+    background: #FFFFFF !important;
+    color: #172033 !important;
+    border-bottom: 1px solid #E5E7EB !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+    backdrop-filter: none !important;
+    min-height: 48px !important;
+  }
+
+  header *,
+  #top-studio-bar *,
+  #top-control-bar *,
+  #topControlBar * {
+    border-color: #E5E7EB;
+  }
+
+  /* Left Icon Rail & Feature Drawers */
+  aside,
+  nav#left-rail,
+  #left-feature-rail,
+  #icon-rail,
+  .icon-rail,
+  .left-rail,
+  .studio-rail {
+    background: #FFFFFF !important;
+    color: #172033 !important;
+    border-right: 1px solid #E5E7EB !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+  }
+
+  .drawer-panel,
+  .feature-drawer,
+  #drawer-panel,
+  #feature-drawer,
+  #feature-drawer-shell,
+  .studio-drawer {
+    background: rgba(255, 255, 255, 0.97) !important;
+    color: #172033 !important;
+    border-color: #E5E7EB !important;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08) !important;
+    backdrop-filter: blur(10px) !important;
+  }
+
+  /* Subtle scrollbars matching B-H Curve */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+  /* Precision blue sliders matching B-H Curve */
+  input[type=range]::-webkit-slider-runnable-track {
+    background: #E2E8F0 !important;
+    height: 5px !important;
+    border-radius: 999px !important;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    background: #2563EB !important;
+    border: 2px solid #FFFFFF !important;
+    box-shadow: 0 1px 3px rgba(23, 32, 51, 0.25) !important;
+  }
+
+  /* Keep canvas backdrop light daylight studio */
+  #webgl-container,
+  #canvas-container,
+  #three-container {
+    background-color: #ECEEF2 !important;
+  }
+</style>
+
 </head>
 <body>
   <!-- 3D WebGL Studio Canvas -->
@@ -245,12 +338,12 @@
   <!-- 3D Raycaster Tooltip -->
   <div id="raycast-tooltip">
     <div id="tt-title" class="font-semibold text-sky-300 text-xs"></div>
-    <div id="tt-sub" class="text-[11px] text-slate-300 mt-0.5"></div>
+    <div id="tt-sub" class="text-[11px] text-[#334155] mt-0.5"></div>
     <div id="tt-val" class="font-mono-tech text-[11px] text-emerald-300 mt-1"></div>
   </div>
 
   <!-- Toast Banner -->
-  <div id="status-toast" class="px-4 py-2 rounded-xl border text-xs font-medium shadow-2xl backdrop-blur-md bg-slate-900/95 border-sky-500/40 text-slate-100"></div>
+  <div id="status-toast" class="px-4 py-2 rounded-xl border text-xs font-medium shadow-2xl backdrop-blur-md bg-white/95 border-sky-500/40 text-[#172033]"></div>
 
   <!-- ===================================================================== -->
   <!-- TOP STUDIO CONTROL BAR (ALWAYS VISIBLE IN NORMAL, CLEAN & FULLSCREEN) -->
@@ -266,20 +359,20 @@
       <div class="leading-tight truncate">
         <div class="flex items-center gap-1.5">
           <span class="text-[10px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30">BPUT 23ES1202 · EXP 01</span>
-          <span class="hidden xl:inline text-[10px] font-semibold text-slate-400">NEXORA 3D LAB</span>
+          <span class="hidden xl:inline text-[10px] font-semibold text-[#64748B]">NEXORA 3D LAB</span>
         </div>
-        <h1 class="text-xs sm:text-sm font-bold text-slate-100 truncate">P-N Junction, Zener Diode &amp; Bridge Rectifier</h1>
+        <h1 class="text-xs sm:text-sm font-bold text-[#172033] truncate">P-N Junction, Zener Diode &amp; Bridge Rectifier</h1>
       </div>
     </div>
 
     <!-- Primary Experiment Mode + Power + Sliders (NEVER HIDDEN) -->
     <div class="flex flex-wrap items-center gap-2 sm:gap-3">
       <!-- Mode Selector -->
-      <div class="flex items-center bg-slate-900/90 border border-slate-700/70 rounded-lg p-0.5 text-[11px] font-semibold">
+      <div class="flex items-center bg-white/95 border border-[#E5E7EB] rounded-lg p-0.5 text-[11px] font-semibold">
         <button id="mode-pn-fwd" onclick="setExperimentMode('pn_fwd')" class="mode-pill px-2 py-1 rounded-md transition bg-sky-500 text-slate-950">PN Fwd</button>
-        <button id="mode-pn-rev" onclick="setExperimentMode('pn_rev')" class="mode-pill px-2 py-1 rounded-md transition text-slate-300 hover:text-white">PN Rev</button>
-        <button id="mode-zener" onclick="setExperimentMode('zener')" class="mode-pill px-2 py-1 rounded-md transition text-slate-300 hover:text-white">Zener 5.1V</button>
-        <button id="mode-bridge" onclick="setExperimentMode('bridge')" class="mode-pill px-2 py-1 rounded-md transition text-slate-300 hover:text-white">Bridge Rect</button>
+        <button id="mode-pn-rev" onclick="setExperimentMode('pn_rev')" class="mode-pill px-2 py-1 rounded-md transition text-[#334155] hover:text-white">PN Rev</button>
+        <button id="mode-zener" onclick="setExperimentMode('zener')" class="mode-pill px-2 py-1 rounded-md transition text-[#334155] hover:text-white">Zener 5.1V</button>
+        <button id="mode-bridge" onclick="setExperimentMode('bridge')" class="mode-pill px-2 py-1 rounded-md transition text-[#334155] hover:text-white">Bridge Rect</button>
       </div>
 
       <!-- Power ON/OFF Button -->
@@ -289,23 +382,23 @@
       </button>
 
       <!-- Supply Voltage Slider -->
-      <div class="flex items-center gap-2 bg-slate-900/85 border border-slate-700/70 rounded-lg px-2.5 py-1">
-        <label for="slider-voltage" id="lbl-voltage-title" class="text-[10px] font-semibold text-slate-400 uppercase whitespace-nowrap">V_S (DC)</label>
+      <div class="flex items-center gap-2 bg-white/95 border border-[#E5E7EB] rounded-lg px-2.5 py-1">
+        <label for="slider-voltage" id="lbl-voltage-title" class="text-[10px] font-semibold text-[#64748B] uppercase whitespace-nowrap">V_S (DC)</label>
         <input id="slider-voltage" type="range" min="0" max="15" step="0.05" value="0.70" class="studio-slider w-20 sm:w-28" oninput="onVoltageSlider(this.value)" />
         <span id="readout-voltage" class="font-mono-tech text-xs font-bold text-sky-300 w-14 text-right">0.70 V</span>
       </div>
 
       <!-- Filter Capacitor Slider (Bridge Mode) / Material Switch (Diode Mode) -->
-      <div id="ctrl-capacitor-wrap" class="flex items-center gap-2 bg-slate-900/85 border border-slate-700/70 rounded-lg px-2.5 py-1">
+      <div id="ctrl-capacitor-wrap" class="flex items-center gap-2 bg-white/95 border border-[#E5E7EB] rounded-lg px-2.5 py-1">
         <button id="btn-cap-toggle" onclick="toggleFilterCapacitor()" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40 whitespace-nowrap" title="Toggle Capacitive Filter">C: ON</button>
         <input id="slider-cap" type="range" min="0" max="6" step="1" value="3" class="studio-slider studio-slider-amber w-16 sm:w-24" oninput="onCapacitorSlider(this.value)" />
         <span id="readout-cap" class="font-mono-tech text-xs font-bold text-amber-300 w-16 text-right">100 µF</span>
       </div>
 
       <!-- Si / Ge Selector (visible in PN modes) -->
-      <div id="ctrl-material-wrap" class="hidden sm:flex items-center bg-slate-900/85 border border-slate-700/70 rounded-lg p-0.5 text-[10px] font-bold">
+      <div id="ctrl-material-wrap" class="hidden sm:flex items-center bg-white/95 border border-[#E5E7EB] rounded-lg p-0.5 text-[10px] font-bold">
         <button id="mat-si" onclick="setDiodeMaterial('Si')" class="px-2 py-1 rounded bg-emerald-500/25 text-emerald-300 border border-emerald-400/40">Si 0.7V</button>
-        <button id="mat-ge" onclick="setDiodeMaterial('Ge')" class="px-2 py-1 rounded text-slate-400 hover:text-white">Ge 0.3V</button>
+        <button id="mat-ge" onclick="setDiodeMaterial('Ge')" class="px-2 py-1 rounded text-[#64748B] hover:text-white">Ge 0.3V</button>
       </div>
 
       <!-- Studio Actions: Record, Clean View, Fullscreen -->
@@ -313,10 +406,10 @@
         <button onclick="recordObservation()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/30 transition" title="Record current point to Observation Table">
           + Record
         </button>
-        <button id="btn-clean-view" onclick="toggleCleanView()" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 border border-slate-600/60 text-slate-200 hover:border-sky-400/60 transition" title="Toggle Clean 3D View (keeps top controls visible)">
+        <button id="btn-clean-view" onclick="toggleCleanView()" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-[#F1F5F9] border border-[#CBD5E1] text-[#1E293B] hover:border-sky-400/60 transition" title="Toggle Clean 3D View (keeps top controls visible)">
           Clean
         </button>
-        <button id="btn-fullscreen" onclick="toggleFullscreen3D()" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 border border-slate-600/60 text-slate-200 hover:border-sky-400/60 transition" title="Toggle Fullscreen (keeps top controls visible)">
+        <button id="btn-fullscreen" onclick="toggleFullscreen3D()" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-[#F1F5F9] border border-[#CBD5E1] text-[#1E293B] hover:border-sky-400/60 transition" title="Toggle Fullscreen (keeps top controls visible)">
           ⛶ Full
         </button>
       </div>
@@ -353,26 +446,26 @@
   <!-- RIGHT 3D STUDIO INSPECTION CONTROLS                                   -->
   <!-- ===================================================================== -->
   <aside id="right-view-controls">
-    <button id="btn-cutaway" onclick="toggleCutawayView()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-900/90 border border-slate-700/80 text-slate-200 hover:border-sky-400 transition backdrop-blur-md shadow-lg" title="Cutaway P-N Junction &amp; Depletion Layer">
+    <button id="btn-cutaway" onclick="toggleCutawayView()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white/95 border border-[#E5E7EB] text-[#1E293B] hover:border-sky-400 transition backdrop-blur-md shadow-lg" title="Cutaway P-N Junction &amp; Depletion Layer">
       ✂ Cutaway
     </button>
-    <button id="btn-explode" onclick="toggleExplodedView()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-900/90 border border-slate-700/80 text-slate-200 hover:border-amber-400 transition backdrop-blur-md shadow-lg" title="Explode Apparatus Assemblies">
+    <button id="btn-explode" onclick="toggleExplodedView()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white/95 border border-[#E5E7EB] text-[#1E293B] hover:border-amber-400 transition backdrop-blur-md shadow-lg" title="Explode Apparatus Assemblies">
       ⇳ Explode
     </button>
-    <button onclick="resetCameraView()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-900/90 border border-slate-700/80 text-slate-200 hover:border-sky-400 transition backdrop-blur-md shadow-lg" title="Reset 3D Camera">
+    <button onclick="resetCameraView()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white/95 border border-[#E5E7EB] text-[#1E293B] hover:border-sky-400 transition backdrop-blur-md shadow-lg" title="Reset 3D Camera">
       ↺ Reset View
     </button>
     <div class="flex gap-1">
-      <button onclick="nudgeZoom(-1.1)" class="flex-1 py-1 rounded-lg text-xs font-bold bg-slate-900/90 border border-slate-700/80 text-slate-200 hover:border-sky-400">+</button>
-      <button onclick="nudgeZoom(1.1)" class="flex-1 py-1 rounded-lg text-xs font-bold bg-slate-900/90 border border-slate-700/80 text-slate-200 hover:border-sky-400">−</button>
+      <button onclick="nudgeZoom(-1.1)" class="flex-1 py-1 rounded-lg text-xs font-bold bg-white/95 border border-[#E5E7EB] text-[#1E293B] hover:border-sky-400">+</button>
+      <button onclick="nudgeZoom(1.1)" class="flex-1 py-1 rounded-lg text-xs font-bold bg-white/95 border border-[#E5E7EB] text-[#1E293B] hover:border-sky-400">−</button>
     </div>
-    <div class="mt-1 bg-slate-900/85 border border-slate-700/70 rounded-lg p-1.5 flex flex-col gap-1 text-[10px] font-semibold text-slate-300 backdrop-blur-md">
+    <div class="mt-1 bg-white/95 border border-[#E5E7EB] rounded-lg p-1.5 flex flex-col gap-1 text-[10px] font-semibold text-[#334155] backdrop-blur-md">
       <div class="text-[9px] uppercase tracking-wider text-slate-500 px-1">Focus</div>
-      <button onclick="focusEquipment('bench')" class="text-left px-1.5 py-0.5 rounded hover:bg-slate-800 hover:text-sky-300">Bench Overview</button>
-      <button onclick="focusEquipment('psu')" class="text-left px-1.5 py-0.5 rounded hover:bg-slate-800 hover:text-sky-300">Power Supply</button>
-      <button onclick="focusEquipment('breadboard')" class="text-left px-1.5 py-0.5 rounded hover:bg-slate-800 hover:text-sky-300">Breadboard &amp; P-N</button>
-      <button onclick="focusEquipment('dmm')" class="text-left px-1.5 py-0.5 rounded hover:bg-slate-800 hover:text-sky-300">Multimeters</button>
-      <button onclick="focusEquipment('dso')" class="text-left px-1.5 py-0.5 rounded hover:bg-slate-800 hover:text-sky-300">Dual-Ch DSO</button>
+      <button onclick="focusEquipment('bench')" class="text-left px-1.5 py-0.5 rounded hover:bg-[#F1F5F9] hover:text-sky-300">Bench Overview</button>
+      <button onclick="focusEquipment('psu')" class="text-left px-1.5 py-0.5 rounded hover:bg-[#F1F5F9] hover:text-sky-300">Power Supply</button>
+      <button onclick="focusEquipment('breadboard')" class="text-left px-1.5 py-0.5 rounded hover:bg-[#F1F5F9] hover:text-sky-300">Breadboard &amp; P-N</button>
+      <button onclick="focusEquipment('dmm')" class="text-left px-1.5 py-0.5 rounded hover:bg-[#F1F5F9] hover:text-sky-300">Multimeters</button>
+      <button onclick="focusEquipment('dso')" class="text-left px-1.5 py-0.5 rounded hover:bg-[#F1F5F9] hover:text-sky-300">Dual-Ch DSO</button>
     </div>
   </aside>
 
@@ -381,12 +474,12 @@
   <!-- ===================================================================== -->
   <section id="studio-drawer">
     <!-- Drawer Header -->
-    <div class="px-4 py-3 border-b border-slate-700/60 flex items-center justify-between bg-slate-900/60">
+    <div class="px-4 py-3 border-b border-[#E5E7EB] flex items-center justify-between bg-white/95">
       <div>
-        <h2 id="drawer-title" class="text-sm font-bold text-slate-100">Apparatus &amp; Procedure</h2>
-        <p id="drawer-subtitle" class="text-[11px] text-slate-400">BPUT 23ES1202 · Basic Electronics Laboratory</p>
+        <h2 id="drawer-title" class="text-sm font-bold text-[#172033]">Apparatus &amp; Procedure</h2>
+        <p id="drawer-subtitle" class="text-[11px] text-[#64748B]">BPUT 23ES1202 · Basic Electronics Laboratory</p>
       </div>
-      <button onclick="closeDrawer()" class="w-7 h-7 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-sm" title="Collapse Drawer">✕</button>
+      <button onclick="closeDrawer()" class="w-7 h-7 rounded-lg bg-[#F1F5F9] hover:bg-slate-700 text-[#334155] flex items-center justify-center text-sm" title="Collapse Drawer">✕</button>
     </div>
 
     <!-- Drawer Content Panels -->
@@ -396,40 +489,40 @@
       <div id="panel-apparatus" class="drawer-panel space-y-4">
         <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-400/25">
           <div class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Aim of Experiment</div>
-          <p class="text-xs text-slate-200 mt-1 leading-relaxed">
+          <p class="text-xs text-[#1E293B] mt-1 leading-relaxed">
             Study forward &amp; reverse V-I characteristics of a P-N junction diode (1N4007 Si / OA79 Ge), determine Zener reverse breakdown voltage ($V_Z = 5.1\,\text{V}$, $r_z = 8\,\Omega$), and analyze a 50 Hz Full-Wave Bridge Rectifier with and without capacitive filtering.
           </p>
         </div>
 
         <div>
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Apparatus &amp; Ratings (Click to Focus)</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748B] mb-2">Apparatus &amp; Ratings (Click to Focus)</div>
           <div class="space-y-1.5 text-xs">
-            <button onclick="focusEquipment('psu')" class="w-full text-left p-2 rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-slate-700/60 flex justify-between items-center">
-              <span class="font-medium text-slate-200">Regulated DC / 12V AC Supply</span>
+            <button onclick="focusEquipment('psu')" class="w-full text-left p-2 rounded-lg bg-[#F1F5F9] hover:bg-[#F1F5F9] border border-[#E5E7EB] flex justify-between items-center">
+              <span class="font-medium text-[#1E293B]">Regulated DC / 12V AC Supply</span>
               <span class="font-mono-tech text-[10px] text-sky-300">0–15V DC / 12Vpk 50Hz</span>
             </button>
-            <button onclick="focusEquipment('breadboard')" class="w-full text-left p-2 rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-slate-700/60 flex justify-between items-center">
-              <span class="font-medium text-slate-200">4× 1N4007 Si Diodes + 1N4733A Zener</span>
+            <button onclick="focusEquipment('breadboard')" class="w-full text-left p-2 rounded-lg bg-[#F1F5F9] hover:bg-[#F1F5F9] border border-[#E5E7EB] flex justify-between items-center">
+              <span class="font-medium text-[#1E293B]">4× 1N4007 Si Diodes + 1N4733A Zener</span>
               <span class="font-mono-tech text-[10px] text-emerald-300">0.7V Knee · 5.1V Zener</span>
             </button>
-            <button onclick="focusEquipment('breadboard')" class="w-full text-left p-2 rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-slate-700/60 flex justify-between items-center">
-              <span class="font-medium text-slate-200">Resistors &amp; Electrolytic Filter Cap</span>
+            <button onclick="focusEquipment('breadboard')" class="w-full text-left p-2 rounded-lg bg-[#F1F5F9] hover:bg-[#F1F5F9] border border-[#E5E7EB] flex justify-between items-center">
+              <span class="font-medium text-[#1E293B]">Resistors &amp; Electrolytic Filter Cap</span>
               <span class="font-mono-tech text-[10px] text-amber-300">Rs=220Ω · RL=1kΩ · 10–1000µF</span>
             </button>
-            <button onclick="focusEquipment('dmm')" class="w-full text-left p-2 rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-slate-700/60 flex justify-between items-center">
-              <span class="font-medium text-slate-200">Dual Digital Multimeters (V_D, I_D)</span>
+            <button onclick="focusEquipment('dmm')" class="w-full text-left p-2 rounded-lg bg-[#F1F5F9] hover:bg-[#F1F5F9] border border-[#E5E7EB] flex justify-between items-center">
+              <span class="font-medium text-[#1E293B]">Dual Digital Multimeters (V_D, I_D)</span>
               <span class="font-mono-tech text-[10px] text-sky-300">0–20V · µA/mA Auto</span>
             </button>
-            <button onclick="focusEquipment('dso')" class="w-full text-left p-2 rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-slate-700/60 flex justify-between items-center">
-              <span class="font-medium text-slate-200">Dual-Channel DSO (100 MHz)</span>
+            <button onclick="focusEquipment('dso')" class="w-full text-left p-2 rounded-lg bg-[#F1F5F9] hover:bg-[#F1F5F9] border border-[#E5E7EB] flex justify-between items-center">
+              <span class="font-medium text-[#1E293B]">Dual-Channel DSO (100 MHz)</span>
               <span class="font-mono-tech text-[10px] text-cyan-300">Ch1 Vin · Ch2 Vout</span>
             </button>
           </div>
         </div>
 
         <div>
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Governing SI Equations</div>
-          <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-700/70 font-mono-tech text-[11px] text-slate-200 space-y-1.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748B] mb-2">Governing SI Equations</div>
+          <div class="p-3 rounded-xl bg-white/95 border border-[#E5E7EB] font-mono-tech text-[11px] text-[#1E293B] space-y-1.5">
             <div><span class="text-sky-400">Shockley:</span> I_D = I_s (e^(V_D / η·V_T) − 1)</div>
             <div><span class="text-emerald-400">Zener:</span> V_D = −(V_Z + I_Z·r_z), V_Z = 5.1 V, r_z = 8 Ω</div>
             <div><span class="text-amber-400">Ripple γ:</span> γ = 1 / (4√3 · f · R_L · C)</div>
@@ -438,8 +531,8 @@
         </div>
 
         <div>
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Guided Lab Procedure</div>
-          <ol class="space-y-1.5 text-xs text-slate-300 list-decimal list-inside">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748B] mb-2">Guided Lab Procedure</div>
+          <ol class="space-y-1.5 text-xs text-[#334155] list-decimal list-inside">
             <li>Open <b class="text-sky-300">Wire</b> drawer and verify connections (or click <b>Auto-Wire</b>).</li>
             <li>Select <b>PN Fwd</b>, turn <b>POWER ON</b>, sweep V_S from 0 to 10 V, and observe the 0.7 V knee &amp; narrowing depletion zone in <b>Cutaway</b>.</li>
             <li>Switch to <b>Zener 5.1V</b>, increase V_S past 5.1 V to observe sharp breakdown clamping at V_D ≈ −5.1 V.</li>
@@ -451,18 +544,18 @@
 
       <!-- PANEL 2: INTERACTIVE BREADBOARD WIRING -->
       <div id="panel-wiring" class="drawer-panel hidden space-y-3">
-        <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700/70">
+        <div class="p-3 rounded-xl bg-[#F1F5F9] border border-[#E5E7EB]">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-200">Circuit Validation Status</span>
+            <span class="text-xs font-bold text-[#1E293B]">Circuit Validation Status</span>
             <span id="wire-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">VERIFIED (6/6)</span>
           </div>
-          <p id="wire-status-msg" class="text-[11px] text-slate-400 mt-1">All 6 laboratory leads are properly connected with valid polarity.</p>
+          <p id="wire-status-msg" class="text-[11px] text-[#64748B] mt-1">All 6 laboratory leads are properly connected with valid polarity.</p>
         </div>
 
         <div class="grid grid-cols-3 gap-2">
           <button onclick="autoCompleteWiring()" class="py-2 px-2 rounded-lg text-xs font-bold bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/30">Auto-Wire</button>
           <button onclick="clearAllWires()" class="py-2 px-2 rounded-lg text-xs font-bold bg-rose-500/15 border border-rose-400/40 text-rose-300 hover:bg-rose-500/25">Clear All</button>
-          <button id="btn-toggle-3d-wires" onclick="toggle3DWiresVisibility()" class="py-2 px-2 rounded-lg text-xs font-bold bg-slate-800 border border-slate-600 text-slate-200 hover:border-sky-400">Hide 3D</button>
+          <button id="btn-toggle-3d-wires" onclick="toggle3DWiresVisibility()" class="py-2 px-2 rounded-lg text-xs font-bold bg-[#F1F5F9] border border-[#CBD5E1] text-[#1E293B] hover:border-sky-400">Hide 3D</button>
         </div>
 
         <div class="p-2.5 rounded-lg bg-sky-500/10 border border-sky-400/25 text-[11px] text-sky-200">
@@ -474,8 +567,8 @@
 
       <!-- PANEL 3: LIVE DUAL-CHANNEL DSO -->
       <div id="panel-dso" class="drawer-panel hidden space-y-3">
-        <div class="rounded-xl overflow-hidden border border-slate-700 bg-[#050c14] shadow-inner">
-          <div class="px-3 py-1.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between text-[10px] font-mono-tech">
+        <div class="rounded-xl overflow-hidden border border-[#E5E7EB] bg-[#050c14] shadow-inner">
+          <div class="px-3 py-1.5 bg-white/95 border-b border-[#E5E7EB] flex items-center justify-between text-[10px] font-mono-tech">
             <span class="text-amber-300 font-bold">CH1: Vin (AC/Supply)</span>
             <span class="text-cyan-300 font-bold">CH2: Vout (Load/DUT)</span>
             <button id="btn-dso-hold" onclick="toggleDsoHold()" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">RUN</button>
@@ -485,15 +578,15 @@
 
         <!-- DSO Controls -->
         <div class="grid grid-cols-2 gap-2 text-xs">
-          <div class="p-2.5 rounded-lg bg-slate-800/70 border border-slate-700/60">
-            <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+          <div class="p-2.5 rounded-lg bg-[#F1F5F9] border border-[#E5E7EB]">
+            <div class="flex justify-between text-[10px] text-[#64748B] mb-1">
               <span>VOLTS / DIV</span>
               <span id="dso-vdiv-val" class="font-mono-tech text-sky-300">5.0 V/div</span>
             </div>
             <input type="range" min="1" max="10" step="1" value="5" class="studio-slider w-full" oninput="setDsoVdiv(this.value)" />
           </div>
-          <div class="p-2.5 rounded-lg bg-slate-800/70 border border-slate-700/60">
-            <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+          <div class="p-2.5 rounded-lg bg-[#F1F5F9] border border-[#E5E7EB]">
+            <div class="flex justify-between text-[10px] text-[#64748B] mb-1">
               <span>TIME / DIV</span>
               <span id="dso-tdiv-val" class="font-mono-tech text-sky-300">5.0 ms/div</span>
             </div>
@@ -503,20 +596,20 @@
 
         <!-- Live Rectifier & Ripple Telemetry Cards -->
         <div class="grid grid-cols-2 gap-2 font-mono-tech text-xs">
-          <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-700/60">
-            <div class="text-[10px] text-slate-400">V_m (Peak In)</div>
+          <div class="p-2.5 rounded-lg bg-white/95 border border-[#E5E7EB]">
+            <div class="text-[10px] text-[#64748B]">V_m (Peak In)</div>
             <div id="dso-vm" class="text-sm font-bold text-amber-300 mt-0.5">12.00 V</div>
           </div>
-          <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-700/60">
-            <div class="text-[10px] text-slate-400">V_dc (Avg Out)</div>
+          <div class="p-2.5 rounded-lg bg-white/95 border border-[#E5E7EB]">
+            <div class="text-[10px] text-[#64748B]">V_dc (Avg Out)</div>
             <div id="dso-vdc" class="text-sm font-bold text-cyan-300 mt-0.5">10.07 V</div>
           </div>
-          <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-700/60">
-            <div class="text-[10px] text-slate-400">V_r(pp) Ripple</div>
+          <div class="p-2.5 rounded-lg bg-white/95 border border-[#E5E7EB]">
+            <div class="text-[10px] text-[#64748B]">V_r(pp) Ripple</div>
             <div id="dso-vrpp" class="text-sm font-bold text-rose-300 mt-0.5">1.06 V</div>
           </div>
-          <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-700/60">
-            <div class="text-[10px] text-slate-400">Ripple Factor γ</div>
+          <div class="p-2.5 rounded-lg bg-white/95 border border-[#E5E7EB]">
+            <div class="text-[10px] text-[#64748B]">Ripple Factor γ</div>
             <div id="dso-gamma" class="text-sm font-bold text-emerald-300 mt-0.5">0.0289 (2.9%)</div>
           </div>
         </div>
@@ -524,8 +617,8 @@
 
       <!-- PANEL 4: ANALYTICAL V-I CHARACTERISTIC CURVE -->
       <div id="panel-curve" class="drawer-panel hidden space-y-3">
-        <div class="rounded-xl overflow-hidden border border-slate-700 bg-[#070e1a]">
-          <div class="px-3 py-1.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between text-[10px] font-mono-tech">
+        <div class="rounded-xl overflow-hidden border border-[#E5E7EB] bg-[#070e1a]">
+          <div class="px-3 py-1.5 bg-white/95 border-b border-[#E5E7EB] flex items-center justify-between text-[10px] font-mono-tech">
             <span class="text-emerald-300 font-bold">Q1: Forward Bias (mA)</span>
             <span class="text-rose-300 font-bold">Q3: Zener Breakdown (−5.1V)</span>
           </div>
@@ -533,25 +626,25 @@
         </div>
 
         <div class="grid grid-cols-2 gap-2 font-mono-tech text-xs">
-          <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-700/60">
-            <div class="text-[10px] text-slate-400">Diode Voltage V_D</div>
+          <div class="p-2.5 rounded-lg bg-white/95 border border-[#E5E7EB]">
+            <div class="text-[10px] text-[#64748B]">Diode Voltage V_D</div>
             <div id="vi-vd" class="text-sm font-bold text-sky-300 mt-0.5">0.700 V</div>
           </div>
-          <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-700/60">
-            <div class="text-[10px] text-slate-400">Diode Current I_D</div>
+          <div class="p-2.5 rounded-lg bg-white/95 border border-[#E5E7EB]">
+            <div class="text-[10px] text-[#64748B]">Diode Current I_D</div>
             <div id="vi-id" class="text-sm font-bold text-emerald-300 mt-0.5">0.00 mA</div>
           </div>
-          <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-700/60">
-            <div class="text-[10px] text-slate-400">Static Resistance R_DC</div>
+          <div class="p-2.5 rounded-lg bg-white/95 border border-[#E5E7EB]">
+            <div class="text-[10px] text-[#64748B]">Static Resistance R_DC</div>
             <div id="vi-rdc" class="text-sm font-bold text-amber-300 mt-0.5">— Ω</div>
           </div>
-          <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-700/60">
-            <div class="text-[10px] text-slate-400">Depletion Width W_d</div>
+          <div class="p-2.5 rounded-lg bg-white/95 border border-[#E5E7EB]">
+            <div class="text-[10px] text-[#64748B]">Depletion Width W_d</div>
             <div id="vi-wd" class="text-sm font-bold text-purple-300 mt-0.5">0.42 µm</div>
           </div>
         </div>
 
-        <div class="p-2.5 rounded-lg bg-slate-800/70 border border-slate-700/60 text-[11px] text-slate-300 leading-relaxed">
+        <div class="p-2.5 rounded-lg bg-[#F1F5F9] border border-[#E5E7EB] text-[11px] text-[#334155] leading-relaxed">
           <b class="text-sky-300">Physics Insight:</b> Under forward bias ($V_D &gt; 0.7\,\text{V}$ for Si), the potential barrier collapses and $I_D$ rises exponentially. Under reverse bias on the 1N4733A Zener, quantum tunneling initiates breakdown sharply at $V_Z = 5.1\,\text{V}$ with low dynamic impedance $r_z = 8\,\Omega$.
         </div>
       </div>
@@ -565,10 +658,10 @@
           <button onclick="clearObservations()" class="py-1.5 px-2 rounded-lg text-xs font-semibold bg-rose-500/15 border border-rose-400/40 text-rose-300 hover:bg-rose-500/25">Clear</button>
         </div>
 
-        <div class="rounded-xl border border-slate-700/70 overflow-x-auto studio-scroll bg-slate-900/80">
+        <div class="rounded-xl border border-[#E5E7EB] overflow-x-auto studio-scroll bg-white/95">
           <table class="w-full text-left border-collapse font-mono-tech text-[10px]">
             <thead>
-              <tr class="bg-slate-800/90 text-slate-300 border-b border-slate-700">
+              <tr class="bg-[#F1F5F9] text-[#334155] border-b border-[#E5E7EB]">
                 <th class="p-2">#</th>
                 <th class="p-2">Mode</th>
                 <th class="p-2">V_S / V_m</th>
@@ -577,7 +670,7 @@
                 <th class="p-2">Metric (R/γ)</th>
               </tr>
             </thead>
-            <tbody id="obs-tbody" class="divide-y divide-slate-800 text-slate-200">
+            <tbody id="obs-tbody" class="divide-y divide-slate-800 text-[#1E293B]">
               <tr>
                 <td colspan="6" class="p-4 text-center text-slate-500 font-sans">No readings recorded yet. Energize supply and click <b>+ Record</b>.</td>
               </tr>
@@ -595,24 +688,24 @@
   <footer id="bottom-telemetry" class="px-3.5 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
     <div class="flex items-center gap-4 font-mono-tech">
       <div>
-        <span class="text-[10px] text-slate-400 block">ACTIVE MODE</span>
+        <span class="text-[10px] text-[#64748B] block">ACTIVE MODE</span>
         <span id="tele-mode" class="font-bold text-sky-300">PN FORWARD (Si)</span>
       </div>
       <div class="h-6 w-px bg-slate-700/70"></div>
       <div>
-        <span id="tele-v-lbl" class="text-[10px] text-slate-400 block">DIODE V_D</span>
+        <span id="tele-v-lbl" class="text-[10px] text-[#64748B] block">DIODE V_D</span>
         <span id="tele-v-val" class="font-bold text-emerald-300">0.000 V</span>
       </div>
       <div>
-        <span id="tele-i-lbl" class="text-[10px] text-slate-400 block">DIODE I_D</span>
+        <span id="tele-i-lbl" class="text-[10px] text-[#64748B] block">DIODE I_D</span>
         <span id="tele-i-val" class="font-bold text-amber-300">0.00 mA</span>
       </div>
       <div class="hidden md:block">
-        <span id="tele-m-lbl" class="text-[10px] text-slate-400 block">DEPLETION W_d</span>
+        <span id="tele-m-lbl" class="text-[10px] text-[#64748B] block">DEPLETION W_d</span>
         <span id="tele-m-val" class="font-bold text-purple-300">0.85 µm</span>
       </div>
     </div>
-    <div class="hidden sm:flex items-center gap-2 text-[11px] text-slate-400">
+    <div class="hidden sm:flex items-center gap-2 text-[11px] text-[#64748B]">
       <span id="tele-hint">Orbit: Drag · Zoom: Scroll · Click instruments to focus · Cutaway reveals P-N junction</span>
     </div>
   </footer>
