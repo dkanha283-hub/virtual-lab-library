@@ -598,18 +598,18 @@ export function CreateExperimentPage() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Top Studio Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 rounded-[14px] p-5 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#0F1A2E] border border-slate-200 dark:border-slate-700/70 rounded-[14px] p-5 shadow-2xs">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Link
               to="/"
-              className="text-xs font-semibold text-teal-700 hover:underline inline-flex items-center gap-1"
+              className="text-xs font-semibold text-teal-700 dark:text-teal-300 hover:underline inline-flex items-center gap-1"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Back to Library
             </Link>
             <Badge tone="teal">Experiment Creation Studio</Badge>
           </div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-50">
             {existingExp ? `Edit Experiment: ${existingExp.title}` : 'Create New Laboratory Experiment'}
           </h1>
         </div>
@@ -625,7 +625,7 @@ export function CreateExperimentPage() {
       </div>
 
       {/* Stepper Progress Bar */}
-      <div className="bg-white border border-slate-200 rounded-[14px] p-2 grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+      <div className="bg-white dark:bg-[#0F1A2E] border border-slate-200 dark:border-slate-700/70 rounded-[14px] p-2 grid grid-cols-2 sm:grid-cols-5 gap-1.5">
         {STEPS.map((s) => {
           const active = step === s.id
           const completed = step > s.id
@@ -638,8 +638,8 @@ export function CreateExperimentPage() {
                 active
                   ? 'bg-teal-700 text-white shadow-xs'
                   : completed
-                  ? 'bg-teal-50 text-teal-800 border border-teal-200'
-                  : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                  ? 'bg-teal-50 dark:bg-teal-500/15 text-teal-800 dark:text-teal-300 border border-teal-200'
+                  : 'bg-slate-50 dark:bg-[#15223A] text-slate-600 dark:text-slate-300 hover:bg-slate-100'
               )}
             >
               {completed && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
@@ -651,16 +651,16 @@ export function CreateExperimentPage() {
 
       {/* Validation or Save Notice */}
       {validationError && (
-        <div className="p-4 rounded-[14px] bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-800 flex items-center gap-2.5 font-medium">
+        <div className="p-4 rounded-[14px] bg-rose-50 dark:bg-rose-500/15 border border-rose-200 text-xs sm:text-sm text-rose-800 flex items-center gap-2.5 font-medium">
           <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
           <span>{validationError}</span>
         </div>
       )}
 
       {notice && (
-        <div className="p-4 rounded-[14px] bg-teal-50 border border-teal-200 text-xs sm:text-sm text-teal-900 flex items-center justify-between gap-2.5 font-medium">
+        <div className="p-4 rounded-[14px] bg-teal-50 dark:bg-teal-500/15 border border-teal-200 text-xs sm:text-sm text-teal-900 dark:text-teal-200 flex items-center justify-between gap-2.5 font-medium">
           <span className="flex items-center gap-2">
-            <CheckCircle2 className="w-5 h-5 text-teal-700 shrink-0" />
+            <CheckCircle2 className="w-5 h-5 text-teal-700 dark:text-teal-300 shrink-0" />
             {notice}
           </span>
           <Link to="/contributions" className="text-xs font-bold underline">
@@ -672,16 +672,16 @@ export function CreateExperimentPage() {
       {/* STEP 1: BASIC INFORMATION (Matches Wireframe Top Fields: Lab Name, Experiment Number, Experiment Name) */}
       {/* Built-in AI Info Conversion Box (Auto-Fills Step 1 & Step 2) */}
       {step === 1 && (
-        <Card className="p-5 sm:p-6 space-y-3 border-2 border-teal-600/30 bg-teal-50/30">
+        <Card className="p-5 sm:p-6 space-y-3 border-2 border-teal-600/30 bg-teal-50/30 dark:bg-teal-500/10">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="inline-flex items-center gap-2">
                 <Badge tone="teal">AI Info Auto-Fill</Badge>
-                <span className="text-sm font-extrabold text-slate-900">
+                <span className="text-sm font-extrabold text-slate-900 dark:text-slate-50">
                   Instant Step 1 &amp; Step 2 Converter
                 </span>
               </div>
-              <p className="text-xs text-slate-600 mt-0.5">
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                 Paste your formatted STEP 1 &amp; STEP 2 experiment text below to automatically fill Title, Objectives, Apparatus Table, Theory, Equations, Procedure, Calculations, Precautions, Viva Q&amp;A, and References.
               </p>
             </div>
@@ -702,11 +702,11 @@ export function CreateExperimentPage() {
             value={aiRawText}
             onChange={(e) => setAiRawText(e.target.value)}
             placeholder="Paste STEP 1 — BASIC EXPERIMENT INFORMATION and STEP 2 — STRUCTURED LEARNING CONTENT EDITOR here..."
-            className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-600"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#0F1A2E] border border-slate-300 dark:border-slate-600/70 text-xs sm:text-sm text-slate-900 dark:text-slate-50 font-mono focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-600"
           />
 
           {aiAutoFillMsg && (
-            <div className="p-2.5 rounded-xl bg-teal-100/70 border border-teal-300 text-xs font-bold text-teal-900">
+            <div className="p-2.5 rounded-xl bg-teal-100/70 dark:bg-teal-500/20 border border-teal-300 text-xs font-bold text-teal-900 dark:text-teal-200">
               {aiAutoFillMsg}
             </div>
           )}
@@ -715,8 +715,8 @@ export function CreateExperimentPage() {
 
       {step === 1 && (
         <Card className="p-6 sm:p-8 space-y-6 border-2 border-teal-600/20">
-          <div className="border-b border-slate-200 pb-4">
-            <h2 className="text-lg font-bold text-slate-900">
+          <div className="border-b border-slate-200 dark:border-slate-700/70 pb-4">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-50">
               Step 1: Basic Experiment Information
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -871,7 +871,7 @@ export function CreateExperimentPage() {
             />
           </FormField>
 
-          <div className="pt-4 border-t border-slate-200 flex justify-end">
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-700/70 flex justify-end">
             <Button variant="primary" onClick={() => validateAndAdvance(2)}>
               Continue to Step 2: Learning Content <ArrowRight className="w-4 h-4" />
             </Button>
@@ -882,8 +882,8 @@ export function CreateExperimentPage() {
       {/* STEP 2: STRUCTURED LEARNING CONTENT EDITOR */}
       {step === 2 && (
         <Card className="p-6 sm:p-8 space-y-6">
-          <div className="border-b border-slate-200 pb-4">
-            <h2 className="text-lg font-bold text-slate-900">
+          <div className="border-b border-slate-200 dark:border-slate-700/70 pb-4">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-50">
               Step 2: Structured Learning Content Editor
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -912,9 +912,9 @@ export function CreateExperimentPage() {
           </div>
 
           {/* Dynamic Apparatus Table Editor */}
-          <div className="space-y-3 bg-slate-50 p-4 rounded-[14px] border border-slate-200">
+          <div className="space-y-3 bg-slate-50 dark:bg-[#15223A] p-4 rounded-[14px] border border-slate-200 dark:border-slate-700/70">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                 Apparatus &amp; Instruments Required
               </span>
               <Button
@@ -970,7 +970,7 @@ export function CreateExperimentPage() {
                   <button
                     type="button"
                     onClick={() => setApparatus(apparatus.filter((_, i) => i !== idx))}
-                    className="p-2.5 rounded-xl bg-white border border-slate-200 text-rose-600 hover:bg-rose-50 sm:col-span-1 flex justify-center cursor-pointer"
+                    className="p-2.5 rounded-xl bg-white dark:bg-[#0F1A2E] border border-slate-200 dark:border-slate-700/70 text-rose-600 hover:bg-rose-50 sm:col-span-1 flex justify-center cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -989,9 +989,9 @@ export function CreateExperimentPage() {
           </FormField>
 
           {/* Dynamic Mathematical Equations Editor */}
-          <div className="space-y-3 bg-slate-50 p-4 rounded-[14px] border border-slate-200">
+          <div className="space-y-3 bg-slate-50 dark:bg-[#15223A] p-4 rounded-[14px] border border-slate-200 dark:border-slate-700/70">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                 Mathematical Equations (SI Units)
               </span>
               <Button
@@ -1047,7 +1047,7 @@ export function CreateExperimentPage() {
                   <button
                     type="button"
                     onClick={() => setEquations(equations.filter((_, i) => i !== idx))}
-                    className="p-2.5 rounded-xl bg-white border border-slate-200 text-rose-600 hover:bg-rose-50 sm:col-span-1 flex justify-center cursor-pointer"
+                    className="p-2.5 rounded-xl bg-white dark:bg-[#0F1A2E] border border-slate-200 dark:border-slate-700/70 text-rose-600 hover:bg-rose-50 sm:col-span-1 flex justify-center cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -1069,10 +1069,10 @@ export function CreateExperimentPage() {
             </FormField>
           </div>
 
-          <div className="bg-slate-50 border border-slate-200 rounded-[14px] p-4 space-y-3">
+          <div className="bg-slate-50 dark:bg-[#15223A] border border-slate-200 dark:border-slate-700/70 rounded-[14px] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                   Custom Circuit Diagram Image (Optional — Syncs Across All Devices)
                 </div>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -1094,7 +1094,7 @@ export function CreateExperimentPage() {
                   <button
                     type="button"
                     onClick={() => setCircuitDiagramImageUrl('')}
-                    className="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"
+                    className="px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 text-rose-700 dark:text-rose-300 border border-rose-200 text-xs font-bold cursor-pointer"
                   >
                     Remove
                   </button>
@@ -1102,7 +1102,7 @@ export function CreateExperimentPage() {
               </div>
             </div>
             {circuitDiagramImageUrl && (
-              <div className="bg-white border border-slate-200 rounded-xl p-3 flex justify-center">
+              <div className="bg-white dark:bg-[#0F1A2E] border border-slate-200 dark:border-slate-700/70 rounded-xl p-3 flex justify-center">
                 <img
                   src={circuitDiagramImageUrl}
                   alt="Circuit Diagram Preview"
@@ -1153,9 +1153,9 @@ export function CreateExperimentPage() {
           </div>
 
           {/* Viva Questions Editor */}
-          <div className="space-y-3 bg-slate-50 p-4 rounded-[14px] border border-slate-200">
+          <div className="space-y-3 bg-slate-50 dark:bg-[#15223A] p-4 rounded-[14px] border border-slate-200 dark:border-slate-700/70">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                 Viva-Voce Questions &amp; Answers
               </span>
               <Button
@@ -1200,7 +1200,7 @@ export function CreateExperimentPage() {
                   <button
                     type="button"
                     onClick={() => setVivaQuestions(vivaQuestions.filter((_, i) => i !== idx))}
-                    className="p-2.5 rounded-xl bg-white border border-slate-200 text-rose-600 hover:bg-rose-50 sm:col-span-1 flex justify-center cursor-pointer"
+                    className="p-2.5 rounded-xl bg-white dark:bg-[#0F1A2E] border border-slate-200 dark:border-slate-700/70 text-rose-600 hover:bg-rose-50 sm:col-span-1 flex justify-center cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -1218,7 +1218,7 @@ export function CreateExperimentPage() {
             />
           </FormField>
 
-          <div className="pt-4 border-t border-slate-200 flex items-center justify-between">
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-700/70 flex items-center justify-between">
             <Button variant="outline" onClick={() => setStep(1)}>
               <ArrowLeft className="w-4 h-4" /> Back to Step 1
             </Button>
@@ -1232,8 +1232,8 @@ export function CreateExperimentPage() {
       {/* STEP 3: 3D MODEL & SIMULATION (Directly Honors Wireframe Panel 3: Yes/No Toggles + Safe Integration Box + Live Preview Box) */}
       {step === 3 && (
         <Card className="p-6 sm:p-8 space-y-6 border-2 border-teal-600/20">
-          <div className="border-b border-slate-200 pb-4">
-            <h2 className="text-lg font-bold text-slate-900">
+          <div className="border-b border-slate-200 dark:border-slate-700/70 pb-4">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-50">
               Step 3: Interactive 3D Model &amp; Virtual Simulation Studio
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -1243,9 +1243,9 @@ export function CreateExperimentPage() {
 
           {/* Yes / No Toggles (From Wireframe: "Have any 3D model or not [x] Yes [ ] No") */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-[14px] bg-slate-50 border border-slate-200 flex items-center justify-between">
+            <div className="p-4 rounded-[14px] bg-slate-50 dark:bg-[#15223A] border border-slate-200 dark:border-slate-700/70 flex items-center justify-between">
               <div>
-                <div className="text-sm font-bold text-slate-900">
+                <div className="text-sm font-bold text-slate-900 dark:text-slate-50">
                   Include Interactive 3D Model?
                 </div>
                 <div className="text-xs text-slate-500">
@@ -1260,7 +1260,7 @@ export function CreateExperimentPage() {
                     'px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 cursor-pointer',
                     has3dModel
                       ? 'bg-teal-700 text-white border-teal-700'
-                      : 'bg-white text-slate-600 border-slate-300'
+                      : 'bg-white dark:bg-[#0F1A2E] text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600/70'
                   )}
                 >
                   {has3dModel ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
@@ -1273,7 +1273,7 @@ export function CreateExperimentPage() {
                     'px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 cursor-pointer',
                     !has3dModel
                       ? 'bg-slate-800 text-white border-slate-800'
-                      : 'bg-white text-slate-600 border-slate-300'
+                      : 'bg-white dark:bg-[#0F1A2E] text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600/70'
                   )}
                 >
                   {!has3dModel ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
@@ -1282,9 +1282,9 @@ export function CreateExperimentPage() {
               </div>
             </div>
 
-            <div className="p-4 rounded-[14px] bg-slate-50 border border-slate-200 flex items-center justify-between">
+            <div className="p-4 rounded-[14px] bg-slate-50 dark:bg-[#15223A] border border-slate-200 dark:border-slate-700/70 flex items-center justify-between">
               <div>
-                <div className="text-sm font-bold text-slate-900">
+                <div className="text-sm font-bold text-slate-900 dark:text-slate-50">
                   Include Virtual Lab Simulation?
                 </div>
                 <div className="text-xs text-slate-500">
@@ -1299,7 +1299,7 @@ export function CreateExperimentPage() {
                     'px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 cursor-pointer',
                     hasSimulation
                       ? 'bg-teal-700 text-white border-teal-700'
-                      : 'bg-white text-slate-600 border-slate-300'
+                      : 'bg-white dark:bg-[#0F1A2E] text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600/70'
                   )}
                 >
                   {hasSimulation ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
@@ -1312,7 +1312,7 @@ export function CreateExperimentPage() {
                     'px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 cursor-pointer',
                     !hasSimulation
                       ? 'bg-slate-800 text-white border-slate-800'
-                      : 'bg-white text-slate-600 border-slate-300'
+                      : 'bg-white dark:bg-[#0F1A2E] text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600/70'
                   )}
                 >
                   {!hasSimulation ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
@@ -1325,22 +1325,22 @@ export function CreateExperimentPage() {
           {/* Wireframe Two-Column Layout: Left Configuration Box + Right Live Preview Box */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Left Column: Validated 3D & Simulation Configuration */}
-            <div className="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-[14px] p-5 space-y-5">
-              <div className="text-xs font-bold uppercase tracking-wider text-teal-800">
+            <div className="lg:col-span-5 bg-slate-50 dark:bg-[#15223A] border border-slate-200 dark:border-slate-700/70 rounded-[14px] p-5 space-y-5">
+              <div className="text-xs font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
                 Validated 3D &amp; Simulation Configuration
               </div>
 
               {has3dModel && (
-                <div className="space-y-3 pb-4 border-b border-slate-200">
+                <div className="space-y-3 pb-4 border-b border-slate-200 dark:border-slate-700/70">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-900">3D Model Source</span>
-                    <div className="flex gap-1 bg-white p-1 rounded-xl border border-slate-200">
+                    <span className="text-xs font-bold text-slate-900 dark:text-slate-50">3D Model Source</span>
+                    <div className="flex gap-1 bg-white dark:bg-[#0F1A2E] p-1 rounded-xl border border-slate-200 dark:border-slate-700/70">
                       <button
                         type="button"
                         onClick={() => setModel3dSource('custom_html')} style={{ display: 'none' }}
                         className={cn(
                           'px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer',
-                          model3dSource === 'preset' ? 'bg-teal-700 text-white' : 'text-slate-600'
+                          model3dSource === 'preset' ? 'bg-teal-700 text-white' : 'text-slate-600 dark:text-slate-300'
                         )}
                       >
                         Built-in 3D
@@ -1350,7 +1350,7 @@ export function CreateExperimentPage() {
                         onClick={() => setModel3dSource('custom_html')}
                         className={cn(
                           'px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer',
-                          model3dSource === 'custom_html' ? 'bg-teal-700 text-white' : 'text-slate-600'
+                          model3dSource === 'custom_html' ? 'bg-teal-700 text-white' : 'text-slate-600 dark:text-slate-300'
                         )}
                       >
                         HTML Code / File
@@ -1391,7 +1391,7 @@ export function CreateExperimentPage() {
                             setCustomModelHtml(SAMPLE_3D_HTML)
                             setPreviewTab('3d')
                           }}
-                          className="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                          className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#0F1A2E] border border-slate-300 dark:border-slate-600/70 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 cursor-pointer"
                         >
                           Load Sample HTML
                         </button>
@@ -1416,14 +1416,14 @@ export function CreateExperimentPage() {
               {hasSimulation && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-900">Virtual Lab Source</span>
-                    <div className="flex gap-1 bg-white p-1 rounded-xl border border-slate-200">
+                    <span className="text-xs font-bold text-slate-900 dark:text-slate-50">Virtual Lab Source</span>
+                    <div className="flex gap-1 bg-white dark:bg-[#0F1A2E] p-1 rounded-xl border border-slate-200 dark:border-slate-700/70">
                       <button
                         type="button"
                         onClick={() => setSimulationSource('custom_html')} style={{ display: 'none' }}
                         className={cn(
                           'px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer',
-                          simulationSource === 'preset' ? 'bg-teal-700 text-white' : 'text-slate-600'
+                          simulationSource === 'preset' ? 'bg-teal-700 text-white' : 'text-slate-600 dark:text-slate-300'
                         )}
                       >
                         Built-in Sim
@@ -1433,7 +1433,7 @@ export function CreateExperimentPage() {
                         onClick={() => setSimulationSource('custom_html')}
                         className={cn(
                           'px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer',
-                          simulationSource === 'custom_html' ? 'bg-teal-700 text-white' : 'text-slate-600'
+                          simulationSource === 'custom_html' ? 'bg-teal-700 text-white' : 'text-slate-600 dark:text-slate-300'
                         )}
                       >
                         HTML Code / File
@@ -1482,17 +1482,17 @@ export function CreateExperimentPage() {
                 </div>
               )}
 
-              <div className="p-3.5 rounded-xl bg-teal-50/70 border border-teal-200 text-[11px] text-teal-900 leading-relaxed">
+              <div className="p-3.5 rounded-xl bg-teal-50/70 dark:bg-teal-500/10 border border-teal-200 text-[11px] text-teal-900 dark:text-teal-200 leading-relaxed">
                 <strong>Admin-Protected &amp; Sandboxed:</strong> Only password-authenticated Administrators can import HTML 3D models or virtual labs. Every imported HTML lab runs inside a strict <code>sandbox=&quot;allow-scripts&quot;</code> iframe isolated from main app sessions and tokens.
               </div>
             </div>
 
             {/* Right Column: Live Interactive Preview Box (Matches Wireframe "Preview [Play]" Box) */}
-            <div className="lg:col-span-7 bg-white border border-slate-200 rounded-[14px] p-4 space-y-3">
+            <div className="lg:col-span-7 bg-white dark:bg-[#0F1A2E] border border-slate-200 dark:border-slate-700/70 rounded-[14px] p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-2">
-                  <Play className="w-4 h-4 text-teal-700" />
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  <Play className="w-4 h-4 text-teal-700 dark:text-teal-300" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                     Live Interactive Preview
                   </span>
                 </div>
@@ -1504,7 +1504,7 @@ export function CreateExperimentPage() {
                       'px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer',
                       previewTab === '3d'
                         ? 'bg-teal-700 text-white'
-                        : 'bg-slate-100 text-slate-600'
+                        : 'bg-slate-100 dark:bg-[#1C2C4A] text-slate-600 dark:text-slate-300'
                     )}
                   >
                     <Box className="w-3.5 h-3.5 inline mr-1" />
@@ -1517,7 +1517,7 @@ export function CreateExperimentPage() {
                       'px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer',
                       previewTab === 'sim'
                         ? 'bg-teal-700 text-white'
-                        : 'bg-slate-100 text-slate-600'
+                        : 'bg-slate-100 dark:bg-[#1C2C4A] text-slate-600 dark:text-slate-300'
                     )}
                   >
                     <Sliders className="w-3.5 h-3.5 inline mr-1" />
@@ -1535,7 +1535,7 @@ export function CreateExperimentPage() {
                       kind="3D Model"
                     />
                   ) : (
-                    <div className="p-6 text-center rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500">Upload or paste a custom HTML 3D model above to preview it here.</div>
+                    <div className="p-6 text-center rounded-xl bg-slate-50 dark:bg-[#15223A] border border-slate-200 dark:border-slate-700/70 text-xs text-slate-500">Upload or paste a custom HTML 3D model above to preview it here.</div>
                   )
                 ) : (
                   <div className="py-16 text-center text-xs text-slate-500">
@@ -1550,7 +1550,7 @@ export function CreateExperimentPage() {
                     kind="Virtual Lab Simulation"
                   />
                 ) : (
-                  <div className="p-6 text-center rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500">Upload or paste a custom HTML simulator above to preview it here.</div>
+                  <div className="p-6 text-center rounded-xl bg-slate-50 dark:bg-[#15223A] border border-slate-200 dark:border-slate-700/70 text-xs text-slate-500">Upload or paste a custom HTML simulator above to preview it here.</div>
                 )
               ) : (
                 <div className="py-16 text-center text-xs text-slate-500">
@@ -1560,7 +1560,7 @@ export function CreateExperimentPage() {
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-200 flex items-center justify-between">
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-700/70 flex items-center justify-between">
             <Button variant="outline" onClick={() => setStep(2)}>
               <ArrowLeft className="w-4 h-4" /> Back to Step 2
             </Button>
@@ -1574,9 +1574,9 @@ export function CreateExperimentPage() {
       {/* STEP 4: PDF, PPT & RESOURCE UPLOADS (Matches Wireframe: "Have any PDF or PPT [x] Yes [ ] No  [Import]") */}
       {step === 4 && (
         <Card className="p-6 sm:p-8 space-y-6">
-          <div className="border-b border-slate-200 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="border-b border-slate-200 dark:border-slate-700/70 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-slate-50">
                 Step 4: PDF Manuals, PPTX Slides &amp; Supporting Documents
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -1586,7 +1586,7 @@ export function CreateExperimentPage() {
 
             {/* Wireframe Yes/No Toggle */}
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-700 mr-1">Include PDF / PPT?</span>
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-200 mr-1">Include PDF / PPT?</span>
               <button
                 type="button"
                 onClick={() => setHasDocuments(true)}
@@ -1594,7 +1594,7 @@ export function CreateExperimentPage() {
                   'px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1 cursor-pointer',
                   hasDocuments
                     ? 'bg-teal-700 text-white border-teal-700'
-                    : 'bg-white text-slate-600 border-slate-300'
+                    : 'bg-white dark:bg-[#0F1A2E] text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600/70'
                 )}
               >
                 {hasDocuments ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
@@ -1607,7 +1607,7 @@ export function CreateExperimentPage() {
                   'px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1 cursor-pointer',
                   !hasDocuments
                     ? 'bg-slate-800 text-white border-slate-800'
-                    : 'bg-white text-slate-600 border-slate-300'
+                    : 'bg-white dark:bg-[#0F1A2E] text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600/70'
                 )}
               >
                 {!hasDocuments ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
@@ -1619,12 +1619,12 @@ export function CreateExperimentPage() {
           {hasDocuments && (
             <div className="space-y-6">
               {/* iPad Touch File Import Box */}
-              <div className="border-2 border-dashed border-teal-600/40 bg-teal-50/30 rounded-[14px] p-6 text-center space-y-3">
-                <div className="w-12 h-12 rounded-[14px] bg-teal-700/10 text-teal-700 flex items-center justify-center mx-auto">
+              <div className="border-2 border-dashed border-teal-600/40 bg-teal-50/30 dark:bg-teal-500/10 rounded-[14px] p-6 text-center space-y-3">
+                <div className="w-12 h-12 rounded-[14px] bg-teal-700/10 text-teal-700 dark:text-teal-300 flex items-center justify-center mx-auto">
                   <Upload className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-sm font-bold text-slate-900">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-50">
                     Import PDF Manuals, PPT/PPTX Presentations, or .GLB Assets
                   </h3>
                   <p className="text-xs text-slate-500">
@@ -1647,13 +1647,13 @@ export function CreateExperimentPage() {
 
                 {uploadProgress > 0 && uploadProgress < 100 && (
                   <div className="max-w-xs mx-auto pt-2 space-y-1">
-                    <div className="h-2 rounded-full bg-slate-200 overflow-hidden">
+                    <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
                       <div
                         className="h-full bg-teal-600 transition-all"
                         style={{ width: `${uploadProgress}%` }}
                       />
                     </div>
-                    <p className="text-[11px] text-teal-800 font-medium">
+                    <p className="text-[11px] text-teal-800 dark:text-teal-300 font-medium">
                       Validating &amp; attaching resource ({uploadProgress}%)...
                     </p>
                   </div>
@@ -1672,14 +1672,14 @@ export function CreateExperimentPage() {
                 {downloads.map((dl) => (
                   <div
                     key={dl.id}
-                    className="p-4 rounded-[14px] bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="p-4 rounded-[14px] bg-slate-50 dark:bg-[#15223A] border border-slate-200 dark:border-slate-700/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-teal-700 font-mono text-xs font-bold">
+                      <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#0F1A2E] border border-slate-200 dark:border-slate-700/70 flex items-center justify-center text-teal-700 dark:text-teal-300 font-mono text-xs font-bold">
                         {dl.fileType}
                       </div>
                       <div>
-                        <div className="text-sm font-bold text-slate-900">{dl.title}</div>
+                        <div className="text-sm font-bold text-slate-900 dark:text-slate-50">{dl.title}</div>
                         <div className="text-xs text-slate-500">
                           Size: {dl.fileSize} • Status: Verified &amp; Ready
                         </div>
@@ -1696,14 +1696,14 @@ export function CreateExperimentPage() {
                             )
                           )
                         }
-                        className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-700 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#0F1A2E] border border-slate-300 dark:border-slate-600/70 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
                       >
                         {dl.requiresAuth ? 'Protected (Student Login)' : 'Public Download'}
                       </button>
                       <button
                         type="button"
                         onClick={() => setDownloads(downloads.filter((d) => d.id !== dl.id))}
-                        className="p-2 rounded-lg bg-white border border-slate-200 text-rose-600 hover:bg-rose-50 cursor-pointer"
+                        className="p-2 rounded-lg bg-white dark:bg-[#0F1A2E] border border-slate-200 dark:border-slate-700/70 text-rose-600 hover:bg-rose-50 cursor-pointer"
                         title="Remove File"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -1715,7 +1715,7 @@ export function CreateExperimentPage() {
             </div>
           )}
 
-          <div className="pt-4 border-t border-slate-200 flex items-center justify-between">
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-700/70 flex items-center justify-between">
             <Button variant="outline" onClick={() => setStep(3)}>
               <ArrowLeft className="w-4 h-4" /> Back to Step 3
             </Button>
@@ -1730,10 +1730,10 @@ export function CreateExperimentPage() {
       {step === 5 && (
         <div className="space-y-6">
           <Card className="p-6 sm:p-8 space-y-6 border-2 border-teal-600/30">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-700/70 pb-4">
               <div>
                 <Badge tone="teal">Step 5 • Final Verification</Badge>
-                <h2 className="text-xl font-extrabold text-slate-900 mt-1">
+                <h2 className="text-xl font-extrabold text-slate-900 dark:text-slate-50 mt-1">
                   Complete Experiment Preview Before Publishing
                 </h2>
                 <p className="text-xs text-slate-500">
@@ -1755,28 +1755,28 @@ export function CreateExperimentPage() {
             </div>
 
             {/* Summary Preview Card */}
-            <div className="bg-slate-50 border border-slate-200 rounded-[14px] p-5 space-y-4">
+            <div className="bg-slate-50 dark:bg-[#15223A] border border-slate-200 dark:border-slate-700/70 rounded-[14px] p-5 space-y-4">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge mono tone="sky">{code}</Badge>
                 <Badge mono tone="slate">{experimentNumber}</Badge>
                 <Badge tone="teal">{difficulty}</Badge>
                 <Badge tone="slate">Semester {semester}</Badge>
               </div>
-              <h3 className="text-xl font-extrabold text-slate-900">
+              <h3 className="text-xl font-extrabold text-slate-900 dark:text-slate-50">
                 {title || 'Untitled Experiment'}
               </h3>
-              <p className="text-sm text-slate-600 leading-relaxed">{summary}</p>
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{summary}</p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                <div className="bg-white p-4 rounded-xl border border-slate-200">
+                <div className="bg-white dark:bg-[#0F1A2E] p-4 rounded-xl border border-slate-200 dark:border-slate-700/70">
                   <div className="text-xs font-bold uppercase text-slate-400 mb-1">Aim</div>
-                  <p className="text-xs text-slate-800 leading-relaxed">{aim}</p>
+                  <p className="text-xs text-slate-800 dark:text-slate-100 leading-relaxed">{aim}</p>
                 </div>
-                <div className="bg-white p-4 rounded-xl border border-slate-200">
+                <div className="bg-white dark:bg-[#0F1A2E] p-4 rounded-xl border border-slate-200 dark:border-slate-700/70">
                   <div className="text-xs font-bold uppercase text-slate-400 mb-1">
                     Attached Modules
                   </div>
-                  <div className="flex flex-wrap gap-2 text-xs font-semibold text-slate-700">
+                  <div className="flex flex-wrap gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
                     <span>3D Model: {has3dModel ? model3dPreset : 'Disabled'}</span>
                     <span>•</span>
                     <span>Simulator: {hasSimulation ? simulationPreset : 'Disabled'}</span>
@@ -1790,31 +1790,31 @@ export function CreateExperimentPage() {
             {/* Live Embedded 3D & Simulator Preview */}
             {has3dModel && (
               <div className="space-y-2">
-                <h4 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                  <Box className="w-4 h-4 text-teal-700" /> Interactive 3D Assembly Preview
+                <h4 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                  <Box className="w-4 h-4 text-teal-700 dark:text-teal-300" /> Interactive 3D Assembly Preview
                 </h4>
                 {model3dSource === 'custom_html' && customModelHtml ? (
                   <SandboxedHtmlLabViewer htmlCode={customModelHtml} title={title || 'Preview'} kind="3D Model" />
                 ) : (
-                  <div className="p-6 text-center rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500">Upload or paste a custom HTML 3D model above to preview it here.</div>
+                  <div className="p-6 text-center rounded-xl bg-slate-50 dark:bg-[#15223A] border border-slate-200 dark:border-slate-700/70 text-xs text-slate-500">Upload or paste a custom HTML 3D model above to preview it here.</div>
                 )}
               </div>
             )}
 
             {hasSimulation && (
               <div className="space-y-2">
-                <h4 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <h4 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
                   <Sliders className="w-4 h-4 text-sky-700" /> Virtual Laboratory Simulator Preview
                 </h4>
                 {simulationSource === 'custom_html' && customSimulationHtml ? (
                   <SandboxedHtmlLabViewer htmlCode={customSimulationHtml} title={title || 'Preview'} kind="Virtual Lab Simulation" />
                 ) : (
-                  <div className="p-6 text-center rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500">Upload or paste a custom HTML simulator above to preview it here.</div>
+                  <div className="p-6 text-center rounded-xl bg-slate-50 dark:bg-[#15223A] border border-slate-200 dark:border-slate-700/70 text-xs text-slate-500">Upload or paste a custom HTML simulator above to preview it here.</div>
                 )}
               </div>
             )}
 
-            <div className="pt-4 border-t border-slate-200 flex items-center justify-between">
+            <div className="pt-4 border-t border-slate-200 dark:border-slate-700/70 flex items-center justify-between">
               <Button variant="outline" onClick={() => setStep(4)}>
                 <ArrowLeft className="w-4 h-4" /> Back to Step 4
               </Button>

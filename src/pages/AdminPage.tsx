@@ -196,7 +196,7 @@ export function AdminPage() {
       <Card className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <Badge tone="teal">Administrator Console</Badge>
-          <h1 className="text-2xl font-extrabold text-slate-900 mt-1">
+          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-slate-50 mt-1">
             Platform Administration &amp; Curriculum Structure
           </h1>
           <p className="text-xs sm:text-sm text-slate-500">
@@ -215,8 +215,8 @@ export function AdminPage() {
       </Card>
 
       {statusBanner && (
-        <div className="p-4 rounded-[14px] bg-teal-50 border border-teal-200 text-xs sm:text-sm text-teal-900 flex items-center gap-2 font-medium">
-          <CheckCircle2 className="w-4 h-4 text-teal-700 shrink-0" />
+        <div className="p-4 rounded-[14px] bg-teal-50 dark:bg-teal-500/15 border border-teal-200 text-xs sm:text-sm text-teal-900 dark:text-teal-200 flex items-center gap-2 font-medium">
+          <CheckCircle2 className="w-4 h-4 text-teal-700 dark:text-teal-300 shrink-0" />
           <span>{statusBanner}</span>
         </div>
       )}
@@ -227,8 +227,8 @@ export function AdminPage() {
       <Card className="p-6 space-y-4 border-2 border-teal-600/30">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Code2 className="w-5 h-5 text-teal-700" />
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-50 flex items-center gap-2">
+              <Code2 className="w-5 h-5 text-teal-700 dark:text-teal-300" />
               Quick Upload 3D Model / Virtual Lab by HTML Code
             </h2>
             <p className="text-xs text-slate-500">
@@ -302,12 +302,12 @@ export function AdminPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Add Department */}
         <Card className="p-6 space-y-5">
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <Building2 className="w-5 h-5 text-teal-700" />
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-50 flex items-center gap-2">
+            <Building2 className="w-5 h-5 text-teal-700 dark:text-teal-300" />
             Manage Departments ({departments.length})
           </h2>
 
-          <form onSubmit={handleCreateDept} className="space-y-3 bg-slate-50 p-4 rounded-[14px] border border-slate-200">
+          <form onSubmit={handleCreateDept} className="space-y-3 bg-slate-50 dark:bg-[#15223A] p-4 rounded-[14px] border border-slate-200 dark:border-slate-700/70">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2">
                 <FormField label="Department Name" required>
@@ -350,10 +350,10 @@ export function AdminPage() {
             {departments.map((d) => (
               <div
                 key={d.id}
-                className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2"
+                className="p-3 rounded-xl bg-slate-50 dark:bg-[#15223A] border border-slate-200 dark:border-slate-700/70 flex items-center justify-between gap-2"
               >
                 <div>
-                  <span className="text-xs font-bold text-slate-900">{d.name}</span>{' '}
+                  <span className="text-xs font-bold text-slate-900 dark:text-slate-50">{d.name}</span>{' '}
                   <Badge mono tone="slate">{d.code}</Badge>
                 </div>
                 <button
@@ -382,12 +382,12 @@ export function AdminPage() {
 
         {/* Add Laboratory */}
         <Card className="p-6 space-y-5">
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-50 flex items-center gap-2">
             <FlaskConical className="w-5 h-5 text-sky-700" />
             Manage Laboratories ({laboratories.length})
           </h2>
 
-          <form onSubmit={handleCreateLab} className="space-y-3 bg-slate-50 p-4 rounded-[14px] border border-slate-200">
+          <form onSubmit={handleCreateLab} className="space-y-3 bg-slate-50 dark:bg-[#15223A] p-4 rounded-[14px] border border-slate-200 dark:border-slate-700/70">
             <FormField label="Department" required>
               <select
                 value={labDeptId}
@@ -455,15 +455,15 @@ export function AdminPage() {
             {laboratories.map((l) => (
               <div
                 key={l.id}
-                className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2"
+                className="p-3 rounded-xl bg-slate-50 dark:bg-[#15223A] border border-slate-200 dark:border-slate-700/70 flex items-center justify-between gap-2"
               >
                 <div className="flex-1 min-w-0 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className="text-xs font-bold text-slate-900">{l.name}</span>{' '}
+                      <span className="text-xs font-bold text-slate-900 dark:text-slate-50">{l.name}</span>{' '}
                       <Badge mono tone="teal">{l.code}</Badge>
                       <div className="text-[11px] text-slate-500 mt-0.5">
-                        In-Charge: <strong className="text-slate-700">{l.incharge}</strong> • Room: <strong className="text-slate-700">{l.roomNumber}</strong>
+                        In-Charge: <strong className="text-slate-700 dark:text-slate-200">{l.incharge}</strong> • Room: <strong className="text-slate-700 dark:text-slate-200">{l.roomNumber}</strong>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -478,7 +478,7 @@ export function AdminPage() {
                             setEditLabRoom(l.roomNumber)
                           }
                         }}
-                        className="px-2.5 py-1 rounded-lg text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg text-xs font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-500/15 hover:bg-teal-100 border border-teal-200 cursor-pointer"
                       >
                         {editingLabId === l.id ? 'Close' : 'Edit'}
                       </button>
@@ -505,9 +505,9 @@ export function AdminPage() {
                   </div>
 
                   {editingLabId === l.id && (
-                    <div className="pt-2 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="pt-2 border-t border-slate-200 dark:border-slate-700/70 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                           Teacher / Faculty In-Charge
                         </label>
                         <input
@@ -515,11 +515,11 @@ export function AdminPage() {
                           value={editLabIncharge}
                           onChange={(e) => setEditLabIncharge(e.target.value)}
                           placeholder="e.g. Prof. A. K. Mohanty"
-                          className="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs text-slate-900"
+                          className="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-[#0F1A2E] border border-slate-300 dark:border-slate-600/70 text-xs text-slate-900 dark:text-slate-50"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                           Room Number / Location
                         </label>
                         <input
@@ -527,14 +527,14 @@ export function AdminPage() {
                           value={editLabRoom}
                           onChange={(e) => setEditLabRoom(e.target.value)}
                           placeholder="e.g. EE Main Building - Room 204"
-                          className="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs text-slate-900"
+                          className="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-[#0F1A2E] border border-slate-300 dark:border-slate-600/70 text-xs text-slate-900 dark:text-slate-50"
                         />
                       </div>
                       <div className="sm:col-span-2 flex justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => setEditingLabId(null)}
-                          className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#0F1A2E] border border-slate-200 dark:border-slate-700/70 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -566,8 +566,8 @@ export function AdminPage() {
       {/* Experiments Inventory */}
       <Card className="p-6 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-teal-700" />
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-50 flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-teal-700 dark:text-teal-300" />
             All Experiments Inventory ({experiments.length})
           </h2>
           <Link to="/create">
@@ -581,7 +581,7 @@ export function AdminPage() {
           {experiments.map((exp) => (
             <div
               key={exp.id}
-              className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              className="p-4 rounded-xl bg-slate-50 dark:bg-[#15223A] border border-slate-200 dark:border-slate-700/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
@@ -591,7 +591,7 @@ export function AdminPage() {
                     {exp.status}
                   </Badge>
                 </div>
-                <div className="text-sm font-bold text-slate-900">{exp.title}</div>
+                <div className="text-sm font-bold text-slate-900 dark:text-slate-50">{exp.title}</div>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
@@ -614,7 +614,7 @@ export function AdminPage() {
                       },
                     })
                   }
-                  className="p-2 rounded-xl bg-white border border-slate-200 text-rose-600 hover:bg-rose-50 cursor-pointer"
+                  className="p-2 rounded-xl bg-white dark:bg-[#0F1A2E] border border-slate-200 dark:border-slate-700/70 text-rose-600 hover:bg-rose-50 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

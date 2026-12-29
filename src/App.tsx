@@ -16,6 +16,7 @@ import { ExperimentPage } from './pages/ExperimentPage'
 import { AdminPage } from './pages/AdminPage'
 import { AdminLoginPage } from './pages/AdminLoginPage'
 import { StudentAuthPage } from './pages/StudentAuthPage'
+import { NotFoundPage } from './pages/NotFoundPage'
 
 export default function App() {
   return (
@@ -36,6 +37,7 @@ export default function App() {
         <Route path="/laboratory/:labSlug" element={<LaboratoryPage />} />
         <Route path="/experiment/:expSlug" element={<ExperimentPage />} />
         <Route path="/admin" element={<AdminPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </AppShell>
   )

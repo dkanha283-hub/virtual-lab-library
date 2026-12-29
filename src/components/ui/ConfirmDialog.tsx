@@ -1,4 +1,4 @@
-import React from 'react'
+import { useEffect } from 'react'
 import { AlertTriangle, CheckCircle2, X } from 'lucide-react'
 import { Button } from './DesignSystem'
 
@@ -23,24 +23,36 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCancel()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onCancel])
+
   if (!open) return null
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-dialog-title"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs vll-fade-in"
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-md bg-white border border-slate-200 rounded-[14px] shadow-2xl p-6 space-y-5 animate-in fade-in zoom-in-95 duration-150"
+        className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[14px] shadow-2xl p-6 space-y-5 vll-scale-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <div
               className={
                 variant === 'danger'
-                  ? 'w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0'
-                  : 'w-10 h-10 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center shrink-0'
+                  ? 'w-10 h-10 rounded-[10px] bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-400/30 flex items-center justify-center shrink-0'
+                  : 'w-10 h-10 rounded-[10px] bg-[var(--accent-soft)] text-[var(--accent-soft-text)] border border-[var(--accent-border)] flex items-center justify-center shrink-0'
               }
             >
               {variant === 'danger' ? (
@@ -49,36 +61,32 @@ export function ConfirmDialog({
                 <CheckCircle2 className="w-5 h-5" />
               )}
             </div>
-            <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
+            <h3
+              id="confirm-dialog-title"
+              className="text-base sm:text-lg font-bold text-[var(--text-primary)]"
+            >
               {title}
             </h3>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+            aria-label="Close confirmation dialog"
+            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-muted)] cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <p className="text-sm text-slate-600 leading-relaxed">{message}</p>
+        <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{message}</p>
 
         <div className="flex items-center justify-end gap-2.5 pt-1">
           <Button variant="outline" onClick={onCancel}>
             {cancelLabel}
           </Button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            className={
-              variant === 'danger'
-                ? 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer transition-colors'
-                : 'px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold cursor-pointer transition-colors'
-            }
-          >
+          <Button variant={variant === 'danger' ? 'danger' : 'primary'} onClick={onConfirm}>
             {confirmLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

@@ -4,36 +4,50 @@
 @layer base {
   :root {
     color-scheme: light;
-    --bg-main: #F3F6FB;
-    --bg-surface: rgba(255, 255, 255, 0.88);
-    --bg-surface-solid: #FFFFFF;
-    --bg-elevated: #EAF0F8;
-    --text-primary: #0F172A;
+    --bg-main: #f8fafc;
+    --bg-surface: #ffffff;
+    --bg-surface-solid: #ffffff;
+    --bg-surface-translucent: rgba(255, 255, 255, 0.9);
+    --bg-muted: #f1f5f9;
+    --bg-elevated: #e2e8f0;
+    --text-primary: #0f172a;
     --text-secondary: #475569;
-    --accent-primary: #2563EB;
-    --accent-primary-hover: #1D4ED8;
-    --accent-secondary: #0D9488;
-    --border-default: rgba(148, 163, 184, 0.32);
-    --border-strong: rgba(100, 116, 139, 0.42);
-    --shadow-card: 0 4px 20px -4px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
-    --shadow-glow: 0 10px 30px -10px rgba(37, 99, 235, 0.24);
+    --text-muted: #64748b;
+    --accent-primary: #0f766e;
+    --accent-primary-hover: #0d9488;
+    --accent-primary-fg: #ffffff;
+    --accent-soft: #f0fdfa;
+    --accent-soft-text: #115e59;
+    --accent-border: #99f6e4;
+    --border-default: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px -10px rgba(15, 23, 42, 0.08);
+    --shadow-card-hover: 0 12px 28px -12px rgba(15, 118, 110, 0.16), 0 2px 6px rgba(15, 23, 42, 0.05);
+    --radius-card: 14px;
+    --radius-control: 10px;
   }
 
   html.dark {
     color-scheme: dark;
-    --bg-main: #050A15;
-    --bg-surface: rgba(13, 21, 38, 0.78);
-    --bg-surface-solid: #0D1526;
-    --bg-elevated: rgba(22, 34, 58, 0.86);
-    --text-primary: #F8FAFC;
-    --text-secondary: #94A3B8;
-    --accent-primary: #3B82F6;
-    --accent-primary-hover: #60A5FA;
-    --accent-secondary: #22D3EE;
-    --border-default: rgba(56, 189, 248, 0.16);
-    --border-strong: rgba(56, 189, 248, 0.32);
-    --shadow-card: 0 8px 30px -8px rgba(2, 6, 23, 0.65);
-    --shadow-glow: 0 0 28px -6px rgba(34, 211, 238, 0.24);
+    --bg-main: #070d19;
+    --bg-surface: #0f1a2e;
+    --bg-surface-solid: #0f1a2e;
+    --bg-surface-translucent: rgba(11, 19, 35, 0.88);
+    --bg-muted: #15223a;
+    --bg-elevated: #1c2c4a;
+    --text-primary: #f8fafc;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --accent-primary: #14b8a6;
+    --accent-primary-hover: #2dd4bf;
+    --accent-primary-fg: #042f2e;
+    --accent-soft: rgba(20, 184, 166, 0.14);
+    --accent-soft-text: #5eead4;
+    --accent-border: rgba(45, 212, 191, 0.3);
+    --border-default: rgba(148, 163, 184, 0.16);
+    --border-strong: rgba(148, 163, 184, 0.28);
+    --shadow-card: 0 2px 6px rgba(2, 6, 23, 0.35), 0 10px 28px -12px rgba(2, 6, 23, 0.55);
+    --shadow-card-hover: 0 14px 32px -12px rgba(20, 184, 166, 0.2), 0 4px 10px rgba(2, 6, 23, 0.5);
   }
 
   html {
@@ -65,68 +79,58 @@
     outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
   }
+
+  ::selection {
+    background-color: rgba(15, 118, 110, 0.2);
+    color: inherit;
+  }
+
+  html.dark ::selection {
+    background-color: rgba(45, 212, 191, 0.28);
+    color: #f8fafc;
+  }
 }
 
-/* Technical Engineering Blueprint Grid */
+/* Subtle dot/line blueprint backdrop texture */
 .vll-tech-grid {
   background-image:
-    linear-gradient(to right, rgba(37, 99, 235, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(37, 99, 235, 0.055) 1px, transparent 1px);
-  background-size: 44px 44px;
+    linear-gradient(to right, rgba(15, 118, 110, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 118, 110, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
 }
 
 html.dark .vll-tech-grid {
   background-image:
-    linear-gradient(to right, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
+    linear-gradient(to right, rgba(45, 212, 191, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(45, 212, 191, 0.045) 1px, transparent 1px);
 }
 
-/* Lightweight GPU Animations */
-@keyframes vllPulseFlow {
-  0% { stroke-dashoffset: 1800; }
-  100% { stroke-dashoffset: 0; }
-}
-
-@keyframes vllWaveShift {
-  0% { transform: translateX(0); }
-  50% { transform: translateX(-28px); }
-  100% { transform: translateX(0); }
-}
-
-@keyframes vllFloat {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-8px); }
-}
-
+/* Lightweight page & modal motion */
 @keyframes vllFadeUp {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-.vll-pulse-line {
-  stroke-dasharray: 180 1620;
-  animation: vllPulseFlow 9s linear infinite;
+@keyframes vllFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-.vll-pulse-line-slow {
-  stroke-dasharray: 140 1660;
-  animation: vllPulseFlow 13s linear infinite reverse;
-}
-
-.vll-wave-shift {
-  animation: vllWaveShift 8s ease-in-out infinite;
-}
-
-.vll-float-slow {
-  animation: vllFloat 7s ease-in-out infinite;
-}
-
-.vll-float-delayed {
-  animation: vllFloat 9s ease-in-out 2s infinite;
+@keyframes vllScaleIn {
+  from { opacity: 0; transform: scale(0.97) translateY(4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
 .vll-page-enter {
-  animation: vllFadeUp 260ms ease-out both;
+  animation: vllFadeUp 220ms ease-out both;
+}
+
+.vll-fade-in {
+  animation: vllFadeIn 150ms ease-out both;
+}
+
+.vll-scale-in {
+  animation: vllScaleIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -148,148 +152,16 @@ html.dark .vll-tech-grid {
 /* Sleek Scrollbars */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
-html.dark ::-webkit-scrollbar-thumb { background: #334155; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+html.dark ::-webkit-scrollbar-thumb { background: #263858; }
+html.dark ::-webkit-scrollbar-thumb:hover { background: #3b527c; }
 
-/* Global Glass & Futuristic Theme Harmonization Across All Existing Pages */
-main .bg-white {
-  background-color: var(--bg-surface);
-  backdrop-filter: blur(12px);
-}
+/* Hide scrollbars cleanly where horizontal tab bars scroll */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-html.dark body {
-  background-color: #050A15 !important;
-  color: #F8FAFC !important;
-}
-
-html.dark header,
-html.dark aside {
-  background-color: rgba(8, 14, 28, 0.84) !important;
-  backdrop-filter: blur(16px);
-}
-
-html.dark [class*="bg-white"] {
-  background-color: rgba(13, 21, 38, 0.8) !important;
-  backdrop-filter: blur(12px);
-}
-
-html.dark [class*="bg-slate-50"],
-html.dark [class*="bg-slate-100"],
-html.dark [class*="bg-gray-50"],
-html.dark [class*="bg-gray-100"] {
-  background-color: rgba(22, 34, 58, 0.72) !important;
-}
-
-html.dark [class*="from-white"],
-html.dark [class*="from-slate-50"],
-html.dark [class*="to-slate-50"],
-html.dark [class*="to-teal-50"],
-html.dark [class*="to-blue-50"] {
-  background-image: none !important;
-  background-color: rgba(13, 21, 38, 0.85) !important;
-}
-
-html.dark .text-slate-900,
-html.dark .text-slate-800,
-html.dark .text-blue-950 {
-  color: #F8FAFC !important;
-}
-
-html.dark .text-slate-700 { color: #E2E8F0 !important; }
-html.dark .text-slate-600 { color: #CBD5E1 !important; }
-html.dark .text-slate-500,
-html.dark .text-slate-400 { color: #94A3B8 !important; }
-
-html.dark [class*="border-slate-100"],
-html.dark [class*="border-slate-200"],
-html.dark [class*="border-slate-300"] {
-  border-color: rgba(56, 189, 248, 0.16) !important;
-}
-
-html.dark .hover\:bg-slate-50:hover,
-html.dark .hover\:bg-slate-100:hover {
-  background-color: rgba(30, 46, 78, 0.82) !important;
-}
-
-html.dark input,
-html.dark textarea,
-html.dark select {
-  background-color: rgba(7, 13, 27, 0.9) !important;
-  color: #F8FAFC !important;
-  border-color: rgba(56, 189, 248, 0.22) !important;
-}
-
-html.dark table thead tr,
-html.dark table th {
-  background-color: rgba(22, 34, 58, 0.9) !important;
-  color: #E2E8F0 !important;
-  border-color: rgba(56, 189, 248, 0.18) !important;
-}
-
-html.dark table td {
-  border-color: rgba(56, 189, 248, 0.14) !important;
-}
-
-html.dark [class*="bg-blue-50"],
-html.dark [class*="bg-blue-100"] {
-  background-color: rgba(59, 130, 246, 0.18) !important;
-}
-
-html.dark .text-blue-900,
-html.dark .text-blue-800,
-html.dark .text-blue-700,
-html.dark .text-blue-600 {
-  color: #60A5FA !important;
-}
-
-html.dark [class*="bg-teal-50"],
-html.dark [class*="bg-teal-100"] {
-  background-color: rgba(20, 184, 166, 0.18) !important;
-}
-
-html.dark .text-teal-900,
-html.dark .text-teal-800,
-html.dark .text-teal-700 {
-  color: #2DD4BF !important;
-}
-
-html.dark [class*="bg-emerald-50"],
-html.dark [class*="bg-emerald-100"] {
-  background-color: rgba(16, 185, 129, 0.18) !important;
-}
-
-html.dark .text-emerald-900,
-html.dark .text-emerald-800,
-html.dark .text-emerald-700 {
-  color: #4ADE80 !important;
-}
-
-html.dark [class*="bg-amber-50"],
-html.dark [class*="bg-amber-100"] {
-  background-color: rgba(245, 158, 11, 0.18) !important;
-}
-
-html.dark .text-amber-900,
-html.dark .text-amber-800,
-html.dark .text-amber-700 {
-  color: #FBBF24 !important;
-}
-
-html.dark [class*="bg-rose-50"],
-html.dark [class*="bg-rose-100"] {
-  background-color: rgba(239, 68, 68, 0.18) !important;
-}
-
-html.dark .text-rose-900,
-html.dark .text-rose-800,
-html.dark .text-rose-700,
-html.dark .text-rose-600 {
-  color: #FCA5A5 !important;
-}
-
-/* Bulletproof iPad / Mobile / Desktop Fullscreen for 3D HTML Virtual Labs:
-   Hides AppShell header & sidebar and removes ancestor stacking/transform traps
-   so the 3D lab top control panel (Mains ON/OFF, Variac, Rheostat) is 100% visible. */
+/* Bulletproof iPad / Mobile / Desktop Fullscreen for 3D HTML Virtual Labs */
 body.vlab-fullscreen-active header,
 body.vlab-fullscreen-active aside {
   display: none !important;

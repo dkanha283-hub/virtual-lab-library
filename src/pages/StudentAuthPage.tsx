@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { GraduationCap, CheckCircle2, Clock, XCircle, LogOut, ArrowRight } from 'lucide-react'
-import { Card, Button, Badge } from '../components/ui/DesignSystem'
+import { Card, Button, Badge, FormField, inputClassName } from '../components/ui/DesignSystem'
 import {
   getSavedStudentSession,
   isStudentAccessActive,
@@ -11,9 +11,7 @@ import {
   saveStudentSession,
   StudentAccount,
 } from '../lib/studentAuth'
-
-const inputCls =
-  'w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-600'
+import { cn } from '../lib/utils'
 
 export function StudentAuthPage() {
   const [searchParams] = useSearchParams()
@@ -72,7 +70,14 @@ export function StudentAuthPage() {
     setSuccessMsg('')
 
     const finalCourse = course === 'Other' ? customCourse.trim() : course
-    if (!fullName.trim() || !branch.trim() || !finalCourse || !email.trim() || !phone.trim() || !collegeName.trim()) {
+    if (
+      !fullName.trim() ||
+      !branch.trim() ||
+      !finalCourse ||
+      !email.trim() ||
+      !phone.trim() ||
+      !collegeName.trim()
+    ) {
       setError('Please fill in all required student details.')
       return
     }
@@ -109,33 +114,35 @@ export function StudentAuthPage() {
   const accessCheck = isStudentAccessActive(session)
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+    <div className="vll-page-enter max-w-2xl mx-auto px-4 sm:px-6 py-10 space-y-6">
       <div className="text-center space-y-2">
-        <div className="w-12 h-12 rounded-[14px] bg-teal-100 text-teal-700 flex items-center justify-center mx-auto">
+        <div className="w-12 h-12 rounded-[12px] bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent-primary)] flex items-center justify-center mx-auto">
           <GraduationCap className="w-6 h-6" />
         </div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
           Student Portal Access
         </h1>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-[var(--text-muted)]">
           Log in or register as a student to open experiments, 3D simulations, and lab manuals.
         </p>
       </div>
 
       {session && (
-        <Card className="p-6 space-y-4 border-2 border-slate-200">
+        <Card className="p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-base font-extrabold text-slate-900">{session.full_name}</div>
-              <div className="text-xs text-slate-500">
+              <div className="text-base font-bold text-[var(--text-primary)]">
+                {session.full_name}
+              </div>
+              <div className="text-xs text-[var(--text-muted)]">
                 {session.email} • {session.course} ({session.branch}, {session.semester})
               </div>
-              <div className="text-xs text-slate-500 mt-0.5">{session.college_name}</div>
+              <div className="text-xs text-[var(--text-muted)] mt-0.5">{session.college_name}</div>
             </div>
             <Badge
               tone={
                 accessCheck.active
-                  ? 'teal'
+                  ? 'emerald'
                   : accessCheck.reason === 'pending'
                   ? 'amber'
                   : 'rose'
@@ -152,12 +159,12 @@ export function StudentAuthPage() {
           </div>
 
           {accessCheck.active && (
-            <div className="p-3.5 rounded-xl bg-teal-50 border border-teal-200 text-xs sm:text-sm text-teal-900 flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
+            <div className="p-3.5 rounded-[12px] bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-400/25 text-xs sm:text-sm text-emerald-900 dark:text-emerald-200 flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
               <div>
                 Your student access is active ({session.duration_label || 'Approved'}).
                 {session.expires_at && (
-                  <span className="block text-xs text-teal-700 mt-0.5">
+                  <span className="block text-xs opacity-85 mt-0.5">
                     Valid until: {new Date(session.expires_at).toLocaleString()}
                   </span>
                 )}
@@ -166,17 +173,17 @@ export function StudentAuthPage() {
           )}
 
           {accessCheck.reason === 'pending' && (
-            <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-900 flex items-start gap-2.5">
-              <Clock className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <div className="p-3.5 rounded-[12px] bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-400/25 text-xs sm:text-sm text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
+              <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <div>
-                Your login request has been sent to the Admin. Once the Admin approves your account and sets your access duration, you will be able to enter all experiments.
+                Your login request has been sent to the Admin. Once approved with an access duration, you will be able to enter all experiments.
               </div>
             </div>
           )}
 
           {(accessCheck.reason === 'declined' || accessCheck.reason === 'expired') && (
-            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-900 flex items-start gap-2.5">
-              <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <div className="p-3.5 rounded-[12px] bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-400/25 text-xs sm:text-sm text-rose-900 dark:text-rose-200 flex items-start gap-2.5">
+              <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
               <div>
                 {accessCheck.reason === 'expired'
                   ? 'Your approved access time period has expired. Please contact the Admin to renew your access.'
@@ -215,18 +222,19 @@ export function StudentAuthPage() {
 
       {!session && (
         <Card className="p-6 space-y-6">
-          <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+          <div className="grid grid-cols-2 gap-1.5 p-1 bg-[var(--bg-muted)] border border-[var(--border-default)] rounded-[11px]">
             <button
               type="button"
               onClick={() => {
                 setMode('login')
                 setError('')
               }}
-              className={
+              className={cn(
+                'py-2 rounded-[8px] text-xs sm:text-sm font-semibold cursor-pointer transition-colors',
                 mode === 'login'
-                  ? 'py-2 rounded-lg bg-white shadow-xs text-sm font-bold text-teal-800 cursor-pointer'
-                  : 'py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 cursor-pointer'
-              }
+                  ? 'bg-[var(--bg-surface)] shadow-2xs text-[var(--text-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              )}
             >
               Student Login
             </button>
@@ -236,89 +244,85 @@ export function StudentAuthPage() {
                 setMode('register')
                 setError('')
               }}
-              className={
+              className={cn(
+                'py-2 rounded-[8px] text-xs sm:text-sm font-semibold cursor-pointer transition-colors',
                 mode === 'register'
-                  ? 'py-2 rounded-lg bg-white shadow-xs text-sm font-bold text-teal-800 cursor-pointer'
-                  : 'py-2 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 cursor-pointer'
-              }
+                  ? 'bg-[var(--bg-surface)] shadow-2xs text-[var(--text-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              )}
             >
               New Student Registration
             </button>
           </div>
 
           {error && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-700 font-medium">
+            <div className="p-3 rounded-[10px] bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-400/30 text-xs sm:text-sm text-rose-700 dark:text-rose-300 font-medium">
               {error}
             </div>
           )}
           {successMsg && (
-            <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-xs sm:text-sm text-teal-800 font-medium">
+            <div className="p-3 rounded-[10px] bg-[var(--accent-soft)] border border-[var(--accent-border)] text-xs sm:text-sm text-[var(--accent-soft-text)] font-medium">
               {successMsg}
             </div>
           )}
 
           {mode === 'login' ? (
             <form onSubmit={handleLogin} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Gmail ID</label>
+              <FormField label="Email / Gmail ID" required>
                 <input
                   type="email"
                   required
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
                   placeholder="student@gmail.com"
-                  className={inputCls}
+                  className={inputClassName}
                 />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Password</label>
+              </FormField>
+              <FormField label="Password" required>
                 <input
                   type="password"
                   required
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className={inputCls}
+                  className={inputClassName}
                 />
-              </div>
-              <Button variant="primary" className="w-full" disabled={loading}>
-                {loading ? 'Signing in...' : 'Log In as Student'}
+              </FormField>
+              <Button type="submit" variant="primary" size="lg" className="w-full" disabled={loading}>
+                {loading ? 'Signing in…' : 'Log In as Student'}
               </Button>
             </form>
           ) : (
             <form onSubmit={handleRegister} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+                <FormField label="Full Name" required>
                   <input
                     type="text"
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. Rahul Sharma"
-                    className={inputCls}
+                    className={inputClassName}
                   />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Mobile Number *</label>
+                </FormField>
+                <FormField label="Mobile Number" required>
                   <input
                     type="tel"
                     required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="e.g. 9876543210"
-                    className={inputCls}
+                    className={inputClassName}
                   />
-                </div>
+                </FormField>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Course *</label>
+                <FormField label="Course" required>
                   <select
                     value={course}
                     onChange={(e) => setCourse(e.target.value)}
-                    className={inputCls}
+                    className={inputClassName}
                   >
                     <option value="B.Tech">B.Tech</option>
                     <option value="M.Tech">M.Tech</option>
@@ -326,99 +330,96 @@ export function StudentAuthPage() {
                     <option value="B.Sc">B.Sc</option>
                     <option value="Other">Other</option>
                   </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Branch *</label>
+                </FormField>
+                <FormField label="Branch" required>
                   <input
                     type="text"
                     required
                     value={branch}
                     onChange={(e) => setBranch(e.target.value)}
-                    placeholder="e.g. Electrical Engineering"
-                    className={inputCls}
+                    placeholder="e.g. Electrical Engg"
+                    className={inputClassName}
                   />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Semester *</label>
+                </FormField>
+                <FormField label="Semester" required>
                   <select
                     value={semester}
                     onChange={(e) => setSemester(e.target.value)}
-                    className={inputCls}
+                    className={inputClassName}
                   >
                     {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
-                      <option key={s} value={`${s}${s === 1 ? 'st' : s === 2 ? 'nd' : s === 3 ? 'rd' : 'th'} Semester`}>
-                        {s}{s === 1 ? 'st' : s === 2 ? 'nd' : s === 3 ? 'rd' : 'th'} Semester
+                      <option
+                        key={s}
+                        value={`${s}${s === 1 ? 'st' : s === 2 ? 'nd' : s === 3 ? 'rd' : 'th'} Semester`}
+                      >
+                        {s}
+                        {s === 1 ? 'st' : s === 2 ? 'nd' : s === 3 ? 'rd' : 'th'} Semester
                       </option>
                     ))}
                   </select>
-                </div>
+                </FormField>
               </div>
 
               {course === 'Other' && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Specify Course Name *</label>
+                <FormField label="Specify Course Name" required>
                   <input
                     type="text"
                     required
                     value={customCourse}
                     onChange={(e) => setCustomCourse(e.target.value)}
                     placeholder="Enter your course name"
-                    className={inputCls}
+                    className={inputClassName}
                   />
-                </div>
+                </FormField>
               )}
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">University / College Name *</label>
+              <FormField label="University / College Name" required>
                 <input
                   type="text"
                   required
                   value={collegeName}
                   onChange={(e) => setCollegeName(e.target.value)}
                   placeholder="e.g. Einstein Academy of Technology and Management"
-                  className={inputCls}
+                  className={inputClassName}
                 />
-              </div>
+              </FormField>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Gmail ID *</label>
+              <FormField label="Gmail ID" required>
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="yourname@gmail.com"
-                  className={inputCls}
+                  className={inputClassName}
                 />
-              </div>
+              </FormField>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Password *</label>
+                <FormField label="Password" required>
                   <input
                     type="password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Minimum 6 characters"
-                    className={inputCls}
+                    className={inputClassName}
                   />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Confirm Password *</label>
+                </FormField>
+                <FormField label="Confirm Password" required>
                   <input
                     type="password"
                     required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter password"
-                    className={inputCls}
+                    className={inputClassName}
                   />
-                </div>
+                </FormField>
               </div>
 
-              <Button variant="primary" className="w-full" disabled={loading}>
-                {loading ? 'Submitting Request...' : 'Register & Request Admin Approval'}
+              <Button type="submit" variant="primary" size="lg" className="w-full" disabled={loading}>
+                {loading ? 'Submitting Request…' : 'Register & Request Admin Approval'}
               </Button>
             </form>
           )}

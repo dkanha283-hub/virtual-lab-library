@@ -1,129 +1,203 @@
 import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Building2,
   FlaskConical,
   BookOpen,
   History,
   Bookmark,
-  FileEdit,
   Plus,
   Search,
   ArrowRight,
+  Trash2,
   Edit3,
 } from 'lucide-react'
 import { useLabStore } from '../context/LabStoreContext'
-import { Card, Badge, SectionHeader, EmptyState, Button } from '../components/ui/DesignSystem'
-import { LabCard, ExperimentCard } from './HomePage'
+import {
+  Card,
+  Badge,
+  PageHeader,
+  EmptyState,
+  Button,
+  inputClassName,
+} from '../components/ui/DesignSystem'
+import { ConfirmDialog } from '../components/ui/ConfirmDialog'
+import { LabCard, ExperimentCard } from '../components/cards/LabCards'
 
 /* 1. All Departments Directory */
 export function AllDepartmentsPage() {
-  const { departments, laboratories, experiments } = useLabStore()
+  const { departments, laboratories, experiments, role } = useLabStore()
   const [filter, setFilter] = useState('')
+  const isStaff = role === 'admin' || role === 'instructor'
 
-  const list = departments.filter(
+  const visibleDepartments = useMemo(
+    () => departments.filter((d) => d.published || isStaff),
+    [departments, isStaff]
+  )
+  const visibleLabs = useMemo(
+    () => laboratories.filter((l) => l.published || isStaff),
+    [laboratories, isStaff]
+  )
+  const visibleExperiments = useMemo(
+    () => experiments.filter((e) => (e.published && e.status === 'published') || isStaff),
+    [experiments, isStaff]
+  )
+
+  const list = visibleDepartments.filter(
     (d) =>
       d.name.toLowerCase().includes(filter.toLowerCase()) ||
+      d.shortName.toLowerCase().includes(filter.toLowerCase()) ||
       d.code.toLowerCase().includes(filter.toLowerCase())
   )
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <SectionHeader
+    <div className="vll-page-enter max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <PageHeader
+        breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Departments' }]}
         title="All Engineering Departments"
-        subtitle="Complete academic catalog of engineering disciplines supported in Virtual Lab Library"
+        description="Complete academic catalog of engineering disciplines supported in Virtual Lab Library"
       />
 
       <div className="relative max-w-md">
-        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           type="text"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           placeholder="Filter departments by name or code..."
-          className="w-full h-11 pl-10 pr-4 rounded-xl bg-white border border-slate-300 text-sm text-slate-900"
+          aria-label="Filter departments"
+          className={`${inputClassName} pl-10`}
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {list.map((dept) => {
-          const labCount = laboratories.filter((l) => l.departmentId === dept.id).length
-          const expCount = experiments.filter((e) => e.departmentId === dept.id).length
-          return (
-            <Link key={dept.id} to={`/department/${dept.slug}`}>
-              <Card className="p-5 h-full flex flex-col justify-between hover:border-teal-600/60 hover:shadow-md">
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <Badge mono tone="teal">{dept.code}</Badge>
-                    <span className="text-xs text-slate-500">{labCount} Labs</span>
+      {list.length === 0 ? (
+        <EmptyState
+          icon={<Search className="w-5 h-5" />}
+          title="No matching departments"
+          description="Try clearing your search term to see all engineering departments."
+          action={
+            <Button variant="outline" size="sm" onClick={() => setFilter('')}>
+              Clear Filter
+            </Button>
+          }
+        />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {list.map((dept) => {
+            const labCount = visibleLabs.filter((l) => l.departmentId === dept.id).length
+            const expCount = visibleExperiments.filter((e) => e.departmentId === dept.id).length
+            return (
+              <Link key={dept.id} to={`/department/${dept.slug}`} className="group block h-full">
+                <Card className="p-5 h-full flex flex-col justify-between hover:-translate-y-0.5 hover:border-[var(--accent-border)] hover:shadow-[var(--shadow-card-hover)]">
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <Badge mono tone="teal">{dept.code}</Badge>
+                      <span className="text-xs font-medium text-[var(--text-muted)]">
+                        {labCount} Labs
+                      </span>
+                    </div>
+                    <h3 className="text-base font-bold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
+                      {dept.name}
+                    </h3>
+                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed line-clamp-2">
+                      {dept.description}
+                    </p>
                   </div>
-                  <h3 className="text-base font-bold text-slate-900">{dept.name}</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">{dept.description}</p>
-                </div>
-                <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs">
-                  <span className="text-slate-500">{expCount} Experiments</span>
-                  <span className="font-semibold text-teal-700 inline-flex items-center gap-1">
-                    Open Department <ArrowRight className="w-3.5 h-3.5" />
-                  </span>
-                </div>
-              </Card>
-            </Link>
-          )
-        })}
-      </div>
+                  <div className="pt-4 mt-4 border-t border-[var(--border-default)] flex items-center justify-between text-xs">
+                    <span className="text-[var(--text-muted)]">{expCount} Experiments</span>
+                    <span className="font-semibold text-[var(--accent-primary)] inline-flex items-center gap-1">
+                      Open Department{' '}
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    </span>
+                  </div>
+                </Card>
+              </Link>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }
 
 /* 2. All Laboratories Directory */
 export function AllLaboratoriesPage() {
-  const { laboratories, departments } = useLabStore()
+  const { laboratories, departments, role } = useLabStore()
   const [deptId, setDeptId] = useState('all')
   const [search, setSearch] = useState('')
+  const isStaff = role === 'admin' || role === 'instructor'
 
-  const filtered = laboratories.filter((lab) => {
+  const visibleDepartments = useMemo(
+    () => departments.filter((d) => d.published || isStaff),
+    [departments, isStaff]
+  )
+  const visibleLabs = useMemo(
+    () => laboratories.filter((l) => l.published || isStaff),
+    [laboratories, isStaff]
+  )
+
+  const filtered = visibleLabs.filter((lab) => {
     const matchesDept = deptId === 'all' || lab.departmentId === deptId
+    const q = search.trim().toLowerCase()
     const matchesSearch =
-      lab.name.toLowerCase().includes(search.toLowerCase()) ||
-      lab.code.toLowerCase().includes(search.toLowerCase())
+      !q ||
+      lab.name.toLowerCase().includes(q) ||
+      lab.code.toLowerCase().includes(q) ||
+      (lab.description || '').toLowerCase().includes(q)
     return matchesDept && matchesSearch
   })
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <SectionHeader
+    <div className="vll-page-enter max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <PageHeader
+        breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Laboratories' }]}
         title="Engineering Laboratories Directory"
-        subtitle="Browse all physical and virtual laboratories across semesters"
+        description={`Browse ${filtered.length} physical and virtual laboratories across semesters`}
       />
 
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search laboratory name or course code (e.g., EEPC-2201)..."
-            className="w-full h-11 pl-10 pr-4 rounded-xl bg-white border border-slate-300 text-sm"
+            aria-label="Search laboratories"
+            className={`${inputClassName} pl-10`}
           />
         </div>
         <select
           value={deptId}
           onChange={(e) => setDeptId(e.target.value)}
-          className="h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-800"
+          aria-label="Filter laboratories by department"
+          className={`${inputClassName} sm:w-64`}
         >
           <option value="all">All Departments</option>
-          {departments.map((d) => (
-            <option key={d.id} value={d.id}>{d.name}</option>
+          {visibleDepartments.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
           ))}
         </select>
       </div>
 
       {filtered.length === 0 ? (
         <EmptyState
-          icon={<FlaskConical className="w-6 h-6" />}
+          icon={<FlaskConical className="w-5 h-5" />}
           title="No matching laboratories"
-          description="Try clearing the department filter or creating a new laboratory."
+          description="Try clearing the department filter or search query."
+          action={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setDeptId('all')
+                setSearch('')
+              }}
+            >
+              Reset Filters
+            </Button>
+          }
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -138,73 +212,126 @@ export function AllLaboratoriesPage() {
 
 /* 3. All Experiments Directory */
 export function AllExperimentsPage() {
-  const { experiments, departments, bookmarkedExperimentIds, toggleBookmarkExperiment } =
+  const { experiments, departments, bookmarkedExperimentIds, toggleBookmarkExperiment, role } =
     useLabStore()
   const [deptId, setDeptId] = useState('all')
   const [search, setSearch] = useState('')
+  const [limit, setLimit] = useState(24)
+  const isStaff = role === 'admin' || role === 'instructor'
 
-  const filtered = experiments.filter((exp) => {
-    const matchesDept = deptId === 'all' || exp.departmentId === deptId
-    const matchesSearch =
-      exp.title.toLowerCase().includes(search.toLowerCase()) ||
-      exp.code.toLowerCase().includes(search.toLowerCase()) ||
-      exp.experimentNumber.toLowerCase().includes(search.toLowerCase())
-    return matchesDept && matchesSearch
-  })
+  const visibleDepartments = useMemo(
+    () => departments.filter((d) => d.published || isStaff),
+    [departments, isStaff]
+  )
+  const visibleExperiments = useMemo(
+    () => experiments.filter((e) => (e.published && e.status === 'published') || isStaff),
+    [experiments, isStaff]
+  )
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return visibleExperiments.filter((exp) => {
+      const matchesDept = deptId === 'all' || exp.departmentId === deptId
+      const matchesSearch =
+        !q ||
+        exp.title.toLowerCase().includes(q) ||
+        exp.code.toLowerCase().includes(q) ||
+        exp.experimentNumber.toLowerCase().includes(q) ||
+        (exp.summary || '').toLowerCase().includes(q)
+      return matchesDept && matchesSearch
+    })
+  }, [visibleExperiments, deptId, search])
+
+  const shown = filtered.slice(0, limit)
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <SectionHeader
+    <div className="vll-page-enter max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <PageHeader
+        breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Experiments' }]}
         title="All Laboratory Experiments"
-        subtitle="Complete catalog of interactive 3D and simulated experiments"
-        action={
-          <Link to="/create">
-            <Button variant="primary" size="sm">
-              <Plus className="w-4 h-4" /> Create New Experiment
-            </Button>
-          </Link>
+        description={`Showing ${shown.length} of ${filtered.length} interactive 3D and simulated experiments`}
+        actions={
+          isStaff ? (
+            <Link to="/create">
+              <Button variant="primary" size="sm">
+                <Plus className="w-4 h-4" /> Create New Experiment
+              </Button>
+            </Link>
+          ) : undefined
         }
       />
 
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setLimit(24)
+            }}
             placeholder="Search by experiment title, number (EXP-01), or code..."
-            className="w-full h-11 pl-10 pr-4 rounded-xl bg-white border border-slate-300 text-sm"
+            aria-label="Search experiments"
+            className={`${inputClassName} pl-10`}
           />
         </div>
         <select
           value={deptId}
-          onChange={(e) => setDeptId(e.target.value)}
-          className="h-11 px-3.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-800"
+          onChange={(e) => {
+            setDeptId(e.target.value)
+            setLimit(24)
+          }}
+          aria-label="Filter experiments by department"
+          className={`${inputClassName} sm:w-64`}
         >
           <option value="all">All Departments</option>
-          {departments.map((d) => (
-            <option key={d.id} value={d.id}>{d.name}</option>
+          {visibleDepartments.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
           ))}
         </select>
       </div>
 
       {filtered.length === 0 ? (
         <EmptyState
-          icon={<BookOpen className="w-6 h-6" />}
+          icon={<BookOpen className="w-5 h-5" />}
           title="No experiments match your filter"
-          description="Try clearing your search query or create a new experiment."
+          description="Try clearing your search query or selecting a different department."
+          action={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setDeptId('all')
+                setSearch('')
+              }}
+            >
+              Reset Filters
+            </Button>
+          }
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filtered.map((exp) => (
-            <ExperimentCard
-              key={exp.id}
-              exp={exp}
-              isBookmarked={bookmarkedExperimentIds.includes(exp.id)}
-              onToggleBookmark={() => toggleBookmarkExperiment(exp.id)}
-            />
-          ))}
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {shown.map((exp) => (
+              <ExperimentCard
+                key={exp.id}
+                exp={exp}
+                isBookmarked={bookmarkedExperimentIds.includes(exp.id)}
+                onToggleBookmark={() => toggleBookmarkExperiment(exp.id)}
+              />
+            ))}
+          </div>
+
+          {filtered.length > shown.length && (
+            <div className="flex justify-center pt-2">
+              <Button variant="outline" size="md" onClick={() => setLimit((l) => l + 24)}>
+                Load More Experiments ({filtered.length - shown.length} remaining)
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -231,19 +358,20 @@ export function RecentlyVisitedPage() {
     .filter((e): e is NonNullable<typeof e> => Boolean(e))
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      <SectionHeader
+    <div className="vll-page-enter max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <PageHeader
+        breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Recently Visited' }]}
         title="Recently Visited Laboratories & Experiments"
-        subtitle="Automatically tracked from your active learning sessions"
+        description="Automatically tracked from your active learning sessions"
       />
 
       <div className="space-y-4">
-        <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
           Recently Visited Experiments ({recentExps.length})
-        </h3>
+        </h2>
         {recentExps.length === 0 ? (
           <EmptyState
-            icon={<History className="w-6 h-6" />}
+            icon={<History className="w-5 h-5" />}
             title="No recently visited experiments"
             description="Open any experiment to automatically add it to your quick-access history."
           />
@@ -261,16 +389,18 @@ export function RecentlyVisitedPage() {
         )}
       </div>
 
-      <div className="space-y-4">
-        <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500">
-          Recently Visited Laboratories ({recentLabs.length})
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {recentLabs.map((lab) => (
-            <LabCard key={lab.id} lab={lab} />
-          ))}
+      {recentLabs.length > 0 && (
+        <div className="space-y-4">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            Recently Visited Laboratories ({recentLabs.length})
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {recentLabs.map((lab) => (
+              <LabCard key={lab.id} lab={lab} />
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }
@@ -278,24 +408,26 @@ export function RecentlyVisitedPage() {
 /* 5. Favorites / Bookmarks Page */
 export function BookmarksPage() {
   const { experiments, bookmarkedExperimentIds, toggleBookmarkExperiment } = useLabStore()
-
   const bookmarked = experiments.filter((e) => bookmarkedExperimentIds.includes(e.id))
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <SectionHeader
+    <div className="vll-page-enter max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <PageHeader
+        breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'Bookmarks' }]}
         title="Favorites & Bookmarked Experiments"
-        subtitle="Saved experiments for quick exam revision and laboratory preparation"
+        description="Saved experiments for quick exam revision and laboratory preparation"
       />
 
       {bookmarked.length === 0 ? (
         <EmptyState
-          icon={<Bookmark className="w-6 h-6" />}
+          icon={<Bookmark className="w-5 h-5" />}
           title="No bookmarked experiments yet"
           description="Tap the bookmark icon on any experiment card to save it here for instant access."
           action={
             <Link to="/experiments">
-              <Button variant="primary" size="sm">Browse All Experiments</Button>
+              <Button variant="primary" size="sm">
+                Browse All Experiments
+              </Button>
             </Link>
           }
         />
@@ -321,6 +453,7 @@ export function MyContributionsPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [sortBy, setSortBy] = useState<'modified' | 'created' | 'expNo'>('modified')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null)
 
   const deptMap = useMemo<Record<string, string>>(
     () => Object.fromEntries(departments.map((d: any) => [d.id, d.name || d.shortName || d.id])),
@@ -356,7 +489,9 @@ export function MyContributionsPage() {
       if (sortBy === 'created') {
         cmp = new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime()
       } else if (sortBy === 'modified') {
-        cmp = new Date(a.updatedAt || a.createdAt || 0).getTime() - new Date(b.updatedAt || b.createdAt || 0).getTime()
+        cmp =
+          new Date(a.updatedAt || a.createdAt || 0).getTime() -
+          new Date(b.updatedAt || b.createdAt || 0).getTime()
       } else {
         cmp = parseExpNo(a) - parseExpNo(b)
       }
@@ -397,126 +532,136 @@ export function MyContributionsPage() {
   }, [filteredAndSorted, deptMap, labMap])
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-          My Contributions & Drafts
-        </h1>
-        <p className="text-sm text-slate-600">
-          Experiments organized by Branch and Laboratory with instant search and sorting.
-        </p>
-      </div>
+    <div className="vll-page-enter max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <PageHeader
+        breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'My Contributions' }]}
+        title="My Contributions & Drafts"
+        description="Experiments organized by branch and laboratory with instant search and sorting."
+        actions={
+          <Link to="/create">
+            <Button variant="primary" size="sm">
+              <Plus className="w-4 h-4" /> New Experiment
+            </Button>
+          </Link>
+        }
+      />
 
-      <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between p-4 rounded-[14px] bg-white shadow-sm border border-slate-200">
-        <input
-          type="search"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search by experiment title, exp code, branch, or lab..."
-          className="w-full md:max-w-md px-3.5 py-2 rounded-xl text-sm bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
-        />
+      <Card className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between p-4">
+        <div className="relative flex-1 md:max-w-md">
+          <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by experiment title, exp code, branch, or lab..."
+            aria-label="Search contributions"
+            className={`${inputClassName} pl-10`}
+          />
+        </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="text-xs font-semibold text-slate-500">Sort by:</label>
+          <label htmlFor="contrib-sort" className="text-xs font-semibold text-[var(--text-muted)]">
+            Sort by:
+          </label>
           <select
+            id="contrib-sort"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as 'modified' | 'created' | 'expNo')}
-            className="px-3 py-2 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 text-slate-900"
+            className={`${inputClassName} w-auto`}
           >
             <option value="modified">Date Modified</option>
             <option value="created">Date Created</option>
             <option value="expNo">Experiment No.</option>
           </select>
 
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="md"
             onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
-            className="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700"
           >
             {sortDir === 'asc' ? '↑ Ascending' : '↓ Descending'}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
       {groupedByBranchAndLab.length === 0 ? (
-        <div className="p-8 text-center rounded-[14px] border border-dashed border-slate-300 text-sm text-slate-500">
-          No matching experiments found.
-        </div>
+        <EmptyState
+          icon={<BookOpen className="w-5 h-5" />}
+          title="No matching experiments found"
+          description="Try clearing your search query or create a new experiment."
+        />
       ) : (
         <div className="space-y-6">
           {groupedByBranchAndLab.map((branchGroup) => (
-            <section
-              key={branchGroup.branchKey}
-              className="rounded-[14px] border border-slate-200 bg-white p-4 sm:p-5 space-y-4"
-            >
-              <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
-                <h2 className="text-base sm:text-lg font-bold text-slate-900">
+            <Card key={branchGroup.branchKey} className="p-4 sm:p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-[var(--border-default)] pb-2.5">
+                <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
                   {branchGroup.branchLabel}
                 </h2>
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700">
+                <Badge tone="teal">
                   {branchGroup.labs.reduce((acc: number, l) => acc + l.items.length, 0)} experiments
-                </span>
+                </Badge>
               </div>
 
               <div className="space-y-4">
                 {branchGroup.labs.map((labGroup) => (
                   <div
                     key={labGroup.labKey}
-                    className="rounded-xl border border-slate-200/80 bg-slate-50 p-3.5 sm:p-4 space-y-3"
+                    className="rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-muted)] p-3.5 sm:p-4 space-y-2.5"
                   >
                     <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-semibold text-slate-800">
-                        Lab: {labGroup.labLabel}
+                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                        {labGroup.labLabel}
                       </h3>
-                      <span className="text-xs text-slate-500">
+                      <span className="text-xs text-[var(--text-muted)]">
                         {labGroup.items.length} item{labGroup.items.length === 1 ? '' : 's'}
                       </span>
                     </div>
 
-                    <div className="divide-y divide-slate-200">
+                    <div className="divide-y divide-[var(--border-default)]">
                       {labGroup.items.map((exp: any) => (
                         <div
                           key={exp.id}
                           className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                         >
-                          <div className="space-y-1">
+                          <div className="space-y-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              {exp.code && (
-                                <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-slate-200/80 text-slate-800">
-                                  {exp.code}
-                                </span>
-                              )}
+                              {exp.code && <Badge mono tone="slate">{exp.code}</Badge>}
+                              {exp.status === 'draft' && <Badge tone="amber">Draft</Badge>}
                               <Link
                                 to={`/experiment/${exp.slug}`}
-                                className="text-sm font-semibold text-slate-900 hover:text-teal-700"
+                                className="text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors"
                               >
                                 {exp.title}
                               </Link>
                             </div>
-                            <div className="text-xs text-slate-500 flex flex-wrap gap-3">
+                            <div className="text-xs text-[var(--text-muted)] flex flex-wrap gap-3">
                               <span>
-                                Created: {exp.createdAt ? new Date(exp.createdAt).toLocaleDateString() : '—'}
+                                Created:{' '}
+                                {exp.createdAt ? new Date(exp.createdAt).toLocaleDateString() : '—'}
                               </span>
                               <span>
-                                Modified: {exp.updatedAt ? new Date(exp.updatedAt).toLocaleDateString() : '—'}
+                                Modified:{' '}
+                                {exp.updatedAt ? new Date(exp.updatedAt).toLocaleDateString() : '—'}
                               </span>
                             </div>
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0">
-                            <Link
-                              to={`/edit/${exp.slug}`}
-                              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white shadow-sm border border-slate-200 hover:bg-slate-100 text-slate-800"
-                            >
-                              Edit
+                            <Link to={`/edit/${exp.slug}`}>
+                              <Button variant="outline" size="sm">
+                                <Edit3 className="w-3.5 h-3.5" /> Edit
+                              </Button>
                             </Link>
-                            <button
-                              type="button"
-                              onClick={() => { if (window.confirm(`Delete "${exp.title}" and its GitHub lab files?`)) deleteExperiment(exp.id) }}
-                              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setPendingDelete({ id: exp.id, title: exp.title })}
+                              className="text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15"
                             >
-                              Delete
-                            </button>
+                              <Trash2 className="w-3.5 h-3.5" /> Delete
+                            </Button>
                           </div>
                         </div>
                       ))}
@@ -524,10 +669,29 @@ export function MyContributionsPage() {
                   </div>
                 ))}
               </div>
-            </section>
+            </Card>
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete Experiment?"
+        message={
+          pendingDelete
+            ? `Permanently delete "${pendingDelete.title}" and its linked GitHub lab files? This cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete Experiment"
+        variant="danger"
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (pendingDelete) {
+            deleteExperiment(pendingDelete.id)
+          }
+          setPendingDelete(null)
+        }}
+      />
     </div>
   )
 }

@@ -313,10 +313,10 @@ export function UniversalLabSimulator({ preset, title, code }: UniversalLabSimul
   }
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-      <div className="px-4 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+    <div className="rounded-[14px] border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-card)] overflow-hidden">
+      <div className="px-4 py-3 bg-[#0B1628] border-b border-slate-800 text-white flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-500/20 text-teal-300 border border-teal-500/30 text-[11px] font-semibold">
             <Sliders className="w-3.5 h-3.5" /> Interactive Virtual Simulator
           </span>
           <span className="text-xs font-semibold text-slate-200 truncate">
@@ -327,7 +327,7 @@ export function UniversalLabSimulator({ preset, title, code }: UniversalLabSimul
           <button
             type="button"
             onClick={recordReading}
-            className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-xs font-bold text-white cursor-pointer"
+            className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-xs font-semibold text-white cursor-pointer transition-colors"
           >
             <Plus className="w-3.5 h-3.5" /> Record Reading
           </button>
@@ -336,14 +336,14 @@ export function UniversalLabSimulator({ preset, title, code }: UniversalLabSimul
               <button
                 type="button"
                 onClick={exportCsv}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-100 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-100 cursor-pointer transition-colors"
               >
                 <Download className="w-3.5 h-3.5" /> CSV
               </button>
               <button
                 type="button"
                 onClick={() => setRows([])}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-700 text-xs font-semibold text-slate-100 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-700 text-xs font-semibold text-slate-100 cursor-pointer transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" /> Clear
               </button>
@@ -355,11 +355,11 @@ export function UniversalLabSimulator({ preset, title, code }: UniversalLabSimul
       <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Controls */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3.5">
+          <div className="p-4 rounded-[12px] bg-[var(--bg-muted)] border border-[var(--border-default)] space-y-3.5">
             <div>
-              <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+              <div className="flex justify-between text-xs font-semibold text-[var(--text-primary)] mb-1">
                 <span>{cfg.p1Label}</span>
-                <span className="font-mono text-teal-700">{p1} {cfg.p1Unit}</span>
+                <span className="font-mono text-[var(--accent-primary)]">{p1} {cfg.p1Unit}</span>
               </div>
               <input
                 type="range"
@@ -368,14 +368,14 @@ export function UniversalLabSimulator({ preset, title, code }: UniversalLabSimul
                 step={cfg.p1Step}
                 value={p1}
                 onChange={(e) => setP1(Number(e.target.value))}
-                className="w-full accent-teal-700 cursor-pointer"
+                className="w-full accent-teal-600 dark:accent-teal-400 cursor-pointer"
               />
             </div>
 
             <div>
-              <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+              <div className="flex justify-between text-xs font-semibold text-[var(--text-primary)] mb-1">
                 <span>{cfg.p2Label}</span>
-                <span className="font-mono text-teal-700">{p2} {cfg.p2Unit}</span>
+                <span className="font-mono text-[var(--accent-primary)]">{p2} {cfg.p2Unit}</span>
               </div>
               <input
                 type="range"
@@ -384,14 +384,14 @@ export function UniversalLabSimulator({ preset, title, code }: UniversalLabSimul
                 step={cfg.p2Step}
                 value={p2}
                 onChange={(e) => setP2(Number(e.target.value))}
-                className="w-full accent-teal-700 cursor-pointer"
+                className="w-full accent-teal-600 dark:accent-teal-400 cursor-pointer"
               />
             </div>
 
             <div>
-              <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+              <div className="flex justify-between text-xs font-semibold text-[var(--text-primary)] mb-1">
                 <span>{cfg.p3Label}</span>
-                <span className="font-mono text-teal-700">{p3} {cfg.p3Unit}</span>
+                <span className="font-mono text-[var(--accent-primary)]">{p3} {cfg.p3Unit}</span>
               </div>
               <input
                 type="range"
@@ -400,22 +400,22 @@ export function UniversalLabSimulator({ preset, title, code }: UniversalLabSimul
                 step={cfg.p3Step}
                 value={p3}
                 onChange={(e) => setP3(Number(e.target.value))}
-                className="w-full accent-teal-700 cursor-pointer"
+                className="w-full accent-teal-600 dark:accent-teal-400 cursor-pointer"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-xl bg-teal-50 border border-teal-200">
-              <div className="text-[11px] font-bold uppercase text-teal-800">{cfg.out1Label}</div>
-              <div className="text-xl font-extrabold font-mono text-slate-900 mt-0.5">
-                {result.out1.toFixed(2)} <span className="text-xs font-semibold text-slate-600">{cfg.out1Unit}</span>
+            <div className="p-3.5 rounded-[12px] bg-[var(--accent-soft)] border border-[var(--accent-border)]">
+              <div className="text-[11px] font-bold uppercase text-[var(--accent-soft-text)]">{cfg.out1Label}</div>
+              <div className="text-xl font-bold font-mono text-[var(--text-primary)] mt-0.5">
+                {result.out1.toFixed(2)} <span className="text-xs font-semibold text-[var(--text-secondary)]">{cfg.out1Unit}</span>
               </div>
             </div>
-            <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200">
-              <div className="text-[11px] font-bold uppercase text-sky-800">{cfg.out2Label}</div>
-              <div className="text-xl font-extrabold font-mono text-slate-900 mt-0.5">
-                {result.out2.toFixed(2)} <span className="text-xs font-semibold text-slate-600">{cfg.out2Unit}</span>
+            <div className="p-3.5 rounded-[12px] bg-sky-50 dark:bg-sky-500/15 border border-sky-200 dark:border-sky-400/30">
+              <div className="text-[11px] font-bold uppercase text-sky-800 dark:text-sky-300">{cfg.out2Label}</div>
+              <div className="text-xl font-bold font-mono text-[var(--text-primary)] mt-0.5">
+                {result.out2.toFixed(2)} <span className="text-xs font-semibold text-[var(--text-secondary)]">{cfg.out2Unit}</span>
               </div>
             </div>
           </div>
@@ -474,35 +474,35 @@ export function UniversalLabSimulator({ preset, title, code }: UniversalLabSimul
 
       {/* Live Observation Table */}
       <div className="px-5 pb-5">
-        <div className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
+        <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">
           Recorded Observation Table ({rows.length} readings)
         </div>
         {rows.length === 0 ? (
-          <div className="p-4 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-xs text-slate-500 text-center">
+          <div className="p-4 rounded-[12px] bg-[var(--bg-muted)] border border-dashed border-[var(--border-strong)] text-xs text-[var(--text-muted)] text-center">
             Adjust the sliders above and click <strong>Record Reading</strong> to populate your laboratory observation table.
           </div>
         ) : (
-          <div className="overflow-x-auto border border-slate-200 rounded-xl">
+          <div className="overflow-x-auto border border-[var(--border-default)] rounded-[12px]">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+              <thead className="bg-[var(--bg-muted)] text-[var(--text-secondary)] border-b border-[var(--border-default)]">
                 <tr>
-                  <th className="px-3 py-2">Sl.</th>
-                  <th className="px-3 py-2">{cfg.p1Label}</th>
-                  <th className="px-3 py-2">{cfg.p2Label}</th>
-                  <th className="px-3 py-2">{cfg.p3Label}</th>
-                  <th className="px-3 py-2">{cfg.out1Label}</th>
-                  <th className="px-3 py-2">{cfg.out2Label}</th>
+                  <th className="px-3 py-2 font-semibold">Sl.</th>
+                  <th className="px-3 py-2 font-semibold">{cfg.p1Label}</th>
+                  <th className="px-3 py-2 font-semibold">{cfg.p2Label}</th>
+                  <th className="px-3 py-2 font-semibold">{cfg.p3Label}</th>
+                  <th className="px-3 py-2 font-semibold">{cfg.out1Label}</th>
+                  <th className="px-3 py-2 font-semibold">{cfg.out2Label}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 font-mono">
+              <tbody className="divide-y divide-[var(--border-default)] font-mono text-[var(--text-primary)]">
                 {rows.map((r) => (
-                  <tr key={r.sl} className="hover:bg-slate-50">
-                    <td className="px-3 py-2 font-sans font-bold text-slate-500">{r.sl}</td>
+                  <tr key={r.sl} className="hover:bg-[var(--bg-muted)]/60">
+                    <td className="px-3 py-2 font-sans font-bold text-[var(--text-muted)]">{r.sl}</td>
                     <td className="px-3 py-2">{r.p1}</td>
                     <td className="px-3 py-2">{r.p2}</td>
                     <td className="px-3 py-2">{r.p3}</td>
-                    <td className="px-3 py-2 font-bold text-teal-700">{r.out1}</td>
-                    <td className="px-3 py-2 font-bold text-sky-700">{r.out2}</td>
+                    <td className="px-3 py-2 font-bold text-[var(--accent-primary)]">{r.out1}</td>
+                    <td className="px-3 py-2 font-bold text-sky-700 dark:text-sky-300">{r.out2}</td>
                   </tr>
                 ))}
               </tbody>
